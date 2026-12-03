@@ -2,6 +2,7 @@
   "id": "penguin",
   "animal": "penguin",
   "world": "ice field",
+  "group": "water",
   "emoji": "🐧",
   "tricks": [
     "slide"

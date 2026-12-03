@@ -1,0 +1,104 @@
+{
+  "id": "m09-l11",
+  "title": "Which way?",
+  "module": "collections",
+  "concepts": [
+    "list",
+    "index"
+  ],
+  "animal": "lemur",
+  "signature": true,
+  "world": {
+    "tiles": [
+      ".....",
+      "B....",
+      "....."
+    ],
+    "start": [
+      2,
+      1,
+      "north"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "variants": [
+    {
+      "tiles": [
+        ".....",
+        "....B",
+        "....."
+      ],
+      "start": [
+        2,
+        1,
+        "north"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxLines": 8,
+    "mustUse": [
+      "Subscript"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "say",
+    "for_range",
+    "while",
+    "if",
+    "if_else",
+    "compare",
+    "logic",
+    "not",
+    "is_blocked",
+    "item_here",
+    "item_ahead",
+    "text",
+    "number",
+    "set",
+    "change",
+    "var",
+    "math",
+    "break",
+    "continue",
+    "def",
+    "call",
+    "return",
+    "global",
+    "import",
+    "try",
+    "raise",
+    "assert",
+    "list",
+    "for_each",
+    "append",
+    "len",
+    "index",
+    "dict",
+    "get",
+    "items",
+    "set_of",
+    "look_around"
+  ],
+  "hints": [
+    "look_around() gives a list of the sides where it sees something, like [\"left\"].",
+    "side = look_around()[0]; turn that way, then step until item_here()."
+  ],
+  "mode": "both_editable",
+  "i18n": {
+    "sk": {
+      "title": "Ktorým smerom?",
+      "hints": [
+        "look_around() vráti zoznam strán, kde niečo vidí, napríklad [\"left\"].",
+        "side = look_around()[0]; otoč sa tam a kráčaj, kým item_here()."
+      ]
+    }
+  }
+}

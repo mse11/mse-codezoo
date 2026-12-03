@@ -9,11 +9,40 @@ const NS = "http://www.w3.org/2000/svg";
 const ANGLE = { north: -90, east: 0, south: 90, west: 180 };
 export const EMOJI = {
   monkey: "🐒", penguin: "🐧", beaver: "🦫", fox: "🦊", octopus: "🐙", bee: "🐝",
+  lion: "🦁", elephant: "🐘", giraffe: "🦒", zebra: "🦓", gorilla: "🦍", hyena: "🐺", lemur: "🦝",
+  leopard: "🐆", tiger: "🐅", gazelle: "🦌", hippo: "🦛", rhino: "🦏",
   banana: "🍌", coconut: "🥥", rotten: "🤢", fish: "🐟", log: "🪵", shell: "🐚", flower: "🌼",
   pebble: "🪨", crab: "🦀", stick: "🪵", leaf: "🍃", thorn: "🌵", oak: "🪵", pine: "🌲",
   birch: "🌳", berry: "🫐", mushroom: "🍄", trap: "🪤", egg: "🥚",
   pearl: "⚪", jellyfish: "🪼", clover: "🍀", nettle: "🌿",
+  bone: "🦴", steak: "🍖", peanut: "🥜", watermelon: "🍉", mouse: "🐭", grass: "🌾",
+  carrot: "🥕", snake: "🐍",
 };
+// The animal picker: one <optgroup> per habitat (the packs' "group"), in this order.
+const GROUP_ORDER = ["jungle", "forest", "water", "savanna"];
+export function animalOptions(animals, label = (pack) => `${pack.emoji || EMOJI[pack.animal] || ""} ${pack.animalName}`) {
+  const groups = new Map();
+  for (const pack of animals) {
+    const key = pack.group || "other";
+    if (!groups.has(key)) groups.set(key, { name: pack.groupName || key, packs: [] });
+    groups.get(key).packs.push(pack);
+  }
+  const rank = (key) => (GROUP_ORDER.includes(key) ? GROUP_ORDER.indexOf(key) : GROUP_ORDER.length);
+  return [...groups.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b))
+    .map(([, { name, packs }]) => {
+      const group = document.createElement("optgroup");
+      group.label = name;
+      for (const pack of packs) {
+        const option = document.createElement("option");
+        option.value = pack.id;
+        option.textContent = label(pack);
+        group.append(option);
+      }
+      return group;
+    });
+}
+
 // what the animal says when grab() finds nothing, by where the item really was
 export function missBubble(near) {
   if (near === "ahead") return t("Too far!");
@@ -89,9 +118,14 @@ export class Stage {
     }
     this.terrain = new Map();
     for (const [x, y, kind] of world.terrain || []) this.drawTerrain(root, x, y, kind);
+    this.walls = new Map(); // "x,y" -> the rock (the elephant pushes them)
     for (const [x, y] of world.walls) {
-      root.append(svg("rect", { x: x * CELL + 2, y: y * CELL + 2, width: CELL - 4, height: CELL - 4, rx: 10, class: "wall" }));
-      root.append(svg("text", { x: x * CELL + CELL / 2, y: y * CELL + CELL / 2, class: "emoji" }, "🪨"));
+      const rock = svg("g", { class: "rock" });
+      rock.append(svg("rect", { x: 2, y: 2, width: CELL - 4, height: CELL - 4, rx: 10, class: "wall" }));
+      rock.append(svg("text", { x: CELL / 2, y: CELL / 2, class: "emoji" }, "🪨"));
+      rock.style.transform = `translate(${x * CELL}px, ${y * CELL}px)`;
+      this.walls.set(`${x},${y}`, rock);
+      root.append(rock);
     }
 
     for (const [x, y] of this.targets) {
@@ -141,7 +175,7 @@ export class Stage {
     if (mark) group.append(svg("text", { x: x * CELL + CELL / 2, y: y * CELL + CELL / 2, class: "emoji" }, mark));
     this.terrain.get(`${x},${y}`)?.remove();
     this.terrain.set(`${x},${y}`, group);
-    const firstItem = [...root.children].find((node) => node.classList?.contains("wall") || node.classList?.contains("item"));
+    const firstItem = [...root.children].find((node) => node.classList?.contains("rock") || node.classList?.contains("item"));
     root.insertBefore(group, firstItem || null);
   }
 
@@ -288,10 +322,68 @@ export class Stage {
         await wait(d * 2);
         this.hideBubble();
         break;
+      case "smash": {
+        const key = event.at.join(",");
+        const rock = this.walls.get(key);
+        this.walls.delete(key);
+        this.body.classList.add("bump");
+        rock?.classList.add("smashed");
+        await wait(d * 1.4);
+        rock?.remove();
+        this.body.classList.remove("bump");
+        break;
+      }
+      case "drink": {
+        const key = event.at.join(",");
+        this.terrain.get(key)?.classList.add("drunk");
+        await wait(d * 1.4);
+        this.terrain.get(key)?.remove();
+        this.terrain.delete(key);
+        break;
+      }
+      case "jump":
+      case "gallop":
+        this.body.classList.add("swing");
+        this.position = event.to;
+        this.place();
+        await wait(d * 1.2);
+        this.body.classList.remove("swing");
+        break;
+      case "roar": {
+        // a roar: the guards' eyes on that line close and their squares turn to grass
+        this.say("ROAR!");
+        this.body.classList.add("bump");
+        for (const [x, y] of event.scared) this.terrain.get(`${x},${y}`)?.classList.add("scared");
+        await wait(d * 2);
+        for (const [x, y] of event.scared) {
+          this.terrain.get(`${x},${y}`)?.remove();
+          this.terrain.delete(`${x},${y}`);
+        }
+        this.body.classList.remove("bump");
+        this.hideBubble();
+        break;
+      }
+      case "push": {
+        const from = event.from.join(",");
+        const rock = this.walls.get(from);
+        this.walls.delete(from);
+        if (rock) rock.style.transform = `translate(${event.to[0] * CELL}px, ${event.to[1] * CELL}px)`;
+        await wait(d * 1.2);
+        if (event.fill) {
+          // the rock sinks into the water and fills it
+          rock?.remove();
+          const key = event.to.join(",");
+          this.terrain.get(key)?.remove();
+          this.terrain.delete(key);
+        } else if (rock) {
+          this.walls.set(event.to.join(","), rock);
+        }
+        break;
+      }
       case "move":
         this.position = event.to;
         this.place();
-        await wait(event.slide ? d * 0.6 : d);
+        await wait(event.slide || event.sprint || event.charge ? d * 0.6 : d);
         break;
       case "swing":
         this.body.classList.add("swing");

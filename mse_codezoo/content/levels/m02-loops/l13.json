@@ -1,0 +1,52 @@
+{
+  "id": "m02-l13",
+  "title": "Hop over the rocks",
+  "module": "loops-1",
+  "concepts": [
+    "for"
+  ],
+  "animal": "gazelle",
+  "signature": true,
+  "world": {
+    "tiles": [
+      ".#..#..#.B"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "constraints": {
+    "maxLines": 5,
+    "mustUse": [
+      "For"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "for_range",
+    "jump"
+  ],
+  "hints": [
+    "jump() leaps over the rock right ahead and lands behind it.",
+    "Three times: jump() and step(1). Then grab()."
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Preskoč kamene",
+      "hints": [
+        "jump() preskočí kameň priamo pred tebou a dopadne za neho.",
+        "Trikrát: jump() a step(1). Potom grab()."
+      ]
+    }
+  }
+}

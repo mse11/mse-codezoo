@@ -2,6 +2,7 @@
   "id": "beaver",
   "animal": "beaver",
   "world": "river",
+  "group": "forest",
   "emoji": "🦫",
   "tricks": [
     "build",

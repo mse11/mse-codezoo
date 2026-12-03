@@ -110,6 +110,8 @@ def test_each_animal_has_only_its_own_tricks():
 
 def test_core_levels_are_for_every_animal_and_signature_levels_for_one():
     animals = {"monkey", "penguin", "beaver", "fox", "octopus", "bee"}
+    animals |= {"lion", "elephant", "giraffe", "zebra"}  # the savanna
+    animals |= {"gorilla", "hyena", "lemur", "leopard", "tiger", "gazelle", "hippo", "rhino"}
     assert set(animal_names()) == animals
     signature = [level for level in LEVELS if level.signature]
     assert {level.animal for level in signature} == animals
@@ -214,7 +216,7 @@ def test_every_card_has_its_own_code():
     codes = [card.code for card in cards]
     assert len(codes) == len(set(codes))
     assert all(re.fullmatch(r"[A-Z]+-[A-Z]+-\d\d", code) for code in codes)
-    assert len({card.animal for card in cards}) == 6
+    assert len({card.animal for card in cards}) == 18  # one card set per animal
 
 
 def test_card_codes_forgive_spaces_case_and_the_qr_prefix():

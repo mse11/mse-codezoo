@@ -1,0 +1,83 @@
+{
+  "id": "m06-l13",
+  "title": "Rocks into the river",
+  "module": "loops-2",
+  "concepts": [
+    "while",
+    "if"
+  ],
+  "animal": "elephant",
+  "signature": true,
+  "world": {
+    "tiles": [
+      ".#~..#~.B"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "variants": [
+    {
+      "tiles": [
+        "..#~.#~..B"
+      ],
+      "start": [
+        0,
+        0,
+        "east"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxLines": 6,
+    "mustUse": [
+      "While"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "say",
+    "for_range",
+    "while",
+    "if",
+    "if_else",
+    "compare",
+    "logic",
+    "not",
+    "is_blocked",
+    "item_here",
+    "item_ahead",
+    "text",
+    "number",
+    "set",
+    "change",
+    "var",
+    "math",
+    "break",
+    "continue",
+    "push"
+  ],
+  "hints": [
+    "push() shoves the rock ahead. A rock that falls into the water fills it, so you can walk across.",
+    "while not item_here(): if is_blocked(): push() else: step(1)"
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Kamene do rieky",
+      "hints": [
+        "push() posunie kameň pred tebou. Kameň, ktorý spadne do vody, ju zasype a dá sa po ňom prejsť.",
+        "while not item_here(): if is_blocked(): push() else: step(1)"
+      ]
+    }
+  }
+}

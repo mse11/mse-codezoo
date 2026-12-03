@@ -378,7 +378,7 @@ export class Fun {
   event(event) {
     switch (event.type) {
       case "move":
-        if (event.slide) sfx.whoosh();
+        if (event.slide || event.sprint || event.charge || event.swim) sfx.whoosh();
         else sfx.step();
         break;
       case "turn":
@@ -406,12 +406,20 @@ export class Fun {
         break;
       case "fly":
       case "swing":
+      case "gallop":
+      case "jump":
         sfx.whoosh();
+        break;
+      case "roar":
+      case "push":
+      case "smash":
+        sfx.bump();
         break;
       case "climb":
         sfx.sense();
         break;
       case "build":
+      case "drink":
         sfx.build();
         break;
       case "crack":
@@ -441,27 +449,27 @@ export class Fun {
     }
     const big = earned >= 3;
     sfx.win(big);
-    const box = this.stageBox.getBoundingClientRect();
-    const origin = this.where() || { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-    const pack = this.pack();
-    const emoji = [
-      ...new Set([pack?.emoji || EMOJI[pack?.animal], ...Object.values(pack?.items || {}).map((n) => EMOJI[n]), "⭐"].filter(Boolean)),
-    ];
-    const within = this.stageBox; // the confetti stays on the playground
-    confetti(origin, { count: big ? 140 : 70, emoji: big ? emoji : ["⭐"], within });
-    if (big) setTimeout(() => confetti({ x: box.left + box.width * 0.15, y: box.bottom }, { count: 50, emoji, within }), 350);
-    if (big) setTimeout(() => confetti({ x: box.left + box.width * 0.85, y: box.bottom }, { count: 50, emoji, within }), 600);
+    // the same happy touch as poking the animal: it hops (the stage's feeling) and hearts,
+    // sparkles and stars float up from it, one after another; more of them for all stars
+    const sparkles = big ? ["💛", "✨", "⭐", "💚", "🎈"] : ["💛", "✨", "⭐"];
+    const delay = this.getStage()?.celebrationDelay?.() ?? 0; // the 3D animal eats first
+    sparkles.forEach((sparkle, i) => {
+      setTimeout(() => {
+        const point = this.where();
+        if (point) floatText({ x: point.x + (i - (sparkles.length - 1) / 2) * 28, y: point.y - (i % 2) * 14 }, sparkle, "heart");
+      }, delay + 150 + i * 220);
+    });
 
     const level = run.level || this.getStage()?.level?.id;
     const fresh = level && !this.solvedToday.has(level);
     if (level) this.solvedToday.add(level);
     const n = this.solvedToday.size;
     if (fresh && n >= 2) {
-      setTimeout(() => banner(t("🔥 {n} levels solved! You're on fire!", { n }), this.stageBox), 900);
+      setTimeout(() => banner(t("🔥 {n} levels solved! You're on fire!", { n }), this.stageBox), delay + 900);
     } else if (big) {
-      setTimeout(() => banner(t("⭐ ⭐ ⭐ Perfect!"), this.stageBox), 700);
+      setTimeout(() => banner(t("⭐ ⭐ ⭐ Perfect!"), this.stageBox), delay + 700);
     }
-    if (run.newStickers?.length) setTimeout(() => sfx.sticker(), 1300);
+    if (run.newStickers?.length) setTimeout(() => sfx.sticker(), delay + 1300);
   }
 
   // the result's stars appear one by one, each with a ding

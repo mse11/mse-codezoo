@@ -72,8 +72,14 @@ class Card:
         return f"card:{self.id}"
 
 
-def code_for(card_id: str) -> str:
-    digest = hashlib.sha256(card_id.encode()).digest()
+# the first six animals: their cards may already be printed, so their codes come first and
+# never change; a newer animal's card picks another code when its first one is taken
+CLASSIC = ("monkey", "penguin", "beaver", "fox", "octopus", "bee")
+
+
+def code_for(card_id: str, attempt: int = 0) -> str:
+    salted = card_id if attempt == 0 else f"{card_id}#{attempt}"
+    digest = hashlib.sha256(salted.encode()).digest()
     first, second = WORDS[digest[0] % len(WORDS)], WORDS[digest[1] % len(WORDS)]
     return f"{first}-{second}-{digest[2] % 90 + 10}"
 
@@ -87,8 +93,7 @@ def normalize_code(text: str) -> str:
     return "-".join(words).upper()
 
 
-def cards_for(animal: str, levels: list[Level]) -> list[Card]:
-    """One card per module: the animal's own level there if it has one, else the first."""
+def _chosen(animal: str, levels: list[Level]) -> dict[str, Level]:
     by_module: dict[str, Level] = {}
     for level in levels:
         if animal not in core_animals(level):
@@ -96,15 +101,38 @@ def cards_for(animal: str, levels: list[Level]) -> list[Card]:
         chosen = by_module.get(level.module)
         if chosen is None or (level.signature and not chosen.signature):
             by_module[level.module] = level
-    cards = []
-    for module, level in by_module.items():
-        card_id = f"{animal}-{module}"
-        cards.append(Card(card_id, animal, module, level.id, code_for(card_id)))
-    return cards
+    return by_module
+
+
+def _codes(levels: list[Level]) -> dict[str, str]:
+    """Every card's code, unique: classic animals first, then the others by name."""
+    order = [a for a in CLASSIC if a in animal_names()]
+    order += [a for a in animal_names() if a not in CLASSIC]
+    codes: dict[str, str] = {}
+    taken: set[str] = set()
+    for animal in order:
+        for module in _chosen(animal, levels):
+            card_id = f"{animal}-{module}"
+            attempt = 0
+            while (code := code_for(card_id, attempt)) in taken:
+                attempt += 1
+            codes[card_id] = code
+            taken.add(code)
+    return codes
+
+
+def cards_for(animal: str, levels: list[Level], codes: dict[str, str] | None = None) -> list[Card]:
+    """One card per module: the animal's own level there if it has one, else the first."""
+    codes = codes if codes is not None else _codes(levels)
+    return [
+        Card(f"{animal}-{module}", animal, module, level.id, codes[f"{animal}-{module}"])
+        for module, level in _chosen(animal, levels).items()
+    ]
 
 
 def all_cards(levels: list[Level]) -> list[Card]:
-    return [card for animal in animal_names() for card in cards_for(animal, levels)]
+    codes = _codes(levels)
+    return [card for animal in animal_names() for card in cards_for(animal, levels, codes)]
 
 
 def card_for_code(code: str, levels: list[Level]) -> Card | None:

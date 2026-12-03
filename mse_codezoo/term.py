@@ -1,9 +1,9 @@
 """Terminal stage for ``codezoo play``: a coloured character grid that replays a run.
 
 The replay works from the run's events (``move``, ``turn``, ``grab``, ``say``, ``bump``
-and the tricks' ``swing``, ``climb``, ``build``, ``crack``, ``hide``), exactly like the web
-stage, so both show the same thing. ``codezoo replay`` uses it for saved runs and the
-storybook uses ``StageState`` to draw its pictures. Standard library only.
+and the tricks' ``swing``, ``climb``, ``build``, ``crack``, ``hide``, ``roar``, ``push``),
+exactly like the web stage, so both show the same thing. ``codezoo replay`` uses it for
+saved runs and the storybook uses ``StageState`` to draw its pictures. Standard library only.
 """
 
 from __future__ import annotations
@@ -71,8 +71,22 @@ class StageState:
         self.bubble = None
         self.bumped = False
         match event["type"]:
-            case "move" | "swing":
+            case "move" | "swing" | "fly" | "gallop" | "jump":
                 self.position = (event["to"][0], event["to"][1])
+            case "roar":
+                for x, y in event["scared"]:
+                    self.terrain.pop((x, y), None)
+            case "smash":
+                self.walls.discard((event["at"][0], event["at"][1]))
+            case "drink":
+                self.terrain.pop((event["at"][0], event["at"][1]), None)
+            case "push":
+                self.walls.discard((event["from"][0], event["from"][1]))
+                to = (event["to"][0], event["to"][1])
+                if event.get("fill"):
+                    self.terrain.pop(to, None)
+                else:
+                    self.walls.add(to)
             case "turn":
                 self.facing = event["facing"]
             case "grab" | "climb":

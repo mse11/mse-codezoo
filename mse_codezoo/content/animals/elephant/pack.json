@@ -1,0 +1,67 @@
+{
+  "id": "elephant",
+  "animal": "elephant",
+  "world": "savanna",
+  "group": "savanna",
+  "emoji": "🐘",
+  "tricks": [
+    "push"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "push": "push"
+  },
+  "items": {
+    "B": "peanut",
+    "C": "watermelon",
+    "R": "mouse"
+  },
+  "names": {
+    "en": {
+      "animal": "elephant",
+      "world": "savanna",
+      "items": {
+        "B": {
+          "one": "peanut",
+          "many": "peanuts"
+        },
+        "C": {
+          "one": "watermelon",
+          "many": "watermelons"
+        },
+        "R": {
+          "one": "mouse",
+          "many": "mice"
+        }
+      }
+    },
+    "sk": {
+      "animal": "slon",
+      "world": "savana",
+      "items": {
+        "B": {
+          "one": "arašid",
+          "few": "arašidy",
+          "many": "arašidov"
+        },
+        "C": {
+          "one": "melón",
+          "few": "melóny",
+          "many": "melónov"
+        },
+        "R": {
+          "one": "myš",
+          "few": "myši",
+          "many": "myší"
+        }
+      }
+    }
+  }
+}

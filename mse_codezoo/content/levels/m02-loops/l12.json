@@ -1,0 +1,52 @@
+{
+  "id": "m02-l12",
+  "title": "Smash, step, smash",
+  "module": "loops-1",
+  "concepts": [
+    "for"
+  ],
+  "animal": "gorilla",
+  "signature": true,
+  "world": {
+    "tiles": [
+      ".#.#.#B"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "constraints": {
+    "maxLines": 4,
+    "mustUse": [
+      "For"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "for_range",
+    "smash"
+  ],
+  "hints": [
+    "smash() breaks the rock right ahead. Then the way is open.",
+    "Three times: smash() and step(2). Then grab()."
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Rozbi, krok, rozbi",
+      "hints": [
+        "smash() rozbije kameň priamo pred tebou. Potom je cesta voľná.",
+        "Trikrát: smash() a step(2). Potom grab()."
+      ]
+    }
+  }
+}

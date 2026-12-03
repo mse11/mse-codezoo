@@ -2,6 +2,7 @@
   "id": "bee",
   "animal": "bee",
   "world": "meadow",
+  "group": "forest",
   "emoji": "🐝",
   "tricks": [
     "fly"

@@ -32,10 +32,11 @@ const COMPARE_OPS = ["==", "!=", "<", "<=", ">", ">="];
 const CHANGE_OPS = ["+=", "-=", "*="];
 const SENSORS = ["is_blocked", "item_here", "item_ahead"];
 const TEXT_METHODS = ["upper", "lower", "title", "capitalize", "strip"];
-const TRICK_STATEMENTS = ["swing", "climb", "slide", "hide"]; // no inputs
-// tricks with one number: the bee's fly(2), the octopus's stretch(3) (await reach(3) is a value)
-const TRICK_NUMBER = ["fly", "stretch"];
-const TRICK_VALUES = ["sniff", "inventory", "guard_ahead"];
+const TRICK_STATEMENTS = ["swing", "climb", "slide", "hide", "roar", "push", "smash", "sprint", "jump", "drink", "charge"]; // no inputs
+// tricks with one number: the bee's fly(2), the octopus's stretch(3), the zebra's gallop(3)
+// (await reach(3) is a value)
+const TRICK_NUMBER = ["fly", "stretch", "gallop", "swim"];
+const TRICK_VALUES = ["sniff", "inventory", "guard_ahead", "peek", "scout", "look_around"];
 const BUILTINS = new Set([
   "print", "range", "len", "abs", "min", "max", "int", "float", "str", "bool", "round", "type",
   "list", "tuple", "dict", "set", "sorted", "sum", "enumerate", "zip", "reversed", "any", "all",
@@ -93,10 +94,20 @@ const PALETTE = {
   climb: { type: "cz_trick", fields: { TRICK: "climb" } },
   slide: { type: "cz_trick", fields: { TRICK: "slide" } },
   hide: { type: "cz_trick", fields: { TRICK: "hide" } },
+  roar: { type: "cz_trick", fields: { TRICK: "roar" } },
+  push: { type: "cz_trick", fields: { TRICK: "push" } },
+  smash: { type: "cz_trick", fields: { TRICK: "smash" } },
+  sprint: { type: "cz_trick", fields: { TRICK: "sprint" } },
+  jump: { type: "cz_trick", fields: { TRICK: "jump" } },
+  drink: { type: "cz_trick", fields: { TRICK: "drink" } },
+  charge: { type: "cz_trick", fields: { TRICK: "charge" } },
   build: { type: "cz_build", inputs: { LOG: txt("oak") } },
   inventory: { type: "cz_trick_value", fields: { TRICK: "inventory" } },
   sniff: { type: "cz_trick_value", fields: { TRICK: "sniff" } },
   guard_ahead: { type: "cz_trick_value", fields: { TRICK: "guard_ahead" } },
+  peek: { type: "cz_trick_value", fields: { TRICK: "peek" } },
+  scout: { type: "cz_trick_value", fields: { TRICK: "scout" } },
+  look_around: { type: "cz_trick_value", fields: { TRICK: "look_around" } },
   // phase 4
   yield: { type: "cz_yield", inputs: { VALUE: num(1) } },
   class: { type: "cz_class" },
@@ -104,6 +115,8 @@ const PALETTE = {
   await: { type: "cz_await" },
   fly: { type: "cz_trick_number", fields: { TRICK: "fly" }, inputs: { N: num(2) } },
   stretch: { type: "cz_trick_number", fields: { TRICK: "stretch" }, inputs: { N: num(0) } },
+  gallop: { type: "cz_trick_number", fields: { TRICK: "gallop" }, inputs: { N: num(3) } },
+  swim: { type: "cz_trick_number", fields: { TRICK: "swim" }, inputs: { N: num(1) } },
   reach: { type: "cz_reach", inputs: { N: num(0) } },
   // phase 4 language: lambda, with, match (module 11 and the islands)
   lambda: { type: "cz_lambda", fields: { PARAMS: "x" }, inputs: { BODY: { block: { type: "cz_math", fields: { OP: "*" }, inputs: { A: { block: { type: "cz_var", fields: { NAME: "x" } } }, B: num(2) } } } } },

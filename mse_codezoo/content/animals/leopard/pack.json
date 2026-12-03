@@ -1,0 +1,67 @@
+{
+  "id": "leopard",
+  "animal": "leopard",
+  "world": "savanna",
+  "group": "savanna",
+  "emoji": "🐆",
+  "tricks": [
+    "sprint"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "sprint": "sprint"
+  },
+  "items": {
+    "B": "steak",
+    "C": "egg",
+    "R": "thorn"
+  },
+  "names": {
+    "en": {
+      "animal": "leopard",
+      "world": "savanna",
+      "items": {
+        "B": {
+          "one": "steak",
+          "many": "steaks"
+        },
+        "C": {
+          "one": "egg",
+          "many": "eggs"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        }
+      }
+    },
+    "sk": {
+      "animal": "leopard",
+      "world": "savana",
+      "items": {
+        "B": {
+          "one": "steak",
+          "few": "steaky",
+          "many": "steakov"
+        },
+        "C": {
+          "one": "vajce",
+          "few": "vajcia",
+          "many": "vajec"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        }
+      }
+    }
+  }
+}

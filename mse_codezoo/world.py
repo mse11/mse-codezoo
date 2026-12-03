@@ -6,6 +6,13 @@ tricks' ``swing``, ``climb``, ``crack``, ``build``, ``hide``) that clients anima
 programs can make decisions. Animal packs rename actions, name the animal, its world and
 its items in each language, and switch on the animal's own tricks; the world stays neutral.
 
+The savanna animals add ``roar`` (guards run away), ``push`` (a rock moves, or fills the
+water it falls into) and ``gallop``
+(a run that leaps water) events; the giraffe's ``peek()`` is a sensor. More of them:
+``smash`` (a rock breaks: the gorilla, and the rhino's ``charge()``), ``jump`` (the gazelle
+over a rock), ``drink`` (the hippo empties the water ahead) and moves marked ``sprint``,
+``swim`` or ``charge``; the hyena's ``scout()`` and the lemur's ``look_around()`` are sensors.
+
 Tiles: ``.`` ground, ``#`` rock, ``A``-``Z`` items, and terrain that tricks use:
 ``~`` water or a gap, ``t`` tree, ``-`` thin ice, ``o`` a spot a guard watches,
 ``=`` a log bridge. Items can also sit on terrain (a coconut up a tree) through the
@@ -52,10 +59,23 @@ TRICKS = (
     "reach",
     "stretch",
     "fly",
+    "roar",
+    "push",
+    "peek",
+    "gallop",
+    "smash",
+    "scout",
+    "look_around",
+    "sprint",
+    "swim",
+    "jump",
+    "drink",
+    "charge",
 )
 # the octopus's eight arms, clockwise from north
 ARMS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
 MAX_FLY = 5
+MAX_GALLOP = 5
 MISS_LOOK = 5  # how far a missed grab looks for the item the animal was after
 # where the item was, seen from the animal, in the order a miss is explained
 SIDE_TURN = {"ahead": 0, "behind": 2, "left": -1, "right": 1}
@@ -107,6 +127,7 @@ class Pack:
     names: dict[str, dict[str, Any]] = field(default_factory=dict)  # lang -> names
     tricks: list[str] = field(default_factory=list)  # neutral names of the animal's own tricks
     emoji: str = ""
+    group: str = ""  # habitat group for the animal picker: jungle, forest, water, savanna
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Pack:
@@ -119,6 +140,7 @@ class Pack:
             names=dict(data.get("names", {})),
             tricks=list(data.get("tricks", [])),
             emoji=data.get("emoji", ""),
+            group=data.get("group", ""),
         )
 
     def all_actions(self) -> tuple[str, ...]:
@@ -163,11 +185,31 @@ class Pack:
             "actions": {name: self.action_name(name) for name in self.all_actions()},
             "tricks": list(self.tricks),
             "emoji": self.emoji,
+            "group": self.group,
+            "groupName": group_name(self.group),
             "items": self.items,
             "itemNames": {
                 tile: {"one": self.noun(tile, 1), "many": self.nouns(tile)} for tile in self.items
             },
         }
+
+
+# the animal picker's groups, in the order they are shown
+GROUPS = ("jungle", "forest", "water", "savanna")
+
+
+def group_name(group: str) -> str:
+    """The picker's heading for a habitat group, in the current language."""
+    match group:
+        case "jungle":
+            return t("Jungle")
+        case "forest":
+            return t("Forest and meadow")
+        case "water":
+            return t("Water and ice")
+        case "savanna":
+            return t("Savanna")
+    return t("Other animals")
 
 
 DEFAULT_PACK = Pack("monkey", "monkey", "jungle", items={"B": "banana"})
@@ -603,6 +645,223 @@ class World:
         self.events.append({"type": "fly", "from": [self.x, self.y], "to": [x, y]})
         self.x, self.y = x, y
         self.hidden = False
+
+    def roar(self) -> int:
+        """Lion: roar ahead; every guard watching a square in that line runs away, up to
+        the first rock or tree. Returns how many guards ran."""
+        scared = []
+        distance = 1
+        while True:
+            x, y = self._ahead(distance)
+            if not self._inside(x, y) or (x, y) in self.walls or self.terrain.get((x, y)) == TREE:
+                break
+            if self.terrain.get((x, y)) == WATCHED:
+                del self.terrain[(x, y)]
+                scared.append([x, y])
+            distance += 1
+        self.events.append({"type": "roar", "at": [self.x, self.y], "scared": scared})
+        return len(scared)
+
+    def push(self) -> None:
+        """Elephant: push the rock right ahead one square further. On open ground it stays
+        a rock; into water it sinks and fills the water, so the way across is open."""
+        rock = self._ahead()
+        if rock not in self.walls:
+            raise LearnerError(
+                t("There's no rock right ahead to `{name}()`.", name=self._name("push")),
+                kind="bump",
+            )
+        x, y = self._ahead(2)
+        if (
+            not self._inside(x, y)
+            or (x, y) in self.walls
+            or (x, y) in self.items
+            or self.terrain.get((x, y)) == TREE
+        ):
+            self._bump(t("The rock won't move: something is in the way behind it."))
+        self.walls.discard(rock)
+        fill = self.terrain.get((x, y)) == WATER
+        if fill:
+            del self.terrain[(x, y)]
+        else:
+            self.walls.add((x, y))
+        self.events.append({"type": "push", "from": list(rock), "to": [x, y], "fill": fill})
+
+    def peek(self) -> int:
+        """Giraffe: look over rocks, trees and water; how many squares ahead the next item
+        is, or 0 when there is none in that line."""
+        distance = 1
+        while True:
+            spot = self._ahead(distance)
+            if not self._inside(*spot):
+                return self._sense("peek", 0)
+            if spot in self.items:
+                return self._sense("peek", distance)
+            distance += 1
+
+    def gallop(self, n: int = 1) -> None:
+        """Zebra: gallop ``n`` squares ahead, leaping over water; rocks and trees stop it."""
+        name = self._name("gallop")
+        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= MAX_GALLOP:
+            raise LearnerError(
+                t(
+                    "`{name}` needs a whole number from 1 to {most}, like `{name}(2)`.",
+                    name=name,
+                    most=MAX_GALLOP,
+                ),
+                kind="type",
+            )
+        animal = self.pack.animal_name()
+        for distance in range(1, n + 1):
+            x, y = self._ahead(distance)
+            if not self._inside(x, y):
+                self._bump(
+                    t(
+                        "Bump! The {animal} reached the edge of the {world}.",
+                        animal=animal,
+                        world=self.pack.world_name(),
+                    )
+                )
+            if (x, y) in self.walls or self.terrain.get((x, y)) == TREE:
+                self._bump(t("Bump! The {animal} galloped into something.", animal=animal))
+        x, y = self._ahead(n)
+        if self.terrain.get((x, y)) == WATER:
+            self._bump(t("Splash! The {animal} can't land in the water.", animal=animal))
+        self._enter(x, y)  # thin ice and guards still count where it lands
+        self.events.append({"type": "gallop", "from": [self.x, self.y], "to": [x, y]})
+        self.x, self.y = x, y
+        self.hidden = False
+
+    def _rock_ahead(self, trick: str) -> tuple[int, int]:
+        rock = self._ahead()
+        if rock not in self.walls:
+            raise LearnerError(
+                t("There's no rock right ahead to `{name}()`.", name=self._name(trick)),
+                kind="bump",
+            )
+        return rock
+
+    def smash(self) -> None:
+        """Gorilla: smash the rock right ahead to bits, so the way is open."""
+        rock = self._rock_ahead("smash")
+        self.walls.discard(rock)
+        self.events.append({"type": "smash", "at": list(rock)})
+
+    def scout(self) -> int:
+        """Hyena: how many things are still lying about in the whole world."""
+        return self._sense("scout", self.remaining())
+
+    def look_around(self) -> list[str]:
+        """Lemur: the sides with an item in a straight line, among ``"left"``, ``"ahead"``,
+        ``"right"`` and ``"behind"`` (rocks block the view)."""
+        index = CLOCKWISE.index(self.facing)
+        seen = []
+        for side, turn in (*SIDES, ("behind", 2)):
+            dx, dy = DIRECTIONS[CLOCKWISE[(index + turn) % 4]]
+            x, y = self.x + dx, self.y + dy
+            while self._inside(x, y) and (x, y) not in self.walls:
+                if (x, y) in self.items:
+                    seen.append(side)
+                    break
+                x, y = x + dx, y + dy
+        return self._sense("look_around", seen)
+
+    def _run(self, kind: str) -> int:
+        """Run ahead until something is in the way (the leopard also stops on an item)."""
+        ran = 0
+        while True:
+            x, y = self._ahead()
+            blocked = not self._inside(x, y) or (x, y) in self.walls
+            if blocked or self.terrain.get((x, y)) in (WATER, TREE):
+                break
+            self._enter(x, y)
+            self.events.append({"type": "move", "from": [self.x, self.y], "to": [x, y], kind: True})
+            self.x, self.y = x, y
+            self.hidden = False
+            ran += 1
+            if kind == "sprint" and (x, y) in self.items:
+                break
+        return ran
+
+    def sprint(self) -> int:
+        """Leopard: sprint ahead and stop on the next item, or before something in the way.
+        Returns the squares run."""
+        return self._run("sprint")
+
+    def swim(self, n: int = 1) -> None:
+        """Tiger: go ``n`` squares ahead, swimming through water; rocks and trees stop it."""
+        name = self._name("swim")
+        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= MAX_GALLOP:
+            raise LearnerError(
+                t(
+                    "`{name}` needs a whole number from 1 to {most}, like `{name}(2)`.",
+                    name=name,
+                    most=MAX_GALLOP,
+                ),
+                kind="type",
+            )
+        animal = self.pack.animal_name()
+        for _ in range(n):
+            x, y = self._ahead()
+            if not self._inside(x, y):
+                self._bump(
+                    t(
+                        "Bump! The {animal} reached the edge of the {world}.",
+                        animal=animal,
+                        world=self.pack.world_name(),
+                    )
+                )
+            if (x, y) in self.walls:
+                self._bump(t("Bump! The {animal} walked into a wall.", animal=animal))
+            wet = self.terrain.get((x, y)) == WATER
+            if not wet:
+                self._enter(x, y)
+            self.events.append(
+                {"type": "move", "from": [self.x, self.y], "to": [x, y], "swim": wet}
+            )
+            self.x, self.y = x, y
+            self.hidden = False
+
+    def jump(self) -> None:
+        """Gazelle: leap over the rock right ahead and land behind it."""
+        self._rock_ahead("jump")
+        x, y = self._ahead(2)
+        if (
+            not self._inside(x, y)
+            or (x, y) in self.walls
+            or self.terrain.get((x, y)) in (WATER, TREE)
+        ):
+            self._bump(
+                t(
+                    "The {animal} has nowhere to land on the other side.",
+                    animal=self.pack.animal_name(),
+                )
+            )
+        self._enter(x, y)
+        self.events.append({"type": "jump", "from": [self.x, self.y], "to": [x, y]})
+        self.x, self.y = x, y
+        self.hidden = False
+
+    def drink(self) -> None:
+        """Hippo: drink up the water right ahead, so it can walk there."""
+        ahead = self._ahead()
+        if self.terrain.get(ahead) != WATER:
+            raise LearnerError(
+                t("There's no water right ahead to `{name}()`.", name=self._name("drink")),
+                kind="bump",
+            )
+        del self.terrain[ahead]
+        self.events.append({"type": "drink", "at": list(ahead)})
+
+    def charge(self) -> int:
+        """Rhino: charge ahead until something is in the way; a rock there is smashed.
+        Returns the squares run."""
+        ran = self._run("charge")
+        rock = self._ahead()
+        if rock in self.walls:
+            self.walls.discard(rock)
+            self.events.append({"type": "smash", "at": list(rock)})
+        return ran
 
     # --- sensors -------------------------------------------------------------------
 

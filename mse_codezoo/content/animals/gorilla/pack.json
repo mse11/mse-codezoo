@@ -1,0 +1,67 @@
+{
+  "id": "gorilla",
+  "animal": "gorilla",
+  "world": "jungle",
+  "group": "jungle",
+  "emoji": "🦍",
+  "tricks": [
+    "smash"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "smash": "smash"
+  },
+  "items": {
+    "B": "berry",
+    "C": "leaf",
+    "R": "nettle"
+  },
+  "names": {
+    "en": {
+      "animal": "gorilla",
+      "world": "jungle",
+      "items": {
+        "B": {
+          "one": "berry",
+          "many": "berries"
+        },
+        "C": {
+          "one": "leaf",
+          "many": "leaves"
+        },
+        "R": {
+          "one": "nettle",
+          "many": "nettles"
+        }
+      }
+    },
+    "sk": {
+      "animal": "gorila",
+      "world": "džungľa",
+      "items": {
+        "B": {
+          "one": "bobuľa",
+          "few": "bobule",
+          "many": "bobúľ"
+        },
+        "C": {
+          "one": "list",
+          "few": "listy",
+          "many": "listov"
+        },
+        "R": {
+          "one": "žihľava",
+          "few": "žihľavy",
+          "many": "žihľav"
+        }
+      }
+    }
+  }
+}

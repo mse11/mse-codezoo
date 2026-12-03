@@ -2,6 +2,7 @@
   "id": "fox",
   "animal": "fox",
   "world": "forest",
+  "group": "forest",
   "emoji": "🦊",
   "tricks": [
     "sniff",

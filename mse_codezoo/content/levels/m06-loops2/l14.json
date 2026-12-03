@@ -1,0 +1,83 @@
+{
+  "id": "m06-l14",
+  "title": "How far is the next leaf?",
+  "module": "loops-2",
+  "concepts": [
+    "while",
+    "variables"
+  ],
+  "animal": "giraffe",
+  "signature": true,
+  "world": {
+    "tiles": [
+      "..B.B...B"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "variants": [
+    {
+      "tiles": [
+        ".B...B.B."
+      ],
+      "start": [
+        0,
+        0,
+        "east"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxLines": 4,
+    "mustUse": [
+      "While"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "say",
+    "for_range",
+    "while",
+    "if",
+    "if_else",
+    "compare",
+    "logic",
+    "not",
+    "is_blocked",
+    "item_here",
+    "item_ahead",
+    "text",
+    "number",
+    "set",
+    "change",
+    "var",
+    "math",
+    "break",
+    "continue",
+    "peek"
+  ],
+  "hints": [
+    "peek() tells how many squares ahead the next {B} is, or 0 when there is none.",
+    "while peek() > 0: step(peek()) then grab()"
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Ako ďaleko je ďalší list?",
+      "hints": [
+        "peek() povie, o koľko políčok ďalej je ďalší {B}, alebo 0, keď tam žiadny nie je.",
+        "while peek() > 0: step(peek()) a potom grab()"
+      ]
+    }
+  }
+}

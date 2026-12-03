@@ -18,7 +18,21 @@ const GROUND = {
   fox: [0x558b2f, 0x689f38, 0x33691e],
   octopus: [0xffe0b2, 0xffecb3, 0x0277bd],
   bee: [0xaed581, 0xc5e1a5, 0x689f38],
+  lion: [0xd9be6a, 0xe2c97a, 0x9c7a3c],
+  elephant: [0xd9be6a, 0xe2c97a, 0x9c7a3c],
+  giraffe: [0xd9be6a, 0xe2c97a, 0x9c7a3c],
+  zebra: [0xd9be6a, 0xe2c97a, 0x9c7a3c],
+  hyena: [0xd9be6a, 0xe2c97a, 0x9c7a3c],
+  leopard: [0xd9be6a, 0xe2c97a, 0x9c7a3c],
+  gazelle: [0xd9be6a, 0xe2c97a, 0x9c7a3c],
+  hippo: [0xd9be6a, 0xe2c97a, 0x9c7a3c],
+  rhino: [0xd9be6a, 0xe2c97a, 0x9c7a3c],
+  gorilla: [0x689f38, 0x7cb342, 0x33691e],
+  tiger: [0x7cb342, 0x8bc34a, 0x3e6b2f],
+  lemur: [0x8bc34a, 0x9ccc65, 0x4e7a2f],
 };
+// the savanna's worlds: dry golden grass, flat-topped acacia trees, sandy rocks
+const SAVANNA = new Set(["lion", "elephant", "giraffe", "zebra", "hyena", "leopard", "gazelle", "hippo", "rhino"]);
 const ARMS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
 const QUIET = new Set(["task", "thread", "lock", "file", "input", "import", "call", "return", "print"]);
 // less motion: the system setting or "Look and feel" (look.js sets data-motion on <html>)
@@ -39,6 +53,9 @@ const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
 // 3D detail from "Look and feel" (look.js): high, medium or low. Models read it when they
 // are built (at each reset); the renderer's settings follow it at once (applyQuality).
 const quality = () => document.documentElement.dataset.graphics || graphics();
+// how the animals are drawn ("Look and feel": Animal style): "cartoon", "watercolor" (painted on
+// paper by a last full-screen pass) or "movie" (glossy materials, warm filmic light, like an animated film)
+const artStyle = () => document.documentElement.dataset.art || "cartoon";
 // how finely round shapes are cut: fewer triangles on slower computers
 const SEGMENTS = { high: 1, medium: 0.5, low: 0.34 };
 const seg = (n, least = 3) => Math.max(least, Math.round(n * (SEGMENTS[quality()] ?? 1)));
@@ -63,6 +80,37 @@ function mesh(geometry, color, options) {
 // (high only: medium is plain smooth plastic, low the cheapest lighting there is)
 function soft(color, { gloss = false, ...options } = {}) {
   const level = quality();
+  const art = artStyle();
+  if (art === "watercolor") {
+    // paint has no shine: matte everywhere, the paint pass does the rest
+    const { sheen, sheenColor, sheenRoughness, clearcoat, iridescence, roughness, ...plain } = options;
+    if (level === "low") return new THREE.MeshLambertMaterial({ color, ...plain });
+    return new THREE.MeshStandardMaterial({ color, roughness: 1, ...plain });
+  }
+  if (art === "movie" && level === "medium") {
+    // the movie look on medium detail: smooth and glossy, with a warm glow from inside, as
+    // if light shone softly through the fur (cheaper than the high detail's velvet)
+    const { sheen, sheenColor, sheenRoughness, clearcoat, iridescence, roughness, ...plain } = options;
+    return new THREE.MeshStandardMaterial({
+      color,
+      roughness: gloss ? 0.18 : 0.42,
+      emissive: new THREE.Color(color).multiplyScalar(0.08),
+      ...plain,
+    });
+  }
+  if (art === "movie" && level === "high") {
+    // velvety fur that catches the light at the edges, a light varnish, rounder highlights
+    return new THREE.MeshPhysicalMaterial({
+      color,
+      roughness: gloss ? 0.18 : 0.5,
+      sheen: gloss ? 0 : 1,
+      sheenRoughness: 0.35,
+      sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xfff4e0), 0.6),
+      clearcoat: gloss ? 1 : 0.25,
+      clearcoatRoughness: 0.35,
+      ...options,
+    });
+  }
   if (level !== "high") {
     // options only the high detail's material has (sheen, clearcoat, a pearl's shimmer)
     const { sheen, sheenColor, sheenRoughness, clearcoat, iridescence, roughness, ...plain } = options;
@@ -207,7 +255,9 @@ function makeMonkey() {
 // animal's own touch (a bee's wings flap, an octopus's arms wiggle, a fox's tail sways)
 function idleLife(animal, t) {
   const { eyes, body, wings, wiggle, tail, float } = animal.userData;
-  if (eyes) {
+  if (eyes && animal.userData.happy) {
+    for (const eye of eyes) eye.scale.y = 0.45; // smiling eyes, squeezed into happy crescents
+  } else if (eyes) {
     const phase = (t + (animal.id % 7) * 0.37) % 3.6;
     const shut = phase < 0.14 ? Math.sin((phase / 0.14) * Math.PI) : 0;
     for (const eye of eyes) eye.scale.y = 1 - shut * 0.9;
@@ -230,6 +280,18 @@ function makeAnimal(kind) {
   if (kind === "fox") return makeFox();
   if (kind === "octopus") return makeOctopus();
   if (kind === "bee") return makeBee();
+  if (kind === "lion") return makeLion();
+  if (kind === "elephant") return makeElephant();
+  if (kind === "giraffe") return makeGiraffe();
+  if (kind === "zebra") return makeZebra();
+  if (kind === "gorilla") return makeGorilla();
+  if (kind === "hyena") return makeHyena();
+  if (kind === "lemur") return makeLemur();
+  if (kind === "leopard") return makeLeopard();
+  if (kind === "tiger") return makeTiger();
+  if (kind === "gazelle") return makeGazelle();
+  if (kind === "hippo") return makeHippo();
+  if (kind === "rhino") return makeRhino();
   return makeMonkey();
 }
 
@@ -531,6 +593,414 @@ function makeBee() {
     smile: { y: -0.065, z: 0.14, size: 0.03 },
   });
   return cartoon(bee, [body, ...wings, ...feet], head, { eyes, body: fuzz, wings });
+}
+
+// --- the savanna animals: four legs, a body along the facing, the head in front -----------
+
+// four short legs under a body that is `length` long; returns the legs
+function fourLegs(color, { spread = 0.1, length = 0.13, height = 0.16, radius = 0.045, hoof = null } = {}) {
+  return [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([side, end]) => {
+    const leg = at(limb(radius, height, color), side * spread, height / 2 + radius, end * length);
+    if (hoof !== null) leg.add(at(blob(radius * 1.1, hoof, { gloss: true }, [12, 8]), 0, -height / 2 - radius * 0.4, 0.01));
+    return leg;
+  });
+}
+
+// a tail that sways from where it meets the body, with a tuft at the end
+function tuftedTail(color, tuft, z, y = 0.33) {
+  const base = at(new THREE.Group(), 0, y, z);
+  base.add(tube([[0, 0, 0], [0, -0.05, -0.08], [0, -0.14, -0.12]], 0.018, color));
+  base.add(at(blob(0.04, tuft), 0, -0.17, -0.12));
+  base.rotation.x = 0.3;
+  return base;
+}
+
+// a golden lion cub with a big round mane
+function makeLion() {
+  const lion = new THREE.Group();
+  const fur = 0xe6b04a;
+  const light = 0xf8dfa6;
+  const mane = 0xb8642a;
+  const body = at(blob(0.2, fur), 0, 0.33, -0.03);
+  body.scale.set(0.95, 0.9, 1.3);
+  const belly = at(blob(0.14, light), 0, 0.29, 0.07);
+  belly.scale.set(0.95, 0.85, 1);
+  const legs = fourLegs(fur, { spread: 0.1, length: 0.13, height: 0.14 });
+  const tail = tuftedTail(fur, mane, -0.27);
+
+  const head = new THREE.Group();
+  head.position.set(0, 0.6, 0.2);
+  const ruff = []; // the mane: a ring of soft balls around the face
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2;
+    ruff.push(at(blob(0.1, i % 2 ? mane : 0xc9732f), Math.cos(angle) * 0.2, Math.sin(angle) * 0.2, -0.04));
+  }
+  const back = at(blob(0.22, mane), 0, 0, -0.08);
+  back.scale.set(1, 1, 0.6);
+  const skull = blob(0.19, fur);
+  skull.scale.set(1.05, 0.95, 0.95);
+  const muzzle = at(blob(0.09, light), 0, -0.07, 0.15);
+  muzzle.scale.set(1.35, 0.8, 0.8);
+  const nose = at(blob(0.03, 0x6d3b26, { gloss: true }), 0, -0.03, 0.23);
+  nose.scale.set(1.4, 0.9, 1);
+  const ears = [-1, 1].map((side) => {
+    const ear = at(blob(0.05, fur), side * 0.15, 0.15, 0.02);
+    ear.scale.set(1, 1, 0.5);
+    ear.add(at(blob(0.03, 0xf5b8a0), 0, 0, 0.02));
+    return ear;
+  });
+  head.add(back, ...ruff, skull, muzzle, nose, ...ears);
+  const eyes = cuteFace(head, {
+    r: 0.058, y: 0.04, z: 0.155, spread: 0.075, iris: 0x8a5a12,
+    smile: { y: -0.12, z: 0.2, size: 0.03 },
+  });
+  return cartoon(lion, [body, belly, ...legs, tail], head, { eyes, body, tail });
+}
+
+// a round grey elephant: big floppy ears, a curled trunk and two little tusks
+function makeElephant() {
+  const elephant = new THREE.Group();
+  const skin = 0x9aa5b1;
+  const dark = 0x7b8794;
+  const body = at(blob(0.25, skin), 0, 0.38, -0.04);
+  body.scale.set(1, 0.9, 1.2);
+  const legs = fourLegs(skin, { spread: 0.13, length: 0.14, height: 0.17, radius: 0.065, hoof: 0xe8e2d6 });
+  const tail = tuftedTail(skin, dark, -0.33, 0.4);
+
+  const head = new THREE.Group();
+  head.position.set(0, 0.62, 0.24);
+  const skull = blob(0.2, skin);
+  skull.scale.set(1.05, 1, 0.95);
+  const ears = [-1, 1].map((side) => {
+    const ear = at(blob(0.17, skin), side * 0.21, 0.0, -0.05);
+    ear.scale.set(0.9, 1.1, 0.22);
+    ear.rotation.y = side * 0.5;
+    const inner = at(blob(0.12, 0xf4b6c2), 0, -0.01, 0.04);
+    inner.scale.set(1, 1, 0.5);
+    ear.add(inner);
+    return ear;
+  });
+  const trunk = tube([[0, -0.04, 0.17], [0, -0.14, 0.24], [0, -0.27, 0.27], [0, -0.36, 0.33], [0, -0.33, 0.39]], 0.045, skin);
+  const tip = at(blob(0.048, dark), 0, -0.33, 0.4);
+  const tusks = [-1, 1].map((side) => {
+    const tusk = at(new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.1, seg(10, 4)), soft(0xfffaf0, { gloss: true })), side * 0.07, -0.13, 0.2);
+    tusk.rotation.x = 2.1;
+    tusk.castShadow = true;
+    return tusk;
+  });
+  head.add(skull, ...ears, trunk, tip, ...tusks);
+  const eyes = cuteFace(head, { r: 0.055, y: 0.05, z: 0.16, spread: 0.085, iris: 0x3b2a1a });
+  return cartoon(elephant, [body, ...legs, tail], head, { eyes, body, tail, wiggle: [trunk, tip] });
+}
+
+// a spotted giraffe with long legs, a long neck and two little horns
+function makeGiraffe() {
+  const giraffe = new THREE.Group();
+  const coat = 0xf2c14e;
+  const spot = 0xa0582a;
+  const body = at(blob(0.17, coat), 0, 0.5, -0.04);
+  body.scale.set(0.9, 0.85, 1.3);
+  const spots = [[0.12, 0.55, 0.05], [-0.13, 0.5, -0.05], [0.1, 0.45, -0.15], [-0.08, 0.6, 0.1], [0, 0.63, -0.12], [-0.12, 0.42, 0.1]]
+    .map(([x, y, z]) => {
+      const patch = at(blob(0.04, spot, {}, [12, 8]), x, y, z);
+      patch.scale.set(1, 1, 0.35);
+      patch.lookAt(x * 4, y, z * 4 - 0.15);
+      return patch;
+    });
+  const legs = fourLegs(coat, { spread: 0.08, length: 0.12, height: 0.34, radius: 0.035, hoof: 0x5d3a1a });
+  const neck = tube([[0, 0.55, 0.1], [0, 0.8, 0.17], [0, 1.02, 0.2]], 0.06, coat);
+  const neckSpots = [[0.05, 0.72, 0.17], [-0.05, 0.86, 0.18], [0.04, 0.96, 0.21]].map(([x, y, z]) => {
+    const patch = at(blob(0.03, spot, {}, [10, 6]), x, y, z);
+    patch.scale.set(1, 1, 0.4);
+    patch.lookAt(x * 6, y, z + 1);
+    return patch;
+  });
+  const tail = tuftedTail(coat, spot, -0.25, 0.52);
+
+  const head = new THREE.Group();
+  head.position.set(0, 1.1, 0.24);
+  const skull = blob(0.14, coat);
+  skull.scale.set(1, 0.95, 1.05);
+  const muzzle = at(blob(0.08, 0xf8dca0), 0, -0.06, 0.1);
+  muzzle.scale.set(1.15, 0.85, 1);
+  const horns = [-1, 1].map((side) => {
+    const horn = at(limb(0.016, 0.07, coat), side * 0.05, 0.15, -0.02);
+    horn.add(at(blob(0.026, spot, {}, [12, 8]), 0, 0.055, 0));
+    return horn;
+  });
+  const ears = [-1, 1].map((side) => {
+    const ear = at(blob(0.04, coat), side * 0.13, 0.07, -0.02);
+    ear.scale.set(1.5, 0.6, 0.6);
+    return ear;
+  });
+  head.add(skull, muzzle, ...horns, ...ears);
+  const eyes = cuteFace(head, { r: 0.045, y: 0.03, z: 0.11, spread: 0.065, iris: 0x4a2c17, smile: { y: -0.08, z: 0.17, size: 0.025 } });
+  const result = cartoon(giraffe, [body, ...spots, ...legs, neck, ...neckSpots, tail], head, { eyes, body, tail });
+  result.userData.tall = 0.45; // the speech bubble goes higher
+  return result;
+}
+
+// a zebra foal: white with black stripes, a short spiky mane
+function makeZebra() {
+  const zebra = new THREE.Group();
+  const white = 0xfafafa;
+  const black = 0x262626;
+  const body = new THREE.Group();
+  body.position.set(0, 0.4, -0.04);
+  const barrel = blob(0.18, white);
+  barrel.scale.set(0.9, 0.9, 1.35);
+  // stripes: dark rings around the barrel, sized to its oval where they sit
+  const stripes = [-0.15, -0.05, 0.05, 0.15].map((z) => {
+    const across = 0.165 * Math.sqrt(Math.max(0.1, 1 - (z / 0.243) ** 2));
+    return at(new THREE.Mesh(new THREE.TorusGeometry(across, 0.02, seg(8, 4), seg(28, 8)), soft(black)), 0, 0, z);
+  });
+  body.add(barrel, ...stripes);
+  const legs = fourLegs(white, { spread: 0.09, length: 0.13, height: 0.22, radius: 0.04, hoof: black });
+  const tail = tuftedTail(white, black, -0.27, 0.43);
+
+  const head = new THREE.Group();
+  head.position.set(0, 0.66, 0.2);
+  const skull = blob(0.16, white);
+  skull.scale.set(0.95, 1, 1.05);
+  const muzzle = at(blob(0.09, 0x3a3a3a, { gloss: true }), 0, -0.08, 0.13);
+  muzzle.scale.set(1.1, 0.8, 1);
+  const headStripes = [0.08, 0.13].map((y) => {
+    const band = at(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.014, seg(6, 3), seg(20, 6), Math.PI), soft(black)), 0, y, -0.02);
+    band.rotation.y = Math.PI / 2;
+    return band;
+  });
+  const mane = [];
+  for (let i = 0; i < 5; i++) {
+    mane.push(at(blob(0.035, i % 2 ? black : white), 0, 0.15 - i * 0.04, -0.12 - i * 0.03));
+  }
+  const ears = [-1, 1].map((side) => {
+    const ear = at(new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.1, seg(12, 4)), soft(white)), side * 0.09, 0.16, -0.02);
+    ear.rotation.z = -side * 0.35;
+    ear.castShadow = true;
+    ear.add(at(new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.04, seg(8, 3)), soft(black)), 0, 0.045, 0));
+    return ear;
+  });
+  head.add(skull, muzzle, ...headStripes, ...mane, ...ears);
+  const eyes = cuteFace(head, { r: 0.05, y: 0.03, z: 0.12, spread: 0.075, iris: 0x3b2a1a });
+  return cartoon(zebra, [body, ...legs, tail], head, { eyes, body: barrel, tail });
+}
+
+// A four-legged cartoon cub, shared by the second savanna batch: a body along the facing,
+// legs, a tail and a head group in front. `marks` adds spots or stripes on the body.
+function quadruped({
+  fur, light = fur, size = 0.19, stretch = 1.3, legHeight = 0.16, legRadius = 0.045, hoof = null,
+  headSize = 0.17, headY = 0.58, headZ = 0.22, tuft = null, marks = null, iris = 0x4a2c17,
+}) {
+  const animal = new THREE.Group();
+  const bodyY = legHeight + legRadius + size * 0.75;
+  const body = at(blob(size, fur), 0, bodyY, -0.03);
+  body.scale.set(0.95, 0.9, stretch);
+  const belly = at(blob(size * 0.72, light), 0, bodyY - size * 0.15, 0.04);
+  belly.scale.set(0.95, 0.85, stretch * 0.75);
+  const legs = fourLegs(fur, { spread: size * 0.55, length: size * 0.7, height: legHeight, radius: legRadius, hoof });
+  const parts = [body, belly, ...legs];
+  if (marks === "spots" || marks === "rosettes") {
+    for (let i = 0; i < 10; i++) {
+      const angle = i * 2.4;
+      const along = -0.18 + (i % 5) * 0.08;
+      const [x, y] = [Math.cos(angle) * size * 0.92, Math.sin(angle) * size * 0.75];
+      if (y < -size * 0.4) continue;
+      const spot = at(blob(0.03, marks === "rosettes" ? 0x4a3420 : 0x5d4630, {}, [10, 6]), x, bodyY + y, along);
+      spot.scale.set(1, 1, 0.35);
+      spot.lookAt(x * 4, bodyY + y * 4, along);
+      parts.push(spot);
+    }
+  }
+  if (marks === "stripes") {
+    for (const z of [-0.16, -0.08, 0, 0.08, 0.15]) {
+      const across = size * 0.92 * Math.sqrt(Math.max(0.15, 1 - (z / (size * stretch)) ** 2));
+      const stripe = at(new THREE.Mesh(new THREE.TorusGeometry(across, 0.016, seg(8, 3), seg(24, 6), Math.PI * 1.1), soft(0x1f1a17)), 0, bodyY, z - 0.03);
+      stripe.rotation.z = -0.05 * Math.PI;
+      parts.push(stripe);
+    }
+  }
+  const tail = tuftedTail(fur, tuft ?? fur, -size * stretch - 0.02, bodyY + 0.02);
+  parts.push(tail);
+  const head = new THREE.Group();
+  head.position.set(0, headY, headZ);
+  const skull = blob(headSize, fur);
+  skull.scale.set(1.05, 0.95, 1);
+  head.add(skull);
+  return { animal, parts, head, body, tail, headSize, iris };
+}
+
+function finishQuadruped({ animal, parts, head, body, tail, headSize, iris }, face = {}) {
+  const eyes = cuteFace(head, { r: headSize * 0.3, y: headSize * 0.2, z: headSize * 0.82, spread: headSize * 0.42, iris, ...face });
+  return cartoon(animal, parts, head, { eyes, body, tail });
+}
+
+function roundEars(head, color, inner, { x, y, r = 0.05 }) {
+  for (const side of [-1, 1]) {
+    const ear = at(blob(r, color), side * x, y, -0.01);
+    ear.scale.set(1, 1, 0.5);
+    ear.add(at(blob(r * 0.6, inner), 0, 0, r * 0.4));
+    head.add(ear);
+  }
+}
+
+function snout(head, color, { y = -0.05, z = 0.14, r = 0.08, wide = 1.3, nose = 0x2b1a12 } = {}) {
+  const muzzle = at(blob(r, color), 0, y, z);
+  muzzle.scale.set(wide, 0.8, 0.9);
+  const tip = at(blob(r * 0.35, nose, { gloss: true }), 0, y + r * 0.35, z + r * 0.85);
+  tip.scale.set(1.4, 0.9, 1);
+  head.add(muzzle, tip);
+}
+
+// a big gentle gorilla baby: dark fur, a grey face, long arms that reach the ground
+function makeGorilla() {
+  const gorilla = new THREE.Group();
+  const fur = 0x3b3b3f;
+  const face = 0x6d6a6a;
+  const body = at(blob(0.24, fur), 0, 0.33, 0);
+  body.scale.set(1.05, 1.05, 0.95);
+  const chest = at(blob(0.16, 0x58565a), 0, 0.32, 0.1);
+  chest.scale.set(1.1, 1, 0.55);
+  const arms = [-1, 1].map((side) => {
+    const arm = at(limb(0.07, 0.24, fur), side * 0.26, 0.24, 0.08);
+    arm.rotation.z = side * 0.15;
+    arm.add(at(blob(0.075, face), 0, -0.17, 0.02));
+    return arm;
+  });
+  const feet = [-0.1, 0.1].map((x) => {
+    const foot = at(blob(0.08, face), x, 0.04, 0.06);
+    foot.scale.set(1, 0.5, 1.3);
+    return foot;
+  });
+  const head = new THREE.Group();
+  head.position.set(0, 0.66, 0.06);
+  const skull = blob(0.2, fur);
+  skull.scale.set(1, 1.05, 0.95);
+  const mask = at(blob(0.15, face), 0, -0.02, 0.1);
+  mask.scale.set(1.15, 0.95, 0.6);
+  const brow = at(blob(0.12, fur), 0, 0.08, 0.12);
+  brow.scale.set(1.3, 0.35, 0.6);
+  head.add(skull, mask, brow);
+  snout(head, face, { y: -0.08, z: 0.15, r: 0.08, nose: 0x2a2a2a });
+  roundEars(head, fur, face, { x: 0.19, y: 0.02, r: 0.045 });
+  const eyes = cuteFace(head, { r: 0.05, y: 0.02, z: 0.17, spread: 0.07, iris: 0x4a2c17, cheeks: false });
+  return cartoon(gorilla, [body, chest, ...arms, ...feet], head, { eyes, body });
+}
+
+// a spotted hyena pup with round ears and a dark muzzle
+function makeHyena() {
+  const parts = quadruped({ fur: 0xc9a46c, light: 0xe0c79a, marks: "spots", tuft: 0x4a3420, headY: 0.56, headSize: 0.16, iris: 0x6b4a12 });
+  parts.body.rotation.x = 0.12; // the back slopes down to the tail
+  roundEars(parts.head, 0xc9a46c, 0x8a6a4a, { x: 0.12, y: 0.15, r: 0.055 });
+  snout(parts.head, 0x4a3a2a, { y: -0.05, z: 0.13, r: 0.075, nose: 0x1a1a1a });
+  return finishQuadruped(parts);
+}
+
+// a ring-tailed lemur: grey fur, a white face with dark eye patches, big amber eyes and a
+// long striped tail held up high
+function makeLemur() {
+  const lemur = new THREE.Group();
+  const fur = 0x9e9e9e;
+  const body = at(blob(0.18, fur), 0, 0.27, 0);
+  body.scale.set(0.95, 1.1, 0.95);
+  const belly = at(blob(0.13, 0xeeeeee), 0, 0.25, 0.09);
+  belly.scale.set(1, 1.1, 0.6);
+  const feet = [-0.08, 0.08].map((x) => {
+    const foot = at(blob(0.055, 0x3a3a3a), x, 0.04, 0.07);
+    foot.scale.set(1, 0.5, 1.3);
+    return foot;
+  });
+  const tail = at(new THREE.Group(), 0, 0.2, -0.15);
+  const curve = [[0, 0, 0], [0, 0.1, -0.15], [0, 0.35, -0.22], [0, 0.6, -0.15], [0, 0.72, 0]];
+  const path = new THREE.CatmullRomCurve3(curve.map((p) => new THREE.Vector3(...p)));
+  for (let i = 0; i < 12; i++) {
+    const ring = at(blob(0.045, i % 2 ? 0x1f1f1f : 0xf5f5f5, {}, [12, 8]), ...path.getPoint(i / 11).toArray());
+    tail.add(ring);
+  }
+  const head = new THREE.Group();
+  head.position.y = 0.55;
+  const skull = blob(0.16, fur);
+  const mask = at(blob(0.13, 0xfafafa), 0, -0.01, 0.07);
+  mask.scale.set(1.15, 1, 0.7);
+  const patches = [-1, 1].map((side) => {
+    const patch = at(blob(0.055, 0x2a2a2a), side * 0.06, 0.02, 0.13);
+    patch.scale.set(1, 1.1, 0.5);
+    return patch;
+  });
+  head.add(skull, mask, ...patches);
+  snout(head, 0x2a2a2a, { y: -0.05, z: 0.13, r: 0.045, wide: 1, nose: 0x111111 });
+  roundEars(head, fur, 0xdddddd, { x: 0.13, y: 0.11, r: 0.04 });
+  const eyes = cuteFace(head, { r: 0.05, y: 0.02, z: 0.15, spread: 0.06, iris: 0xffa000, cheeks: false });
+  return cartoon(lemur, [body, belly, ...feet, tail], head, { eyes, body, tail });
+}
+
+function makeLeopard() {
+  const parts = quadruped({ fur: 0xf0c060, light: 0xfbe8c0, marks: "rosettes", tuft: 0x4a3420, headSize: 0.16, iris: 0x7a8a2a });
+  roundEars(parts.head, 0xf0c060, 0xf5b8a0, { x: 0.12, y: 0.13, r: 0.045 });
+  snout(parts.head, 0xfbe8c0, { r: 0.07, nose: 0xd9787f });
+  return finishQuadruped(parts, { smile: { y: -0.1, z: 0.17, size: 0.025 } });
+}
+
+function makeTiger() {
+  const parts = quadruped({ fur: 0xf28c28, light: 0xfff3e0, marks: "stripes", tuft: 0x1f1a17, size: 0.2, headSize: 0.18, iris: 0x8a6a12 });
+  for (const side of [-1, 1]) {
+    const stripe = at(blob(0.04, 0x1f1a17), side * 0.13, 0.08, 0.05);
+    stripe.scale.set(0.3, 1.2, 0.5);
+    parts.head.add(stripe);
+  }
+  roundEars(parts.head, 0xf28c28, 0xfff3e0, { x: 0.13, y: 0.14, r: 0.05 });
+  snout(parts.head, 0xfff3e0, { r: 0.085, nose: 0xd9787f });
+  return finishQuadruped(parts, { smile: { y: -0.11, z: 0.19, size: 0.028 } });
+}
+
+// a slim gazelle fawn: long thin legs, a white belly, big ears and curved horns
+function makeGazelle() {
+  const parts = quadruped({
+    fur: 0xd9925a, light: 0xfaf3e8, size: 0.15, stretch: 1.4, legHeight: 0.3, legRadius: 0.025,
+    hoof: 0x3a2a1a, headSize: 0.12, headY: 0.82, headZ: 0.24, tuft: 0x3a2a1a,
+  });
+  parts.parts.push(tube([[0, 0.55, 0.1], [0, 0.68, 0.18], [0, 0.78, 0.22]], 0.04, 0xd9925a)); // the neck
+  for (const side of [-1, 1]) {
+    const horn = tube([[side * 0.04, 0.08, -0.02], [side * 0.05, 0.2, -0.06], [side * 0.04, 0.3, -0.03]], 0.014, 0x4a3a2a);
+    const ear = at(blob(0.045, 0xd9925a), side * 0.11, 0.06, -0.02);
+    ear.scale.set(1.6, 0.6, 0.5);
+    ear.rotation.z = side * 0.3;
+    parts.head.add(horn, ear);
+  }
+  snout(parts.head, 0xfaf3e8, { y: -0.04, z: 0.1, r: 0.06, wide: 1, nose: 0x222222 });
+  const result = finishQuadruped(parts);
+  result.userData.tall = 0.2;
+  return result;
+}
+
+// a round hippo calf: a big barrel body, a wide muzzle, tiny ears
+function makeHippo() {
+  const parts = quadruped({
+    fur: 0x9c8aa8, light: 0xd8b8c8, size: 0.25, stretch: 1.2, legHeight: 0.08, legRadius: 0.06,
+    headSize: 0.17, headY: 0.48, headZ: 0.28, iris: 0x3b2a1a,
+  });
+  snout(parts.head, 0xb79fb8, { y: -0.04, z: 0.13, r: 0.12, wide: 1.4, nose: 0x6a5a70 });
+  roundEars(parts.head, 0x9c8aa8, 0xd8a0b0, { x: 0.1, y: 0.15, r: 0.03 });
+  return finishQuadruped(parts, { y: 0.08 });
+}
+
+// a little rhino: grey, a big horn and a small one on the nose
+function makeRhino() {
+  const parts = quadruped({
+    fur: 0xa39e97, light: 0xbcb6ad, size: 0.23, stretch: 1.3, legHeight: 0.12, legRadius: 0.06,
+    hoof: 0x6a655e, headSize: 0.17, headY: 0.5, headZ: 0.28, iris: 0x3b2a1a,
+  });
+  snout(parts.head, 0xbcb6ad, { y: -0.06, z: 0.12, r: 0.1, wide: 1.2, nose: 0x6a655e });
+  const big = at(new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, seg(12, 4)), soft(0xe8e0d0, { gloss: true })), 0, 0.06, 0.22);
+  big.rotation.x = 0.35;
+  const small = at(new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, seg(10, 4)), soft(0xe8e0d0, { gloss: true })), 0, 0.09, 0.13);
+  for (const horn of [big, small]) horn.castShadow = true;
+  parts.head.add(big, small);
+  for (const side of [-1, 1]) {
+    const ear = at(new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, seg(10, 4)), soft(0xa39e97)), side * 0.11, 0.15, -0.04);
+    ear.rotation.z = -side * 0.4;
+    parts.head.add(ear);
+  }
+  return finishQuadruped(parts, { y: 0.06, cheeks: false });
 }
 
 // --- things to collect, in the animals' cartoon style --------------------------------------
@@ -862,6 +1332,130 @@ function makeGem() {
   return group(gem);
 }
 
+// --- the savanna's things ---
+
+function makeBone() {
+  const shaft = at(limb(0.035, 0.24, 0xfff6e0), 0, 0.05, 0);
+  shaft.rotation.z = Math.PI / 2;
+  const bone = group(shaft);
+  for (const end of [-1, 1]) {
+    for (const side of [-1, 1]) bone.add(at(blob(0.05, 0xfff6e0, { gloss: true }), end * 0.16, 0.05, side * 0.04));
+  }
+  return bone;
+}
+
+// cartoon meat on the bone: a plump roasted chunk with a white bone sticking out of
+// both ends, lying a little tilted so both knobs show
+function makeSteak() {
+  const meat = at(blob(0.13, 0xa8432a, { gloss: true }), 0, 0.13, 0);
+  meat.scale.set(1.25, 0.95, 0.95);
+  const crust = at(blob(0.1, 0x7a2e1c, { gloss: true }), -0.02, 0.21, 0.03); // the browned top
+  crust.scale.set(1.3, 0.45, 0.9);
+  const juicy = at(blob(0.05, 0xd9604a, { gloss: true }), 0.06, 0.17, 0.09); // a shiny, juicy spot
+  juicy.scale.set(1, 0.6, 0.5);
+  const shaft = at(limb(0.03, 0.42, 0xfff6e0), 0, 0.12, 0);
+  shaft.rotation.z = Math.PI / 2;
+  const steak = group(meat, crust, juicy, shaft);
+  for (const end of [-1, 1]) {
+    for (const side of [-1, 1]) steak.add(at(blob(0.042, 0xfff6e0, { gloss: true }), end * 0.27, 0.12 + side * 0.03, side * 0.015));
+  }
+  steak.rotation.y = 0.5;
+  return steak;
+}
+
+function makePeanut() {
+  const peanut = group();
+  for (const x of [-0.07, 0.07]) {
+    const half = at(blob(0.08, 0xd9a86c), x, 0.08, 0);
+    half.scale.set(1.1, 0.95, 0.95);
+    peanut.add(half);
+  }
+  const waist = at(blob(0.06, 0xd9a86c), 0, 0.08, 0);
+  peanut.add(waist);
+  return peanut;
+}
+
+function makeWatermelon() {
+  const rind = at(dome(0.17, 0x2e7d32, { gloss: true }), 0, 0, 0);
+  rind.rotation.x = Math.PI / 2; // half a melon lying on its round side, the cut facing up
+  rind.rotation.z = Math.PI;
+  rind.position.y = 0.17;
+  const flesh = at(new THREE.Mesh(new THREE.CircleGeometry(0.155, seg(28, 8)), soft(0xef5350)), 0, 0.172, 0);
+  flesh.rotation.x = -Math.PI / 2;
+  const melon = group(rind, flesh);
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    melon.add(at(blob(0.014, 0x212121, {}, [8, 6]), Math.cos(angle) * 0.08, 0.175, Math.sin(angle) * 0.08));
+  }
+  return melon;
+}
+
+function makeMouse() {
+  const body = at(blob(0.1, 0xb0a8a0), 0, 0.09, -0.02);
+  body.scale.set(0.9, 0.85, 1.3);
+  const head = at(blob(0.07, 0xb0a8a0), 0, 0.12, 0.12);
+  const mouse = group(body, head, tinyFace(0, 0.13, 0.18, 0.03));
+  for (const side of [-1, 1]) {
+    const ear = at(blob(0.04, 0xf4b6c2), side * 0.055, 0.2, 0.1);
+    ear.scale.set(1, 1, 0.3);
+    mouse.add(ear);
+  }
+  mouse.add(at(blob(0.015, 0xff8a9a, { gloss: true }, [8, 6]), 0, 0.12, 0.19));
+  mouse.add(tube([[0, 0.07, -0.13], [0.06, 0.04, -0.22], [0.02, 0.06, -0.3]], 0.008, 0xf4b6c2));
+  return mouse;
+}
+
+// a bundle of fresh green grass tied with a red ribbon, on a little mound of earth: bright
+// and juicy, so it never looks like the dry grass growing around the board
+function makeGrassTuft() {
+  const mound = at(blob(0.13, 0x8d6e4a), 0, 0.02, 0);
+  mound.scale.set(1.2, 0.3, 1.2);
+  const tuft = group(mound);
+  for (let i = 0; i < 9; i++) {
+    const angle = (i / 9) * Math.PI * 2;
+    const [dx, dz] = [Math.cos(angle) * 0.05, Math.sin(angle) * 0.05];
+    const top = 0.32 + (i % 3) * 0.05;
+    tuft.add(tube([[dx * 0.4, 0.03, dz * 0.4], [dx * 0.5, 0.16, dz * 0.5], [dx * 2.8, top, dz * 2.8]], 0.02, i % 2 ? 0x6ccf2f : 0x8ee04a, { gloss: true }));
+  }
+  const ribbon = at(new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.016, seg(8, 3), seg(20, 6)), soft(0xe53935, { gloss: true })), 0, 0.15, 0);
+  ribbon.rotation.x = Math.PI / 2;
+  const bow = at(blob(0.03, 0xe53935, { gloss: true }), 0, 0.15, 0.06);
+  bow.scale.set(1.6, 0.8, 0.6);
+  tuft.add(ribbon, bow);
+  return tuft;
+}
+
+function makeCarrot() {
+  const root = at(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, seg(16, 6)), soft(0xff8c1a, { gloss: true })), 0, 0.06, 0);
+  root.rotation.z = Math.PI / 2;
+  root.castShadow = true;
+  const carrot = group(root);
+  for (let i = 0; i < 3; i++) {
+    const leaf = at(blob(0.04, 0x43a047), -0.18, 0.08 + i * 0.015, (i - 1) * 0.03);
+    leaf.scale.set(1.6, 0.25, 0.4);
+    leaf.rotation.y = (i - 1) * 0.4;
+    carrot.add(leaf);
+  }
+  return carrot;
+}
+
+function makeSnake() {
+  const points = [];
+  for (let i = 0; i <= 8; i++) points.push([-0.2 + i * 0.05, 0.035, Math.sin(i * 1.1) * 0.07]);
+  const snake = group(tube(points, 0.032, 0x7cb342, { gloss: true }));
+  const head = at(blob(0.05, 0x7cb342, { gloss: true }), 0.23, 0.05, Math.sin(8 * 1.1) * 0.07);
+  head.scale.set(1.3, 0.8, 1);
+  snake.add(head, tinyFace(0.27, 0.07, Math.sin(8 * 1.1) * 0.07 + 0.03, 0.025));
+  return snake;
+}
+
+// things an animal eats when the level is solved (every animal's main item is one: the
+// beaver gnaws its stick, the octopus eats its shellfish); the rest, like logs, it keeps
+const FOOD = new Set([
+  "banana", "coconut", "fish", "berry", "egg", "mushroom", "flower", "clover", "leaf", "steak", "bone",
+  "peanut", "watermelon", "grass", "carrot", "stick", "shell",
+]);
+
 const ITEM_MODELS = {
   banana: () => makeBanana(),
   rotten: () => makeBanana(0x8d7a3a, true),
@@ -885,6 +1479,14 @@ const ITEM_MODELS = {
   leaf: makeLeaf,
   thorn: makeThorn,
   mushroom: makeMushroom,
+  bone: makeBone,
+  steak: makeSteak,
+  peanut: makePeanut,
+  watermelon: makeWatermelon,
+  mouse: makeMouse,
+  grass: makeGrassTuft,
+  carrot: makeCarrot,
+  snake: makeSnake,
 };
 
 function makeItem(noun) {
@@ -972,6 +1574,7 @@ function makeTree(seed = 0) {
 // a wall: a big smooth boulder and a small one leaning on it, with a cap that suits the
 // world: moss on land, snow on the ice, nothing on the reef
 const ROCK_CAPS = { penguin: 0xfafdff, octopus: null };
+for (const id of ["lion", "elephant", "giraffe", "zebra", "hyena", "leopard", "gazelle", "hippo", "rhino"]) ROCK_CAPS[id] = null;
 function makeRock(seed = 0, world = "monkey") {
   const big = at(lumpy(0.36, 0x9e9a93, seed), 0, 0.27, 0);
   big.scale.set(1, 0.8, 0.95);
@@ -989,6 +1592,7 @@ function makeRock(seed = 0, world = "monkey") {
 // edge decoration: a bush, a tuft of grass or a few flowers (coral and seaweed on the reef)
 function makePlant(seed, world) {
   if (world === "octopus") return seed % 2 ? makeCoral(seed) : makeSeaweed(seed);
+  if (SAVANNA.has(world)) return makeSavannaGrass(seed);
   const kind = seed % 3;
   if (kind === 0) {
     const bush = group();
@@ -1015,6 +1619,33 @@ function makePlant(seed, world) {
     flowers.add(at(blob(0.035, [0xffeb3b, 0xff8fb1, 0xffffff][(i + seed) % 3], {}, [12, 8]), x, height + 0.02, z));
   }
   return flowers;
+}
+
+// tall dry grass of the savanna, in straw and pale green
+function makeSavannaGrass(seed) {
+  const grass = group();
+  for (let i = 0; i < 7; i++) {
+    const angle = (i / 7) * Math.PI * 2 + seed;
+    const [dx, dz] = [Math.cos(angle) * 0.05, Math.sin(angle) * 0.05];
+    const top = 0.3 + ((i + seed) % 3) * 0.06;
+    grass.add(tube([[dx * 0.3, 0, dz * 0.3], [dx, top * 0.5, dz], [dx * 2.6, top, dz * 2.6]], 0.011, i % 2 ? 0xc9a94e : 0xa5a84a));
+  }
+  return grass;
+}
+
+// a flat-topped acacia: a thin trunk that forks, and a wide, flat crown. Its top is at
+// about 1.3 too, so leaves on a tree square sit on the crown.
+function makeAcacia(seed = 0) {
+  const trunk = tube([[0, 0, 0], [0.04, 0.4, 0], [0, 0.8, 0], [-0.03, 1.05, 0]], 0.06, 0x7a5233);
+  const fork = tube([[0.02, 0.6, 0], [0.18, 0.85, 0.04], [0.28, 1.05, 0.05]], 0.035, 0x7a5233);
+  const tree = group(trunk, fork);
+  const greens = [0x7c9a3a, 0x8aa845, 0x6f8c33];
+  [[0, 1.13, 0, 0.36], [0.28, 1.12, 0.05, 0.26], [-0.25, 1.1, -0.05, 0.24], [0.05, 1.14, 0.22, 0.22]].forEach(([x, y, z, r], i) => {
+    const cloud = at(lumpy(r, greens[(i + seed) % 3], seed + i, { roughness: 0.8 }), x, y, z);
+    cloud.scale.y = 0.35;
+    tree.add(cloud);
+  });
+  return tree;
 }
 
 function makeCoral(seed) {
@@ -1137,7 +1768,8 @@ function makePlayerRing(number) {
 // Squares the animal must reach, for a goal flag.
 // Game mode critters (game.js): an animal of the zoo when the kind is one, else a little
 // creature of simple shapes. Kinds are the program's own words (`Guard(..., kind="ghost")`).
-const ANIMALS = new Set(["monkey", "penguin", "beaver", "fox", "octopus", "bee"]);
+const ANIMALS = new Set(["monkey", "penguin", "beaver", "fox", "octopus", "bee", "lion", "elephant", "giraffe", "zebra",
+  "gorilla", "hyena", "lemur", "leopard", "tiger", "gazelle", "hippo", "rhino"]);
 const CRITTER_COLOURS = [0xe53935, 0x8e24aa, 0x1e88e5, 0xfb8c00, 0x00897b, 0x6d4c41, 0xc0ca33];
 
 function makeCritter(kind) {
@@ -1299,6 +1931,100 @@ export function reachTargets(goal) {
 
 // --- stage ------------------------------------------------------------------------
 
+// The watercolor look, as one full-screen pass over the drawn scene: the paint bleeds and
+// wobbles along the paper's fibres, collects darker at the edges of each wash, shows the
+// paper's grain, and lies translucent on warm paper where nothing was drawn.
+const WATERCOLOR_SHADER = `
+uniform sampler2D tScene;
+uniform vec2 resolution;
+uniform float time;
+varying vec2 vUv;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+  return v;
+}
+float luma(vec4 c) { return dot(c.rgb, vec3(0.299, 0.587, 0.114)) + c.a * 0.5; }
+void main() {
+  vec2 px = 1.0 / resolution;
+  vec2 fibre = vUv * resolution / 70.0 + time * 0.07;
+  vec2 uv = vUv + (vec2(fbm(fibre), fbm(fibre + 7.3)) - 0.5) * px * 7.0;
+  // the paint bleeds: a soft blur of the wash
+  vec4 c = texture2D(tScene, uv) * 0.36;
+  c += texture2D(tScene, uv + vec2(px.x * 2.5, 0.0)) * 0.16;
+  c += texture2D(tScene, uv - vec2(px.x * 2.5, 0.0)) * 0.16;
+  c += texture2D(tScene, uv + vec2(0.0, px.y * 2.5)) * 0.16;
+  c += texture2D(tScene, uv - vec2(0.0, px.y * 2.5)) * 0.16;
+  // edges of each wash: where colour or coverage changes, pigment pools darker
+  float gx = luma(texture2D(tScene, uv + vec2(px.x * 1.5, 0.0))) - luma(texture2D(tScene, uv - vec2(px.x * 1.5, 0.0)));
+  float gy = luma(texture2D(tScene, uv + vec2(0.0, px.y * 1.5))) - luma(texture2D(tScene, uv - vec2(0.0, px.y * 1.5)));
+  float edge = smoothstep(0.04, 0.3, length(vec2(gx, gy)));
+  vec3 col = c.a > 0.001 ? c.rgb / max(c.a, 0.001) : vec3(1.0);
+  float grey = dot(col, vec3(0.299, 0.587, 0.114));
+  col = mix(col, vec3(grey), 0.18);               // softer, earthy colours
+  col *= 0.88 + 0.24 * fbm(vUv * resolution / 3.0); // pigment granulation
+  col = mix(col, col * col * 0.9, edge * 0.55);   // darker rims
+  vec3 paper = vec3(0.93, 0.88, 0.77) * (0.94 + 0.08 * fbm(vUv * resolution / 9.0)); // linear warm paper
+  float wash = clamp(c.a, 0.0, 1.0) * (0.86 + 0.14 * fbm(vUv * resolution / 25.0 + 3.1));
+  // paint is a glaze: the paper shows through a little everywhere
+  gl_FragColor = vec4(mix(paper, col * mix(vec3(1.0), paper, 0.25), wash), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+// The movie look, as one full-screen pass like an animated film's camera: a warm sunset sky
+// behind the board, the far and near edges softly out of focus (the animal in the middle
+// stays sharp), a glow around bright light, film colours (golden light, cool teal shadows,
+// richer colour) and gently darker corners.
+const MOVIE_SHADER = `
+uniform sampler2D tScene;
+uniform vec2 resolution;
+uniform float time;
+varying vec2 vUv;
+vec3 sky(vec2 uv) {
+  vec3 low = vec3(1.0, 0.56, 0.36);   // peach near the horizon
+  vec3 mid = vec3(1.0, 0.78, 0.5);    // golden
+  vec3 top = vec3(0.22, 0.42, 0.85);  // evening blue
+  vec3 c = mix(low, mid, smoothstep(0.0, 0.4, uv.y));
+  return mix(c, top, smoothstep(0.4, 1.05, uv.y));
+}
+void main() {
+  vec2 px = 1.0 / resolution;
+  // soft focus: sharp in the middle band, softer towards the top and the bottom
+  float blur = smoothstep(0.16, 0.5, abs(vUv.y - 0.52)) * 4.0;
+  vec4 c = texture2D(tScene, vUv) * 0.2;
+  vec3 glow = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.785398;
+    vec2 dir = vec2(cos(a), sin(a));
+    c += texture2D(tScene, vUv + dir * px * blur) * 0.1;
+    vec4 wide = texture2D(tScene, vUv + dir * px * 12.0);
+    glow += max(wide.rgb - vec3(0.7), vec3(0.0));
+  }
+  glow /= 8.0;
+  vec3 col = c.a > 0.001 ? c.rgb / max(c.a, 0.001) : vec3(0.0);
+  // film colours: richer, golden in the light, a little teal in the shade
+  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = max(mix(vec3(l), col, 1.25), vec3(0.0));
+  col += mix(vec3(-0.015, 0.01, 0.035), vec3(0.06, 0.025, -0.03), smoothstep(0.05, 0.7, l));
+  col += glow * vec3(1.0, 0.8, 0.55) * 1.4;
+  col = mix(sky(vUv), col, clamp(c.a, 0.0, 1.0));
+  // darker corners, like an old lens
+  float edge = length((vUv - 0.5) * vec2(1.15, 1.35));
+  col *= mix(1.0, 0.62, smoothstep(0.35, 0.95, edge));
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
 export class Stage3D {
   constructor(container) {
     this.container = container;
@@ -1336,9 +2062,15 @@ export class Stage3D {
     rim.position.set(3, 4, -8);
     this.rim = rim;
     this.scene.add(sun, sun.target, rim);
+    this.hemi = this.scene.children.find((child) => child.isHemisphereLight);
     this.applyQuality();
+    this.applyArt();
     window.addEventListener("codezoo-look", () => {
       if (quality() !== this.quality) this.applyQuality();
+      if (artStyle() !== this.art) {
+        this.applyArt();
+        if (this.level && this.running) this.reset(); // the models are built with the style's materials
+      }
     });
 
     this.tweens = new Set();
@@ -1380,6 +2112,9 @@ export class Stage3D {
     this.tweens.clear();
     this.nudged = null;
     this.hidden = false;
+    this.grin = null; // the old animal goes with its smile; the new one starts plain
+    this.turnedToUs = false;
+    this.food = []; // food collected in this run, eaten when the level is solved
     const board = new THREE.Group();
     const [width, height] = world.size;
     this.width = width;
@@ -1394,6 +2129,9 @@ export class Stage3D {
     board.add(ground, earth);
     const terrain = new Map((world.terrain || []).map(([x, y, kind]) => [`${x},${y}`, kind]));
     this.tiles = new Map();
+    this.lamps = new Map(); // "x,y" -> the lamp of a guard's watch (the lion's roar sends it off)
+    this.rocks = new Map(); // "x,y" -> the rock there (the elephant pushes them)
+    this.groundColors = [tileA, tileB];
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const kind = terrain.get(`${x},${y}`);
@@ -1402,12 +2140,14 @@ export class Stage3D {
         board.add(tile);
         this.tiles.set(`${x},${y}`, tile);
         if (kind === "t") {
-          const tree = makeTree(x * 3 + y);
+          const tree = SAVANNA.has(pack.id) ? makeAcacia(x * 3 + y) : makeTree(x * 3 + y);
           tree.position.set(x, 0, y);
           board.add(tree);
         }
         if (kind === "o") {
-          board.add(at(makeLamp(), x + 0.35, 0, y - 0.35));
+          const lamp = at(makeLamp(), x + 0.35, 0, y - 0.35);
+          board.add(lamp);
+          this.lamps.set(`${x},${y}`, lamp);
         }
       }
     }
@@ -1427,6 +2167,7 @@ export class Stage3D {
       rock.position.set(x, 0, y);
       rock.rotation.y = (x * 3 + y * 5) % 6;
       board.add(rock);
+      this.rocks.set(`${x},${y}`, rock);
     }
     this.items = new Map();
     for (const [x, y, tile] of world.items) {
@@ -1470,6 +2211,15 @@ export class Stage3D {
       default:
         return roundedBox(0.94, 0.1, 0.94, 0.03, color);
     }
+  }
+
+  // put a new tile on a square in place of the old one (a scared guard's watch, filled water)
+  replaceTile(key, tile, x, y) {
+    tile.position.set(x, -0.05, y);
+    this.board.add(tile);
+    const old = this.tiles.get(key);
+    if (old) this.board.remove(old);
+    this.tiles.set(key, tile);
   }
 
   // What the animal wears (from the habitat): an emoji drawn above its head.
@@ -1523,6 +2273,62 @@ export class Stage3D {
     if (this.running) this.resize();
   }
 
+  // The style's light and colour handling; watercolor also gets its paint pass.
+  applyArt() {
+    const art = artStyle();
+    this.art = art;
+    const movie = art === "movie";
+    const paint = art === "watercolor";
+    this.renderer.toneMapping = movie ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = movie ? 0.95 : paint ? 1.1 : 1.05;
+    this.hemi?.color.set(movie ? 0xffeccc : 0xfff8e1);
+    this.hemi?.groundColor.set(movie ? 0x3a3550 : paint ? 0x8a7a60 : 0x2e4d2e);
+    if (this.hemi) this.hemi.intensity = movie ? 1.3 : paint ? 2.2 : 1.6;
+    this.sun.color.set(movie ? 0xffe2b8 : 0xffffff);
+    this.sun.intensity = movie ? 2.4 : paint ? 1.0 : 1.6;
+    this.sun.shadow.radius = movie ? 10 : 4;
+    this.sun.shadow.intensity = paint ? 0.45 : 1; // watercolor shadows are a light wash
+    this.rim.color.set(movie ? 0x9fc8ff : 0xb3d9ff);
+    this.rim.intensity = movie ? 2.6 : paint ? 0.6 : 1.4;
+    // both looks finish the picture in one last full-screen pass: watercolor paints it onto
+    // paper, movie gives it a sunset sky, film colours, a glow and a camera's soft focus
+    this.passes ??= {};
+    if ((paint || movie) && !this.passes[art]) this.passes[art] = this.makePass(paint ? WATERCOLOR_SHADER : MOVIE_SHADER);
+    this.container.classList.toggle("art-watercolor", paint);
+    this.container.classList.toggle("art-movie", movie);
+    this.sizePasses();
+  }
+
+  // a last full-screen pass: the scene is drawn into a texture, then `shader` draws that
+  // texture onto the screen in its own style
+  makePass(shader) {
+    const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        tScene: { value: target.texture },
+        resolution: { value: new THREE.Vector2(2, 2) },
+        time: { value: 0 },
+      },
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      fragmentShader: shader,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    quad.frustumCulled = false;
+    const scene = new THREE.Scene();
+    scene.add(quad);
+    return { target, material, scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+  }
+
+  sizePasses() {
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    for (const pass of Object.values(this.passes || {})) {
+      pass.target.setSize(Math.max(size.x, 2), Math.max(size.y, 2));
+      pass.material.uniforms.resolution.value.copy(size);
+    }
+  }
+
   // "3D detail: automatic": when frames keep coming slowly, go down a step (look.js decides
   // whether it may). Only ordinary frame gaps count: a hidden tab pauses drawing altogether.
   watchSpeed(now) {
@@ -1545,6 +2351,7 @@ export class Stage3D {
     if (!width || !height) return;
     this.size = `${width}x${height}`;
     this.renderer.setSize(width, height, false);
+    this.sizePasses();
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.placeCamera();
@@ -1578,7 +2385,16 @@ export class Stage3D {
     for (const power of this.powers?.values() || []) {
       if (!reducedMotion.matches) power.rotation.y += 0.03;
     }
-    this.renderer.render(this.scene, this.camera);
+    const pass = this.passes?.[this.art];
+    if (pass) {
+      this.renderer.setRenderTarget(pass.target);
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.setRenderTarget(null);
+      pass.material.uniforms.time.value = Math.floor(now / 400); // watercolor paint shimmers a little
+      this.renderer.render(pass.scene, pass.camera);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
     this.positionOverlay();
     requestAnimationFrame(this.loop);
   }
@@ -1591,7 +2407,8 @@ export class Stage3D {
   positionOverlay() {
     if (!this.monkey) return;
     const point = this.monkey.position.clone();
-    point.y += 1.05;
+    const tall = this.monkey.userData.tall || 0; // the giraffe's head is higher up
+    point.y += 1.05 + tall;
     point.project(this.camera);
     const x = ((point.x + 1) / 2) * this.container.clientWidth;
     const y = ((1 - point.y) / 2) * this.container.clientHeight;
@@ -1603,7 +2420,7 @@ export class Stage3D {
     const both = !this.bubble.hidden && !this.mood.hidden;
     this.bubble.classList.toggle("beside", both && y - this.mood.offsetHeight - this.bubble.offsetHeight < 4);
     const top = this.monkey.position.clone();
-    top.y += 0.85;
+    top.y += 0.85 + tall;
     top.project(this.camera);
     this.outfit.style.left = `${((top.x + 1) / 2) * this.container.clientWidth}px`;
     this.outfit.style.top = `${((1 - top.y) / 2) * this.container.clientHeight}px`;
@@ -1686,18 +2503,183 @@ export class Stage3D {
 
   showFeeling(feeling) {
     if (!feeling || !this.monkey) return;
+    const jumps = feeling.mood === "proud" ? 3 : feeling.mood === "happy" ? 2 : 0;
+    if (jumps) {
+      this.celebrate(jumps, feeling);
+      return;
+    }
     this.mood.textContent = feeling.face;
     this.mood.hidden = false;
-    const jumps = feeling.mood === "proud" ? 3 : feeling.mood === "happy" ? 1 : 0;
-    const monkey = this.monkey;
-    if (jumps) {
-      this.tween(500 * jumps, (_, p) => {
-        monkey.position.y = Math.abs(Math.sin(p * Math.PI * jumps)) * 0.35;
-        monkey.rotation.y = ANGLE[this.facing] + (feeling.mood === "proud" ? p * Math.PI * 2 : 0);
-      });
-    } else if (feeling.mood === "puzzled" || feeling.mood === "confused") {
-      const head = monkey.userData.head;
+    if (feeling.mood === "puzzled" || feeling.mood === "confused") {
+      const head = this.monkey.userData.head;
       this.tween(900, (_, p) => (head.rotation.z = Math.sin(p * Math.PI) * 0.35));
+    }
+  }
+
+  // remember food the animal collected, to eat when the level is solved
+  remember(tile) {
+    const noun = this.level?.pack.items[tile];
+    if (FOOD.has(noun)) (this.food ??= []).push(noun);
+  }
+
+  // How long the solved-level show takes before the smile (fun.js times its hearts by it).
+  celebrationDelay() {
+    return this.food?.length ? 2400 : 500;
+  }
+
+  // A solved level: the animal turns round to look at us (the camera is south), eats the
+  // last food it collected, then smiles on its own face and does springy hops like when it
+  // is poked. With nothing to eat it just turns, smiles and hops.
+  async celebrate(jumps, feeling) {
+    const monkey = this.monkey;
+    const head = monkey.userData.head;
+    const from = monkey.rotation.y;
+    monkey.rotation.set(0, from, 0); // stand up straight first
+    monkey.position.y = 0;
+    // face the camera itself, not just south: turn towards where it is, then tip the head up
+    // (and lean back a little) so the face looks up at the child, who sees it from above
+    const cam = this.camera.position;
+    const at = monkey.position;
+    const towards = nearestAngle(from, Math.atan2(cam.x - at.x, cam.z - at.z));
+    const headY = head.getWorldPosition(new THREE.Vector3()).y;
+    const up = Math.min(Math.atan2(cam.y - headY, Math.hypot(cam.x - at.x, cam.z - at.z)) * 0.6, 0.55);
+    this.lookUp = up;
+    this.turnedToUs = true;
+    await this.tween(450, (e) => {
+      monkey.rotation.y = from + (towards - from) * e;
+      monkey.rotation.x = -0.12 * e;
+      head.rotation.x = -up * e;
+    });
+    const noun = this.food?.at(-1);
+    if (noun && this.monkey === monkey) await this.eat(noun);
+    if (this.monkey !== monkey) return; // the stage was reset meanwhile
+    if (!this.smile()) {
+      this.mood.textContent = feeling.face;
+      this.mood.hidden = false;
+    }
+    await this.tween(450 * jumps, (_, p) => {
+      const hop = Math.abs(Math.sin(p * Math.PI * jumps));
+      monkey.position.y = hop * 0.35;
+      monkey.scale.setScalar(1 + hop * 0.12);
+    });
+    monkey.position.y = 0;
+    monkey.scale.setScalar(1);
+  }
+
+  // Eat in front of us: the mouth opens, the food floats up to it, then three big chomps,
+  // the mouth closing each time, the head nodding and crumbs flying off.
+  async eat(noun) {
+    const monkey = this.monkey;
+    const head = monkey.userData.head;
+    const slow = 420;
+    const opened = this.smile();
+    monkey.userData.happy = false; // eyes stay open while it eats
+    for (const eye of monkey.userData.eyes || []) eye.scale.y = 1;
+    monkey.updateMatrixWorld(true);
+    const mouth = new THREE.Vector3();
+    if (opened) this.grin.getWorldPosition(mouth);
+    else head.getWorldPosition(mouth).add(new THREE.Vector3(0, -0.08, 0.24));
+    this.board.worldToLocal(mouth);
+    mouth.z += 0.08; // just in front of the lips
+    mouth.y -= 0.08; // the food's own origin is at its bottom
+    const food = makeItem(noun);
+    const start = mouth.clone().add(new THREE.Vector3(0, -0.4, 0.25));
+    food.position.copy(start);
+    food.scale.setScalar(0.01);
+    this.board.add(food);
+    const colour = (() => {
+      let found = null;
+      food.traverse((part) => (found ??= part.isMesh && part.material?.color ? part.material.color.getHex() : null));
+      return found ?? 0xcccccc;
+    })();
+    this.say(`😋 +1 ${ITEM_EMOJI[noun] || "⭐"}`);
+    await this.tween(slow, (e) => {
+      food.position.lerpVectors(start, mouth, e);
+      food.scale.setScalar(Math.max(e * 0.75, 0.01));
+    });
+    for (let bite = 0; bite < 3; bite++) {
+      const from = food.scale.x;
+      await this.tween(slow * 0.8, (_, p) => {
+        const shut = Math.sin(p * Math.PI);
+        if (this.grin) this.grin.scale.y = Math.max(1 - shut * 0.85, 0.05);
+        head.rotation.x = -(this.lookUp || 0) + shut * 0.18;
+        food.scale.setScalar(Math.max(from - 0.25 * p, 0.01));
+      });
+      this.crumbs(mouth, colour);
+    }
+    food.parent?.remove(food);
+    head.rotation.x = -(this.lookUp || 0);
+    this.hideBubble();
+    this.unsmile();
+  }
+
+  // a few crumbs fly off and fall, fading away
+  crumbs(at, colour) {
+    for (let i = 0; i < 4; i++) {
+      const crumb = blob(0.022, colour, {}, [8, 6]);
+      crumb.position.copy(at);
+      this.board.add(crumb);
+      const [dx, dz] = [Math.cos(i * 1.7 + 0.4) * 0.35, 0.15 + Math.abs(Math.sin(i * 1.7)) * 0.2];
+      this.tween(500, (_, p) => {
+        crumb.position.set(at.x + dx * p, at.y + Math.sin(p * Math.PI) * 0.15 - p * 0.3, at.z + dz * p);
+        crumb.scale.setScalar(Math.max(1 - p, 0.01));
+      }).then(() => crumb.parent?.remove(crumb));
+    }
+  }
+
+  // A big open smile on the animal's own face, found by looking at the face straight on:
+  // the mouth sits on whatever is frontmost below the eyes (a muzzle, a beak, a trunk), so
+  // it works for every animal. Smiling eyes too, until the next run. Returns false when the
+  // animal has no eyes to smile with.
+  smile() {
+    this.unsmile();
+    const animal = this.monkey;
+    const eyes = animal?.userData.eyes;
+    if (!eyes?.length) return false;
+    const face = eyes[0].parent;
+    const ball = eyes[0].children[0];
+    const eyeRadius = (ball?.geometry?.parameters?.radius ?? 0.05) * eyes[0].scale.x;
+    const spread = eyes.length > 1 ? Math.abs(eyes[1].position.x - eyes[0].position.x) / 2 : eyeRadius * 1.5;
+    const eyeY = eyes[0].position.y;
+    const eyeZ = Math.max(...eyes.map((eye) => eye.position.z));
+    const size = Math.max(spread * 0.75, eyeRadius * 0.9);
+    // look at the face from the front, a little below the eyes, for the surface there
+    animal.updateMatrixWorld(true);
+    const mouthY = eyeY - eyeRadius * 1.25 - size * 0.4;
+    const from = face.localToWorld(new THREE.Vector3(0, mouthY, eyeZ + 2));
+    const to = face.localToWorld(new THREE.Vector3(0, mouthY, eyeZ - 2));
+    const ray = new THREE.Raycaster(from, to.clone().sub(from).normalize(), 0, 4);
+    const targets = [];
+    face.traverse((part) => {
+      if (part.isMesh && !eyes.some((eye) => eye === part || eye.children.includes(part))) targets.push(part);
+    });
+    const hit = ray.intersectObjects(targets, false)[0];
+    const front = hit ? face.worldToLocal(hit.point.clone()).z + 0.006 : eyeZ;
+    // the mouth: a dark half-circle opening downwards, with a pink tongue at the bottom
+    const mouth = new THREE.Group();
+    const inside = new THREE.Mesh(new THREE.CircleGeometry(size, seg(24, 8), Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: 0x5a1a22, side: THREE.DoubleSide }));
+    const tongue = new THREE.Mesh(new THREE.CircleGeometry(size * 0.5, seg(16, 6), Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: 0xff7a8a, side: THREE.DoubleSide }));
+    tongue.position.set(0, -size * 0.5, 0.002);
+    tongue.scale.y = 0.9;
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(size, size * 0.09, seg(6, 3), seg(24, 8), Math.PI), soft(0x3a1418));
+    lip.rotation.z = Math.PI;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(size * 2.1, size * 0.16, size * 0.1), soft(0x3a1418));
+    mouth.add(inside, tongue, lip, top);
+    mouth.position.set(0, mouthY + size * 0.4, front);
+    mouth.scale.setScalar(0.01);
+    face.add(mouth);
+    this.grin = mouth;
+    animal.userData.happy = true;
+    this.tween(260, (e) => mouth.scale.setScalar(Math.max(e, 0.01)));
+    return true;
+  }
+
+  unsmile() {
+    this.grin?.parent?.remove(this.grin);
+    this.grin = null;
+    if (this.monkey) {
+      this.monkey.userData.happy = false;
+      for (const eye of this.monkey.userData.eyes || []) eye.scale.y = 1;
     }
   }
 
@@ -1956,6 +2938,14 @@ export class Stage3D {
     const d = this.duration;
     const monkey = this.monkey;
     this.mood.hidden = true;
+    if (this.grin) this.unsmile(); // a new run: the face goes back to normal
+    if (this.turnedToUs) {
+      // it turned to us to celebrate; back to its own way, standing up, head straight
+      monkey.rotation.set(0, ANGLE[this.facing], 0);
+      monkey.userData.head.rotation.x = 0;
+      this.turnedToUs = false;
+      this.lookUp = 0;
+    }
     if (QUIET.has(event.type)) return;
     this.arms ??= new Map();
     switch (event.type) {
@@ -1989,6 +2979,142 @@ export class Stage3D {
         });
         break;
       }
+      case "smash": {
+        // a big thump: the rock shakes, then breaks into pieces that fly and fade
+        const key = event.at.join(",");
+        const rock = this.rocks.get(key);
+        this.rocks.delete(key);
+        const [x, z] = event.at;
+        await this.tween(d * 0.6, (_, p) => {
+          monkey.rotation.x = Math.sin(p * Math.PI) * 0.35;
+          if (rock) rock.position.x = x + Math.sin(p * Math.PI * 8) * 0.04;
+        });
+        rock?.parent?.remove(rock);
+        const bits = [0, 1, 2, 3, 4].map((i) => {
+          const bit = at(lumpy(0.09, 0x9e9a93, i + 7), x, 0.2, z);
+          this.board.add(bit);
+          return [bit, Math.cos(i * 1.3) * 0.6, Math.sin(i * 1.3) * 0.6];
+        });
+        await this.tween(Math.max(d * 1.4, 300), (e, p) => {
+          for (const [bit, dx, dz] of bits) {
+            bit.position.set(x + dx * e, 0.2 + Math.sin(p * Math.PI) * 0.5, z + dz * e);
+            bit.scale.setScalar(Math.max(1 - p, 0.01));
+          }
+        });
+        for (const [bit] of bits) bit.parent?.remove(bit);
+        break;
+      }
+      case "drink": {
+        // head down to the water; the water sinks away and grass is left
+        const key = event.at.join(",");
+        const water = this.tiles.get(key);
+        const head = monkey.userData.head;
+        await this.tween(d * 0.6, (e) => (head.rotation.x = 0.5 * e));
+        await this.tween(d * 1.2, (e) => {
+          if (water) water.scale.y = Math.max(1 - e, 0.05);
+        });
+        const [x, y] = event.at;
+        this.replaceTile(key, this.makeTile(undefined, this.groundColors[(x + y) % 2 ? 0 : 1]), x, y);
+        await this.tween(d * 0.5, (e) => (head.rotation.x = 0.5 * (1 - e)));
+        break;
+      }
+      case "jump": {
+        const [fx, fz] = this.position;
+        const [tx, tz] = event.to;
+        this.position = event.to;
+        await this.tween(d * 1.6, (e, p) => {
+          monkey.position.x = fx + (tx - fx) * e;
+          monkey.position.z = fz + (tz - fz) * e;
+          monkey.position.y = Math.sin(p * Math.PI) * 0.9;
+          monkey.rotation.x = Math.sin(p * Math.PI * 2) * -0.3;
+        });
+        monkey.position.y = 0;
+        monkey.rotation.x = 0;
+        break;
+      }
+      case "gallop": {
+        // quick bounding strides, a little hop on each square, higher over the water
+        const [fx, fz] = this.position;
+        const [tx, tz] = event.to;
+        const squares = Math.max(Math.abs(tx - fx), Math.abs(tz - fz), 1);
+        this.position = event.to;
+        await this.tween(d * (0.6 + squares * 0.35), (e, p) => {
+          monkey.position.x = fx + (tx - fx) * p;
+          monkey.position.z = fz + (tz - fz) * p;
+          monkey.position.y = Math.abs(Math.sin(p * Math.PI * squares)) * 0.3 + Math.sin(p * Math.PI) * 0.2;
+          monkey.rotation.x = Math.sin(p * Math.PI * squares * 2) * 0.12;
+        });
+        monkey.position.y = 0;
+        monkey.rotation.x = 0;
+        break;
+      }
+      case "roar": {
+        // head up, a big roar; the guards' lamps on that line hop away and fade
+        const head = monkey.userData.head;
+        this.say("ROAR!");
+        await this.tween(d, (e) => {
+          head.rotation.x = -0.4 * e;
+          monkey.scale.setScalar(1 + 0.12 * e);
+        });
+        const lamps = event.scared.map(([x, y]) => [`${x},${y}`, this.lamps.get(`${x},${y}`)]);
+        await this.tween(Math.max(d * 1.5, 300), (e) => {
+          for (const [, lamp] of lamps) {
+            if (!lamp) continue;
+            lamp.position.y = Math.sin(e * Math.PI) * 0.6;
+            lamp.scale.setScalar(Math.max(1 - e, 0.01));
+          }
+        });
+        for (const [key, lamp] of lamps) {
+          lamp?.parent?.remove(lamp);
+          this.lamps.delete(key);
+          const [x, y] = key.split(",").map(Number);
+          this.replaceTile(key, this.makeTile(undefined, this.groundColors[(x + y) % 2 ? 0 : 1]), x, y);
+        }
+        await this.tween(d * 0.6, (e) => {
+          head.rotation.x = -0.4 * (1 - e);
+          monkey.scale.setScalar(1.12 - 0.12 * e);
+        });
+        this.hideBubble();
+        break;
+      }
+      case "push": {
+        // lean into the rock and shove it one square; into water it sinks and fills it
+        const fromKey = event.from.join(",");
+        const rock = this.rocks.get(fromKey);
+        this.rocks.delete(fromKey);
+        const [fx, fz] = event.from;
+        const [tx, tz] = event.to;
+        const [ax, az] = this.position;
+        await this.tween(d * 0.5, (e) => {
+          monkey.position.x = ax + (fx - ax) * 0.25 * e;
+          monkey.position.z = az + (fz - az) * 0.25 * e;
+          monkey.rotation.x = 0.25 * e;
+        });
+        await this.tween(d * 1.2, (e) => {
+          if (rock) {
+            rock.position.x = fx + (tx - fx) * e;
+            rock.position.z = fz + (tz - fz) * e;
+            rock.rotation.z = (tx - fx) * -e * 0.6;
+            rock.rotation.x = (tz - fz) * e * 0.6;
+          }
+        });
+        if (event.fill) {
+          await this.tween(d, (e) => {
+            if (rock) rock.position.y = -0.5 * e;
+          });
+          rock?.parent?.remove(rock);
+          const key = event.to.join(",");
+          this.replaceTile(key, this.makeTile(undefined, 0xb0a48a), tx, tz); // the filled water: packed stones
+        } else if (rock) {
+          this.rocks.set(event.to.join(","), rock);
+        }
+        await this.tween(d * 0.5, (e) => {
+          monkey.position.x = ax + (fx - ax) * 0.25 * (1 - e);
+          monkey.position.z = az + (fz - az) * 0.25 * (1 - e);
+          monkey.rotation.x = 0.25 * (1 - e);
+        });
+        break;
+      }
       case "block":
         this.say("⏳");
         await wait(d * 2);
@@ -2013,14 +3139,18 @@ export class Stage3D {
             item.position.z = sz + (z - sz) * e;
           });
         }
-        const hop = event.slide ? 0 : 0.18; // a penguin slides on its belly, no hops
+        const fast = event.slide || event.sprint || event.charge;
+        // a penguin slides on its belly and a tiger swims low in the water: no hops
+        const hop = event.slide || event.swim ? 0 : 0.18;
         if (event.slide) monkey.rotation.x = 0.9;
-        await this.tween(event.slide ? d * 0.6 : d, (e, p) => {
+        if (event.charge) monkey.rotation.x = 0.2; // head down
+        await this.tween(fast ? d * 0.6 : d, (e, p) => {
           monkey.position.x = fx + (tx - fx) * e;
           monkey.position.z = fz + (tz - fz) * e;
-          monkey.position.y = Math.sin(p * Math.PI) * hop;
+          monkey.position.y = event.swim ? -0.18 : Math.sin(p * Math.PI) * hop;
         });
         if (!event.slide) monkey.rotation.x = 0;
+        if (!event.swim) monkey.position.y = 0;
         // an item under the monkey would be hidden inside it: slide it out in front of its feet
         const here = this.items.get(`${tx},${tz}`);
         if (here) {
@@ -2058,6 +3188,7 @@ export class Stage3D {
         };
         await this.tween(d * 1.2, climb);
         if (item) {
+          this.remember(event.item);
           this.say(`+1 ${ITEM_EMOJI[this.level.pack.items[event.item]] || "⭐"}`);
           const start = item.position.clone();
           await this.tween(Math.max(d, 260), (e) => {
@@ -2128,14 +3259,16 @@ export class Stage3D {
           arm?.parent?.remove(arm);
           this.arms.delete(event.arm);
           if (item && event.item) {
+            this.remember(event.item);
             item.parent?.remove(item);
             this.items.delete(key);
           }
           break;
         }
         if (event.item && item) {
+          this.remember(event.item);
           // bend down, lift the item high above the head, show "+1", then tuck it away;
-          // slow enough to see even at the fastest speed
+          // slow enough to see even at the fastest speed (food is eaten when the level is solved)
           const slow = Math.max(d, 260);
           const start = item.position.clone();
           await this.tween(slow * 0.5, (e) => (monkey.rotation.x = e * 0.45));

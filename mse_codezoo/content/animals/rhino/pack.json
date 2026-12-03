@@ -1,0 +1,67 @@
+{
+  "id": "rhino",
+  "animal": "rhino",
+  "world": "savanna",
+  "group": "savanna",
+  "emoji": "🦏",
+  "tricks": [
+    "charge"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "charge": "charge"
+  },
+  "items": {
+    "B": "grass",
+    "C": "carrot",
+    "R": "snake"
+  },
+  "names": {
+    "en": {
+      "animal": "rhino",
+      "world": "savanna",
+      "items": {
+        "B": {
+          "one": "tuft of grass",
+          "many": "tufts of grass"
+        },
+        "C": {
+          "one": "carrot",
+          "many": "carrots"
+        },
+        "R": {
+          "one": "snake",
+          "many": "snakes"
+        }
+      }
+    },
+    "sk": {
+      "animal": "nosorožec",
+      "world": "savana",
+      "items": {
+        "B": {
+          "one": "trs trávy",
+          "few": "trsy trávy",
+          "many": "trsov trávy"
+        },
+        "C": {
+          "one": "mrkva",
+          "few": "mrkvy",
+          "many": "mrkiev"
+        },
+        "R": {
+          "one": "had",
+          "few": "hady",
+          "many": "hadov"
+        }
+      }
+    }
+  }
+}

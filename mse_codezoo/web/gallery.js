@@ -29,7 +29,7 @@ const GROUP_NAMES = {
   note: "Notes and more",
 };
 // an animal's own trick: shown only when the level's animal has it
-const TRICKS = new Set(["swing", "climb", "slide", "hide", "build", "inventory", "sniff", "guard_ahead", "fly", "stretch", "reach"]);
+const TRICKS = new Set(["swing", "climb", "slide", "hide", "build", "inventory", "sniff", "guard_ahead", "fly", "stretch", "reach", "roar", "push", "peek", "gallop", "smash", "scout", "look_around", "sprint", "swim", "jump", "drink", "charge"]);
 
 function make(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);

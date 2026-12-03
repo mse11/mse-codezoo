@@ -1,0 +1,67 @@
+{
+  "id": "giraffe",
+  "animal": "giraffe",
+  "world": "savanna",
+  "group": "savanna",
+  "emoji": "🦒",
+  "tricks": [
+    "peek"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "peek": "peek"
+  },
+  "items": {
+    "B": "leaf",
+    "C": "flower",
+    "R": "thorn"
+  },
+  "names": {
+    "en": {
+      "animal": "giraffe",
+      "world": "savanna",
+      "items": {
+        "B": {
+          "one": "leaf",
+          "many": "leaves"
+        },
+        "C": {
+          "one": "flower",
+          "many": "flowers"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        }
+      }
+    },
+    "sk": {
+      "animal": "žirafa",
+      "world": "savana",
+      "items": {
+        "B": {
+          "one": "list",
+          "few": "listy",
+          "many": "listov"
+        },
+        "C": {
+          "one": "kvet",
+          "few": "kvety",
+          "many": "kvetov"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        }
+      }
+    }
+  }
+}

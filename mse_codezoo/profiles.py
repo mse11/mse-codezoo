@@ -656,6 +656,8 @@ def sticker_info(sticker_id: str) -> dict[str, Any]:
         }
     if kind == "card":
         animal = rest.split("-", 1)[0]
-        emoji = {"monkey": "🐒", "penguin": "🐧", "beaver": "🦫", "fox": "🦊"}.get(animal, "🃏")
+        from mse_codezoo.levels import animal_names, load_pack  # levels loads slowly
+
+        emoji = (load_pack(animal).emoji or "🐒") if animal in animal_names() else "🃏"
         return {"id": sticker_id, "emoji": emoji, "name": t("Card played away from the screen")}
     return {"id": sticker_id, "emoji": "🎉", "name": t("First level solved")}

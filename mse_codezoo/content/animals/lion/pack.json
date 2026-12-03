@@ -1,0 +1,67 @@
+{
+  "id": "lion",
+  "animal": "lion",
+  "world": "savanna",
+  "group": "savanna",
+  "emoji": "🦁",
+  "tricks": [
+    "roar"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "roar": "roar"
+  },
+  "items": {
+    "B": "steak",
+    "C": "bone",
+    "R": "thorn"
+  },
+  "names": {
+    "en": {
+      "animal": "lion",
+      "world": "savanna",
+      "items": {
+        "B": {
+          "one": "steak",
+          "many": "steaks"
+        },
+        "C": {
+          "one": "bone",
+          "many": "bones"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        }
+      }
+    },
+    "sk": {
+      "animal": "lev",
+      "world": "savana",
+      "items": {
+        "B": {
+          "one": "steak",
+          "few": "steaky",
+          "many": "steakov"
+        },
+        "C": {
+          "one": "kosť",
+          "few": "kosti",
+          "many": "kostí"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "id": "hyena",
+  "animal": "hyena",
+  "world": "savanna",
+  "group": "savanna",
+  "emoji": "🐺",
+  "tricks": [
+    "scout"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "scout": "scout"
+  },
+  "items": {
+    "B": "bone",
+    "C": "egg",
+    "R": "thorn"
+  },
+  "names": {
+    "en": {
+      "animal": "hyena",
+      "world": "savanna",
+      "items": {
+        "B": {
+          "one": "bone",
+          "many": "bones"
+        },
+        "C": {
+          "one": "egg",
+          "many": "eggs"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        }
+      }
+    },
+    "sk": {
+      "animal": "hyena",
+      "world": "savana",
+      "items": {
+        "B": {
+          "one": "kosť",
+          "few": "kosti",
+          "many": "kostí"
+        },
+        "C": {
+          "one": "vajce",
+          "few": "vajcia",
+          "many": "vajec"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        }
+      }
+    }
+  }
+}

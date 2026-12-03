@@ -21,7 +21,7 @@ import { music, sfx, setupSoundButton } from "./fun.js";
 import { icon } from "./icons.js";
 import { decodeShare, encodeShare } from "./share.js";
 import { colourTextarea, setCommandNames } from "./syntax.js";
-import { EMOJI } from "./stage.js";
+import { EMOJI, animalOptions } from "./stage.js";
 
 const $ = (id) => document.getElementById(id);
 setLang(initialLang(), { save: false });
@@ -1334,13 +1334,7 @@ async function start() {
   );
   const animalSelect = $("animal-select");
   const animal = animalSelect.value;
-  animalSelect.replaceChildren(
-    ...animals.map((pack) => {
-      const option = el("option", "", `${EMOJI[pack.animal] || pack.emoji || ""} ${pack.animalName}`);
-      option.value = pack.id;
-      return option;
-    }),
-  );
+  animalSelect.replaceChildren(...animalOptions(animals, (pack) => `${EMOJI[pack.animal] || pack.emoji || ""} ${pack.animalName}`));
   if (animal) animalSelect.value = animal;
   $("share-class").hidden = !info.hub;
   const shared = location.hash.startsWith("#play=") ? location.hash.slice(6) : null;

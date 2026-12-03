@@ -22,7 +22,7 @@ import { decodeShare } from "./share.js";
 import { canSpeak, isMuted, onVoices, readAloudOn, setCub, setMuted, speak } from "./speech.js";
 import { describeGoal } from "./goals.js";
 import { Fun, setupSoundButton } from "./fun.js";
-import { EMOJI, Stage } from "./stage.js";
+import { EMOJI, Stage, animalOptions } from "./stage.js";
 import { keepPageZoom, resetAllZoom, setupBlocksZoom, setupZoom } from "./zoom.js";
 
 const $ = (id) => document.getElementById(id);
@@ -731,9 +731,7 @@ function chooseWorld(index) {
 
 function renderAnimals() {
   const select = $("animal-select");
-  select.replaceChildren(
-    ...state.animals.map((a) => el("option", { value: a.id }, `${a.emoji} ${a.animalName}`)),
-  );
+  select.replaceChildren(...animalOptions(state.animals)); // grouped by habitat
   const level = state.level;
   if (!level) return;
   select.value = level.pack.id;

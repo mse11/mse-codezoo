@@ -2,6 +2,7 @@
   "id": "monkey",
   "animal": "monkey",
   "world": "jungle",
+  "group": "jungle",
   "actions": {
     "step": "step",
     "turn_left": "turn_left",

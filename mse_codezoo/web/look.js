@@ -14,6 +14,7 @@ const DEFAULTS = {
   text: "normal", easy: false, contrast: false, motion: "system", targets: false, read: false, sounds: true,
   theme: "system", // colours: "system" (as the device), "light" or "dark"
   layout: "auto", // goal and result: "above" the stage, "side" (beside it) or "auto" (by window width)
+  art: "cartoon", // how the 3D animals are drawn: "cartoon", "watercolor" or "movie" (stage3d.js)
   graphics: "auto", // 3D detail: "high", "medium", "low" or "auto" (guessed, lowered when it runs slowly)
   sayVoice: true, // the animals speak their say("...") lines aloud (with Sounds on)
   voiceSpeed: "normal", // how fast reading aloud and say() speak: "slow", "normal", "quick"
@@ -22,7 +23,9 @@ const DEFAULTS = {
 
 function read() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    if (saved.art === "pixar") saved.art = "movie"; // the movie look's first, early name
+    return saved;
   } catch {
     return { ...DEFAULTS };
   }
@@ -108,6 +111,7 @@ export function applyLook() {
   root.dataset.sounds = String(look().sounds); // Sounds off: everything quiet, voices too (speech.js)
   root.dataset.layout = layout(); // style.css places the goal and result
   root.dataset.graphics = graphics(); // stage3d.js picks its detail
+  root.dataset.art = ["cartoon", "watercolor", "movie"].includes(settings.art) ? settings.art : "cartoon";
   root.dataset.voiceSpeed = settings.voiceSpeed; // speech.js reads both voice settings
   root.dataset.animalVoice = settings.animalVoice;
   // colours: style.css and the blocks follow data-theme; without it, the device's own
@@ -202,6 +206,11 @@ export function openLook({ advanced = null } = {}) {
       ["system", t("as this device is set")],
       ["reduce", t("less motion")],
       ["full", t("all animations")],
+    ]),
+    select("art", t("Animal style"), [
+      ["cartoon", t("🎈 cartoon: bright and simple")],
+      ["watercolor", t("🖌️ watercolor: soft paint on paper")],
+      ["movie", t("🎬 movie: shiny, warm light")],
     ]),
     select("graphics", t("3D detail"), [
       ["auto", t("automatic: lower when the computer is slow")],
@@ -459,56 +468,97 @@ export function setupSoundButton(button, { onSoundsOn = null } = {}) {
   return show;
 }
 
-// the stage button in a page's top bar: shows "2D" or "3D"; a click opens a small panel to
-// switch the stage view and pick the 3D detail (like the 🗣️ voice panel). The page owns the
-// view itself: `onPick("2d" | "3d")` asks for one, and the page tells the button what it
-// shows with update({view, can3d, locked}) (no WebGL: no 3D; a teacher's single view: locked).
+// the stage button in a page's top bar, drawn like the sound button: a flat board of
+// squares for 2D or a cube for 3D, and in 3D a small badge for how the animals are drawn.
+// A click opens a panel (like the sound panel) to pick the view, the animal style and the
+// 3D detail. The page owns the view itself: `onPick("2d" | "3d")` asks for one, and the
+// page tells the button what it shows with update({view, can3d, locked}) (no WebGL: no 3D;
+// a teacher's single view: locked).
+const ART_STYLES = [
+  ["cartoon", "Cartoon", "bright and simple"],
+  ["watercolor", "Watercolor", "soft paint on paper"],
+  ["movie", "Movie", "shiny, warm light, like a film"],
+];
 export function setupStageButton(button, { onPick }) {
   if (!button) return null;
   const now = { view: "2d", can3d: true, locked: null };
+  button.classList.add("stage-button");
+  const viewIcon = el("span", { class: "stage-view-icon" });
+  const styleBadge = el("span", { class: "stage-style-badge" });
+  button.replaceChildren(viewIcon, styleBadge);
+
   const panel = el("div", { class: "voice-panel stage-panel", popover: "auto", role: "dialog" });
   document.body.append(panel);
-  const views = el("span", { class: "detail-switch", role: "radiogroup" });
-  const options = ["2d", "3d"].map((view) => {
-    const option = el("button", { type: "button", role: "radio", "data-view": view }, view.toUpperCase());
-    option.addEventListener("click", () => onPick(view));
-    return option;
-  });
-  views.append(...options);
+  // a row to pick: its picture, its name and a small explanation, and a dot when picked
+  const pickRow = (picture, onClick) => {
+    const row = el("button", { type: "button", role: "radio", class: "snd-toggle pick-row" });
+    const name = el("span", { class: "snd-toggle-name" });
+    const hint = el("span", { class: "snd-toggle-hint" });
+    row.append(el("span", { class: "snd-toggle-icon", "aria-hidden": "true" }, picture), el("span", { class: "snd-toggle-text" }, name, hint), el("span", { class: "pick-dot", "aria-hidden": "true" }));
+    row.addEventListener("click", onClick);
+    return { row, name, hint };
+  };
+  const viewRows = {
+    "2d": pickRow(icon("flat"), () => onPick("2d")),
+    "3d": pickRow(icon("cube"), () => onPick("3d")),
+  };
+  const styleRows = Object.fromEntries(
+    ART_STYLES.map(([value]) => [value, pickRow(icon(value), () => save({ art: value }))]),
+  );
+  const heading = () => el("p", { class: "stage-panel-heading" });
+  const viewHeading = heading();
+  const styleHeading = heading();
+  const detailHeading = heading();
+  const viewGroup = el("div", { role: "radiogroup" }, viewHeading, viewRows["2d"].row, viewRows["3d"].row);
+  const styleGroup = el("div", { role: "radiogroup", class: "stage-panel-part" }, styleHeading, ...Object.values(styleRows).map((r) => r.row));
   const detail = el("span");
-  setupGraphicsSwitch(detail, { name: false }); // the row already says "3D detail"
-  const viewLabel = el("span");
-  const detailLabelNode = el("span");
-  const viewRow = el("div", { class: "voice-row" }, viewLabel, views);
-  const detailRow = el("div", { class: "voice-row" }, detailLabelNode, detail);
+  setupGraphicsSwitch(detail, { name: false }); // the heading already says "3D detail"
+  const detailGroup = el("div", { class: "stage-panel-part" }, detailHeading, detail);
   const note = el("p", { class: "hint" });
-  panel.append(viewRow, detailRow, note);
+  panel.append(viewGroup, styleGroup, detailGroup, note);
 
+  const artName = (value) => t(ART_STYLES.find(([v]) => v === value)?.[1] ?? "Cartoon");
   const show = () => {
     const name = t("Stage view");
-    button.textContent = now.view.toUpperCase();
-    button.title = `${name}: ${now.view.toUpperCase()}\n${detailLabel(look().graphics)}`;
-    button.setAttribute("aria-label", `${name}: ${now.view.toUpperCase()}`);
+    const art = document.documentElement.dataset.art || "cartoon";
+    const in3d = now.view === "3d";
+    // the picture
+    viewIcon.replaceChildren(icon(in3d ? "cube" : "flat"));
+    styleBadge.replaceChildren(icon(art));
+    styleBadge.hidden = !in3d;
+    const label = in3d ? `3D · ${artName(art)}` : "2D";
+    button.title = in3d ? `${name}: ${label}\n${detailLabel(look().graphics)}` : `${name}: ${label}`;
+    button.setAttribute("aria-label", `${name}: ${label}`);
+    // the panel
     panel.setAttribute("aria-label", name);
-    views.setAttribute("aria-label", name);
-    viewLabel.textContent = name;
-    detailLabelNode.textContent = t("3D detail");
-    for (const option of options) {
-      option.setAttribute("aria-checked", String(option.dataset.view === now.view));
-      option.disabled = option.dataset.view === "3d" && !now.can3d;
-    }
-    viewRow.hidden = Boolean(now.locked); // the teacher picked the view for the class
-    detailRow.hidden = now.view !== "3d" && !now.can3d;
+    viewHeading.textContent = name;
+    styleHeading.textContent = t("Animal style");
+    detailHeading.textContent = t("3D detail");
+    viewGroup.setAttribute("aria-label", name);
+    styleGroup.setAttribute("aria-label", t("Animal style"));
+    const set = (item, checked, title, hint, disabled = false) => {
+      item.row.setAttribute("aria-checked", String(checked));
+      item.row.disabled = disabled;
+      item.name.textContent = title;
+      item.hint.textContent = hint;
+    };
+    set(viewRows["2d"], !in3d, "2D", t("a flat picture, quick on every computer"));
+    set(viewRows["3d"], in3d, "3D", t("a little world to look into"), !now.can3d);
+    for (const [value, title, hint] of ART_STYLES) set(styleRows[value], art === value, t(title), t(hint));
+    viewGroup.hidden = Boolean(now.locked); // the teacher picked the view for the class
+    styleGroup.hidden = !in3d; // the styles change only the 3D animals
+    detailGroup.hidden = !in3d;
     note.textContent = !now.can3d
       ? t("This device can't draw 3D, so the stage stays flat.")
       : now.locked
         ? t("The teacher picked the stage view for the class.")
-        : "";
+        : !in3d
+          ? t("Pick 3D to choose how the animals look.")
+          : "";
     note.hidden = !note.textContent;
-    // nothing to choose (one view set by the teacher and no 3D detail to pick): no button
-    button.hidden = Boolean(now.locked) && now.view === "2d";
+    // nothing to choose (one view set by the teacher and no 3D settings to pick): no button
+    button.hidden = Boolean(now.locked) && !in3d;
   };
-  button.classList.add("stage-button");
   button.popoverTargetElement = panel;
   panel.addEventListener("beforetoggle", (event) => {
     if (event.newState !== "open") return;

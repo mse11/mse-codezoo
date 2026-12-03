@@ -1003,6 +1003,11 @@ html[data-cub="true"] .gallery-chip { max-width: none; font-size: 1.1em; padding
 .terrain.thin-ice.cracked rect { fill: #cfe9f7; stroke: #d65c5c; }
 .terrain.watched rect { fill: #fde2e2; }
 .terrain.bridge rect { fill: #c79a6b; }
+.terrain.watched.scared { opacity: 0.2; transition: opacity var(--dur, 250ms); }
+.stage-svg .rock { transition: transform var(--dur, 250ms) ease-in-out, opacity var(--dur, 250ms); }
+.stage-svg .rock.smashed { opacity: 0; transform-box: fill-box; }
+.terrain.water.drunk { opacity: 0; transition: opacity var(--dur, 250ms); }
+html[data-motion="reduce"] .stage-svg .rock { transition: none; }
 .stage-svg .outfit { font-size: 22px; }
 .body.swing { transition-timing-function: cubic-bezier(.3, -.4, .6, 1.4); }
 .body.hidden-animal { opacity: .45; }
@@ -1410,6 +1415,29 @@ html[data-cub="true"] .result > ul { display: none; }
 .snd-toggle[aria-checked="true"] .snd-toggle-knob::after { transform: translate(0.95rem, -50%); }
 html[data-motion="reduce"] .snd-toggle-knob, html[data-motion="reduce"] .snd-toggle-knob::after { transition: none; }
 .snd-voices { margin-top: 0.4rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+/* the stage button (look.js setupStageButton), drawn like the sound button: a flat board
+   for 2D or a cube for 3D, and in 3D a small badge for the animal style */
+.stage-button { display: inline-flex; align-items: center; gap: 0.15rem; }
+.stage-button [hidden] { display: none; }
+.stage-view-icon .icon { width: 1.35em; height: 1.35em; }
+.stage-style-badge { display: inline-flex; transform: translateY(-0.3em); }
+.stage-style-badge .icon { width: 0.85em; height: 0.85em; }
+/* its panel: rows to pick from, like the sound panel's switches, with a dot for the pick */
+.stage-panel { width: 17.5rem; }
+.stage-panel-heading { margin: 0 0 0.2rem 0.45rem; color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.stage-panel-part { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+.stage-panel-part .detail-switch { display: inline-flex; margin-left: 0.45rem; }
+.stage-panel [hidden] { display: none; }
+.pick-dot {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--muted) 70%, transparent);
+  box-sizing: border-box;
+}
+.pick-row[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pick-row[aria-checked="true"] .pick-dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
+.pick-row .snd-toggle-icon .icon { width: 1.35rem; height: 1.35rem; }
 .stage-svg .animal { cursor: pointer; }
 .stage-svg .body.poked { animation: fun-poke 0.45s ease-out 1; }
 .stage-svg .body.dance { animation: fun-dance 2.2s ease-in-out 1; }
