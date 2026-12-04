@@ -18,9 +18,11 @@ import "./look.js"; // the "Look and feel" settings apply here too
 import { reducedMotion, setupStageButton } from "./look.js";
 import { fillLangSelect, initialLang, setLang, t, translatePage } from "./i18n.js";
 import { music, sfx, setupSoundButton } from "./fun.js";
+import { setupRecordingPill } from "./anim-export.js";
 import { icon } from "./icons.js";
 import { decodeShare, encodeShare } from "./share.js";
 import { colourTextarea, setCommandNames } from "./syntax.js";
+import { ART } from "./art.js";
 import { EMOJI, animalOptions } from "./stage.js";
 
 const $ = (id) => document.getElementById(id);
@@ -182,6 +184,21 @@ function animalEmoji(look) {
   return EMOJI[look] || EMOJI[state.game.pack.animal] || state.game.pack.emoji || "🐾";
 }
 
+// an animal piece shows the animal's painting when it has one (art.js), else its emoji
+function showAnimal(node, look) {
+  const art = ART.get(look || state.game.pack.id);
+  if (!art) {
+    node.textContent = animalEmoji(look);
+    return node;
+  }
+  const picture = el("img", "piece-art");
+  picture.src = art.url;
+  picture.alt = "";
+  node.classList.toggle("looks-right", art.facing === "right");
+  node.replaceChildren(picture);
+  return node;
+}
+
 function readyState() {
   const world = state.game.world;
   return {
@@ -223,7 +240,7 @@ function drawBoard() {
   const things = el("div", "layer");
   const items = el("div", "layer");
   const critters = el("div", "layer");
-  const animal = el("div", "piece animal", animalEmoji(""));
+  const animal = showAnimal(el("div", "piece animal"), "");
   const bubble = el("div", "bubble");
   bubble.hidden = true;
   board.append(cells, things, objects, items, critters, animal, bubble);
@@ -452,13 +469,13 @@ function drawPlayers(players) {
   const { animal, others, board } = state.nodes;
   if (!others) return;
   animal.dataset.number = players.length ? "1" : "";
-  if (players[0]) animal.textContent = animalEmoji(players[0].look);
+  if (players[0]) showAnimal(animal, players[0].look);
   const seen = new Set();
   for (const player of players.slice(1)) {
     seen.add(player.number);
     let node = others.get(player.number);
     if (!node) {
-      node = el("div", "piece animal other", animalEmoji(player.look));
+      node = showAnimal(el("div", "piece animal other"), player.look);
       node.dataset.number = String(player.number);
       board.append(node);
       others.set(player.number, node);
@@ -1369,6 +1386,7 @@ async function start() {
 
 function wire() {
   setupSoundButton($("sounds"));
+  setupRecordingPill();
   setupMusicButton();
   $("lanes-box").addEventListener("toggle", () => $("lanes-box").open && drawLanes());
   $("play").addEventListener("click", play);

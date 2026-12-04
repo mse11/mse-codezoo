@@ -105,6 +105,7 @@ from mse_codezoo.game import (
 from mse_codezoo.i18n import from_accept_language, normalize, t, use_lang
 from mse_codezoo.lang_python import parse, print_program
 from mse_codezoo.levels import (
+    ANIMALS_DIR,
     Level,
     LevelError,
     animal_names,
@@ -119,6 +120,7 @@ from mse_codezoo.runs import RunFileError, make_run
 from mse_codezoo.story import storybook_html
 
 WEB_DIR = Path(__file__).parent / "web"
+ART_SUFFIXES = (".png", ".webp", ".svg")  # what /animal-art/ serves: the animals' paintings
 MAX_BODY = 2 * 1024 * 1024  # a saved run for the storybook can be large
 DRAIN_LIMIT = 16 * 1024 * 1024  # larger bodies are not read; the connection is closed
 DEFAULT_PORT = 8765
@@ -923,15 +925,26 @@ class Handler(BaseHTTPRequestHandler):
     def _static(self, path: str) -> None:
         relative = unquote(path).lstrip("/") or "index.html"
         root = WEB_DIR.resolve()
+        if relative.startswith("animal-art/"):
+            # an animal's painting, from its folder in the content (images only)
+            root = ANIMALS_DIR.resolve()
+            relative = relative.removeprefix("animal-art/")
+            if Path(relative).suffix.lower() not in ART_SUFFIXES:
+                raise ApiError(HTTPStatus.NOT_FOUND, "not found")
         target = (root / relative).resolve()
         if not target.is_relative_to(root) or not target.is_file():
             raise ApiError(HTTPStatus.NOT_FOUND, "not found")
         content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         if target.suffix == ".js":
             content_type = "text/javascript"
+        if target.suffix == ".webp":  # not every Python knows it yet
+            content_type = "image/webp"
+        textual = ("application/json", "image/svg+xml")
+        if content_type.startswith("text/") or content_type in textual:
+            content_type += "; charset=utf-8"
         payload = target.read_bytes()
         self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()

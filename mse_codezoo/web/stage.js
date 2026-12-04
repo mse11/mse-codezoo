@@ -1,6 +1,7 @@
 // The 2D stage: an SVG grid world that animates the world events from a run.
 // Used when 3D is off or WebGL is missing; same interface as Stage3D in stage3d.js.
 
+import { ART } from "./art.js";
 import { t } from "./i18n.js";
 
 const CELL = 64;
@@ -150,7 +151,19 @@ export class Stage {
     this.facingGroup = svg("g", { class: "facing" });
     this.facingGroup.append(svg("polygon", { points: "52,24 62,32 52,40", class: "arrow" }));
     this.body.append(this.facingGroup);
-    this.face = svg("text", { x: CELL / 2, y: CELL / 2, class: "emoji animal-face" }, pack.emoji || EMOJI[pack.animal] || "🐾");
+    const art = pack.art ? { url: pack.art, facing: pack.artFacing } : ART.get(pack.id);
+    if (art) {
+      // a painted animal: a bit bigger than its square, standing on the square's bottom
+      const size = CELL * 1.35;
+      this.face = svg("image", {
+        href: art.url, x: (CELL - size) / 2, y: CELL - size + 2, width: size, height: size,
+        preserveAspectRatio: "xMidYMax meet", class: "animal-face animal-art",
+      });
+      this.artFacing = art.facing === "right" ? "right" : "left";
+    } else {
+      this.face = svg("text", { x: CELL / 2, y: CELL / 2, class: "emoji animal-face" }, pack.emoji || EMOJI[pack.animal] || "🐾");
+      this.artFacing = null;
+    }
     this.body.append(this.face);
     this.outfitText = svg("text", { x: CELL / 2, y: 6, class: "emoji outfit" }, this.outfit || "");
     this.body.append(this.outfitText);
@@ -195,9 +208,10 @@ export class Stage {
   // Emoji animals mostly look to the left: mirror the picture when it walks east, and keep
   // the last side when it walks north or south. Animals drawn from the front stay as they are.
   lookTowards(direction) {
-    if (!this.face || FRONT_FACING.has(this.level?.pack.id)) return;
-    if (direction === "east") this.face.classList.add("mirrored");
-    else if (direction === "west") this.face.classList.remove("mirrored");
+    if (!this.face || (!this.artFacing && FRONT_FACING.has(this.level?.pack.id))) return;
+    if (direction !== "east" && direction !== "west") return;
+    // emoji and most paintings look left; a painting can say it looks right instead
+    this.face.classList.toggle("mirrored", (direction === "east") !== (this.artFacing === "right"));
   }
 
   say(text) {

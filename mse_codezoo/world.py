@@ -128,6 +128,11 @@ class Pack:
     tricks: list[str] = field(default_factory=list)  # neutral names of the animal's own tricks
     emoji: str = ""
     group: str = ""  # habitat group for the animal picker: jungle, forest, water, savanna
+    # a painted picture of the animal (its folder's art.png): the file name, which way the
+    # animal looks in it ("left" or "right") and how tall it stands on the 3D board
+    art: str = ""
+    art_facing: str = "left"
+    art_height: float = 0.85
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Pack:
@@ -141,6 +146,9 @@ class Pack:
             tricks=list(data.get("tricks", [])),
             emoji=data.get("emoji", ""),
             group=data.get("group", ""),
+            art=str(data.get("art", "")),
+            art_facing="right" if data.get("artFacing") == "right" else "left",
+            art_height=float(data.get("artHeight", 0.85)),
         )
 
     def all_actions(self) -> tuple[str, ...]:
@@ -186,6 +194,11 @@ class Pack:
             "tricks": list(self.tricks),
             "emoji": self.emoji,
             "group": self.group,
+            # where the browser finds the painting (the server and the offline site both
+            # serve it at animal-art/), or "" to draw the animal's own 3D model
+            "art": f"animal-art/{self.id}/{self.art}" if self.art else "",
+            "artFacing": self.art_facing,
+            "artHeight": self.art_height,
             "groupName": group_name(self.group),
             "items": self.items,
             "itemNames": {

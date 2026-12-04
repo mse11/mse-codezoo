@@ -218,7 +218,20 @@ def load_pack(name: str, root: Path = ANIMALS_DIR) -> Pack:
     path = root / name / "pack.json"
     if not path.is_file():
         raise LevelError(f"No animal pack called {name!r}.")
-    return Pack.from_dict(_read_json(path))
+    data = _read_json(path)
+    if not data.get("art"):  # a painting dropped into the folder is used without more ado
+        found = art_file(root / name)
+        if found is not None:
+            data = {**data, "art": found.name}
+    return Pack.from_dict(data)
+
+
+# a painted picture of the animal, in its folder: the first of these that is there
+ART_NAMES = ("art.png", "art.webp", "art.svg")
+
+
+def art_file(folder: Path) -> Path | None:
+    return next((folder / name for name in ART_NAMES if (folder / name).is_file()), None)
 
 
 def validate_level(path: Path) -> LevelReport:

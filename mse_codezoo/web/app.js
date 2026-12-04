@@ -22,6 +22,7 @@ import { decodeShare } from "./share.js";
 import { canSpeak, isMuted, onVoices, readAloudOn, setCub, setMuted, speak } from "./speech.js";
 import { describeGoal } from "./goals.js";
 import { Fun, setupSoundButton } from "./fun.js";
+import { setupRecordingPill } from "./anim-export.js";
 import { EMOJI, Stage, animalOptions } from "./stage.js";
 import { keepPageZoom, resetAllZoom, setupBlocksZoom, setupZoom } from "./zoom.js";
 
@@ -161,6 +162,7 @@ let inClass = false;
 // sounds, confetti, combos and a pokeable animal (the fun pass); only reacts to runs
 const fun = new Fun({ getStage: () => stage, stageBox: $("stage") });
 setupSoundButton($("sounds"));
+setupRecordingPill(); // Settings: Export records the animal; the ● REC pill stops it
 let paneToggles = null; // set up with the splitters, at the end; the class may narrow it
 let classPanes = null; // the teacher's choice, if it came before the toggles were set up
 const debugSwitches = setupDebugSwitches($("debug-run"), [...document.querySelectorAll(".pane-bug")], () => renderWatch());

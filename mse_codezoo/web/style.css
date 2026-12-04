@@ -1415,6 +1415,35 @@ html[data-cub="true"] .result > ul { display: none; }
 .snd-toggle[aria-checked="true"] .snd-toggle-knob::after { transform: translate(0.95rem, -50%); }
 html[data-motion="reduce"] .snd-toggle-knob, html[data-motion="reduce"] .snd-toggle-knob::after { transition: none; }
 .snd-voices { margin-top: 0.4rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+/* Settings: Export (anim-export.js): record the 3D animal's motion as a JSON clip */
+.export-panel { margin: 0.8rem 0; padding-top: 0.6rem; border-top: 1px solid var(--border); }
+.export-panel h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+.export-options { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+.export-options select { width: auto; }
+.export-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.2rem; }
+.export-panel .is-recording, .rec-pill.is-recording button { background: #e5484d; color: #fff; }
+/* the ● REC pill, bottom left: while recording, then the finished clip's buttons */
+.rec-pill {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.45rem 0.6rem 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--panel, #222);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  font-size: 0.85rem;
+}
+.rec-pill[hidden] { display: none; }
+.rec-pill.is-recording > span:first-child { color: #e5484d; font-weight: 800; }
+.rec-pill .rec-message { color: var(--muted); }
 /* the stage button (look.js setupStageButton), drawn like the sound button: a flat board
    for 2D or a cube for 3D, and in 3D a small badge for the animal style */
 .stage-button { display: inline-flex; align-items: center; gap: 0.15rem; }

@@ -1,6 +1,7 @@
 // Thin client for the JSON API served by `codezoo serve` (see mse_codezoo/server.py).
 // Every request carries the interface language, so titles, hints and messages match it.
 
+import { rememberArt } from "./art.js";
 import { lang } from "./i18n.js";
 
 // The Python release programs are written for (null: the newest the engine can read).
@@ -92,7 +93,12 @@ export const api = {
   levels: (animal) => call("GET", `/api/levels${animal ? `?animal=${encodeURIComponent(animal)}` : ""}`),
   level: (id, animal) =>
     call("GET", `/api/levels/${encodeURIComponent(id)}${animal ? `?animal=${encodeURIComponent(animal)}` : ""}`),
-  animals: () => call("GET", "/api/animals"),
+  // the stages learn which animals have a painting (art.js) from this list
+  animals: () =>
+    call("GET", "/api/animals").then((packs) => {
+      rememberArt(packs);
+      return packs;
+    }),
   parse: (source) => call("POST", "/api/parse", { source }),
   // the console's >>> prompt: one line into this browser's pond (repl.py)
   pond: (session, line) => call("POST", "/api/pond", { session, line, python }),

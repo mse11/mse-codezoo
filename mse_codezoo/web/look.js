@@ -4,6 +4,7 @@
 // every page (game, editor, teacher's screen) can follow them with CSS.
 
 import { t } from "./i18n.js";
+import { animationExportPanel } from "./anim-export.js";
 import { icon } from "./icons.js";
 import { animalSay, canSpeak, isCub, isMuted, setMuted, speak, voiceLabel } from "./speech.js";
 import { resetAllZoom } from "./zoom.js";
@@ -14,7 +15,7 @@ const DEFAULTS = {
   text: "normal", easy: false, contrast: false, motion: "system", targets: false, read: false, sounds: true,
   theme: "system", // colours: "system" (as the device), "light" or "dark"
   layout: "auto", // goal and result: "above" the stage, "side" (beside it) or "auto" (by window width)
-  art: "cartoon", // how the 3D animals are drawn: "cartoon", "watercolor" or "movie" (stage3d.js)
+  art: "cartoon", // how the 3D animals are drawn: "cartoon", "realistic" or "movie" (stage3d.js)
   graphics: "auto", // 3D detail: "high", "medium", "low" or "auto" (guessed, lowered when it runs slowly)
   sayVoice: true, // the animals speak their say("...") lines aloud (with Sounds on)
   voiceSpeed: "normal", // how fast reading aloud and say() speak: "slow", "normal", "quick"
@@ -25,6 +26,7 @@ function read() {
   try {
     const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
     if (saved.art === "pixar") saved.art = "movie"; // the movie look's first, early name
+    if (saved.art === "watercolor") saved.art = "realistic"; // gone; it drew the realistic animals
     return saved;
   } catch {
     return { ...DEFAULTS };
@@ -111,7 +113,7 @@ export function applyLook() {
   root.dataset.sounds = String(look().sounds); // Sounds off: everything quiet, voices too (speech.js)
   root.dataset.layout = layout(); // style.css places the goal and result
   root.dataset.graphics = graphics(); // stage3d.js picks its detail
-  root.dataset.art = ["cartoon", "watercolor", "movie"].includes(settings.art) ? settings.art : "cartoon";
+  root.dataset.art = ["cartoon", "realistic", "movie"].includes(settings.art) ? settings.art : "cartoon";
   root.dataset.voiceSpeed = settings.voiceSpeed; // speech.js reads both voice settings
   root.dataset.animalVoice = settings.animalVoice;
   // colours: style.css and the blocks follow data-theme; without it, the device's own
@@ -209,7 +211,7 @@ export function openLook({ advanced = null } = {}) {
     ]),
     select("art", t("Animal style"), [
       ["cartoon", t("🎈 cartoon: bright and simple")],
-      ["watercolor", t("🖌️ watercolor: soft paint on paper")],
+      ["realistic", t("🐾 realistic: like real animals")],
       ["movie", t("🎬 movie: shiny, warm light")],
     ]),
     select("graphics", t("3D detail"), [
@@ -240,6 +242,7 @@ export function openLook({ advanced = null } = {}) {
       " ",
       t("(Ctrl + mouse wheel zooms the part under the mouse)"),
     ),
+    animationExportPanel(), // Export: record the 3D animal's motion as JSON (anim-export.js)
     el("p", { class: "hint" }, t("These settings are kept in this browser only.")),
     el(
       "div",
@@ -476,7 +479,7 @@ export function setupSoundButton(button, { onSoundsOn = null } = {}) {
 // a teacher's single view: locked).
 const ART_STYLES = [
   ["cartoon", "Cartoon", "bright and simple"],
-  ["watercolor", "Watercolor", "soft paint on paper"],
+  ["realistic", "Realistic", "like real animals in nature"],
   ["movie", "Movie", "shiny, warm light, like a film"],
 ];
 export function setupStageButton(button, { onPick }) {

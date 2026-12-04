@@ -17,7 +17,14 @@ from pathlib import Path
 from mse_codezoo import __version__
 from mse_codezoo.cards import cards_html
 from mse_codezoo.i18n import LANGS, use_lang
-from mse_codezoo.levels import animal_names, level_files, load_level
+from mse_codezoo.levels import (
+    ANIMALS_DIR,
+    ART_NAMES,
+    animal_names,
+    art_file,
+    level_files,
+    load_level,
+)
 
 PACKAGE = Path(__file__).parent
 WEB_DIR = PACKAGE / "web"
@@ -34,14 +41,40 @@ PYODIDE_FILES = (  # what the page needs from a Pyodide distribution (the npm pa
 
 
 def engine_zip(target: Path) -> int:
-    """The engine package (code, levels, animals, translations) as a zip for Pyodide."""
+    """The engine package (code, levels, animals, translations) as a zip for Pyodide.
+
+    The animals' paintings stay out of it (the page loads them from animal-art/, see
+    ``copy_art``); a pack with one says so in its pack.json instead, so the engine in the
+    browser still knows the animal has a painting.
+    """
     count = 0
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(PACKAGE.rglob("*")):
             relative = path.relative_to(PACKAGE)
             if path.is_dir() or relative.parts[0] == "web" or any(s in str(path) for s in SKIP):
                 continue
-            archive.write(path, f"mse_codezoo/{relative.as_posix()}")
+            if path.parent.parent == ANIMALS_DIR and path.name in ART_NAMES:
+                continue
+            name = f"mse_codezoo/{relative.as_posix()}"
+            found = art_file(path.parent) if path.name == "pack.json" else None
+            if path.parent.parent == ANIMALS_DIR and found is not None:
+                pack = json.loads(path.read_text(encoding="utf-8"))
+                pack.setdefault("art", found.name)
+                archive.writestr(name, json.dumps(pack, ensure_ascii=False, indent=2))
+            else:
+                archive.write(path, name)
+            count += 1
+    return count
+
+
+def copy_art(output: Path) -> int:
+    """Each animal's painting, where the page looks for it: animal-art/<animal>/art.png."""
+    count = 0
+    for animal in animal_names():
+        found = art_file(ANIMALS_DIR / animal)
+        if found is not None:
+            (output / "animal-art" / animal).mkdir(parents=True, exist_ok=True)
+            shutil.copy2(found, output / "animal-art" / animal / found.name)
             count += 1
     return count
 
@@ -72,6 +105,7 @@ def build(output: Path, pyodide_url: str | None = None, pyodide_dir: Path | None
         shutil.rmtree(output)
     shutil.copytree(WEB_DIR, output, ignore=shutil.ignore_patterns(*WEB_SKIP))
     modules = engine_zip(output / "engine.zip")
+    copy_art(output)
     if pyodide_dir is not None:
         (output / "pyodide").mkdir()
         for name in PYODIDE_FILES:

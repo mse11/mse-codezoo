@@ -21,10 +21,11 @@ const SHAPES = {
   // 2D, a cube with its top lit for 3D
   flat: `<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 3.5v17M3.5 12h17"/><rect x="5.5" y="5.5" width="4.5" height="4.5" rx="1" fill="currentColor" stroke="none"/>`,
   cube: `<path d="M12 2.8l8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z"/><path d="M3.8 7.4L12 12l8.2-4.6M12 12v9.2"/><path d="M12 3.6l7 3.8-7 3.9-7-3.9z" fill="currentColor" stroke="none" opacity="0.35"/>`,
-  // how the animals are drawn: a cheerful cartoon face, a paintbrush with a drop of paint
-  // (watercolor), a film clapperboard (like an animated movie)
+  // how the animals are drawn: a cheerful cartoon face, a film clapperboard (like an
+  // animated movie)
   cartoon: `<circle cx="12" cy="12" r="8.8"/><circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/><path d="M8 13.8a4.6 4.6 0 0 0 8 0"/><path d="M16.8 5.6a5 5 0 0 1 2 2.3" opacity="0.6"/>`,
-  watercolor: `<path d="M20.5 3.5l-8.3 8.3"/><path d="M12.2 11.8c-2.6-.5-4.7 1.4-4.7 3.9 0 1.7-.9 2.9-3 3.8 5.2 1 9.5-.7 9.7-4.6z" fill="currentColor"/><path d="M5.5 3.5c-1.3 2-2 3.2-2 4.1a2 2 0 0 0 4 0c0-.9-.7-2.1-2-4.1z"/>`,
+  // realistic: a paw print, the mark a real animal leaves
+  realistic: `<ellipse cx="12" cy="16" rx="4.6" ry="3.8" fill="currentColor" stroke="none"/><ellipse cx="6" cy="10.5" rx="1.9" ry="2.4" fill="currentColor" stroke="none"/><ellipse cx="9.8" cy="6.5" rx="1.9" ry="2.5" fill="currentColor" stroke="none"/><ellipse cx="14.2" cy="6.5" rx="1.9" ry="2.5" fill="currentColor" stroke="none"/><ellipse cx="18" cy="10.5" rx="1.9" ry="2.4" fill="currentColor" stroke="none"/>`,
   movie: `<rect x="3" y="9.5" width="18" height="11" rx="2"/><path d="M3.4 9.5L2.9 6.8 19.6 3.6l.6 2.8z"/><path d="M7.2 6l2.6 2.6M11.7 5.1l2.6 2.6M16.2 4.3l2.6 2.6"/><path d="M10 13v4.5l4-2.25z" fill="currentColor"/>`,
 };
 

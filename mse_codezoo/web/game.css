@@ -59,6 +59,12 @@
 }
 .board .item { font-size: 30px; transition: none; }
 .board .animal { z-index: 3; }
+/* a painted animal (art.js): a bit bigger than its square, standing on its bottom, and
+   mirrored to the way it goes (paintings look left unless the pack says right) */
+.board .piece-art { width: 125%; height: 125%; object-fit: contain; object-position: 50% 100%; margin-top: -25%; pointer-events: none; }
+.board .piece[data-facing="east"] .piece-art { transform: scaleX(-1); }
+.board .piece.looks-right .piece-art { transform: scaleX(-1); }
+.board .piece.looks-right[data-facing="east"] .piece-art { transform: none; }
 .board .critter { z-index: 2; }
 .board .bubble {
   z-index: 4;
