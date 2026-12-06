@@ -1,7 +1,11 @@
 // Service worker for the offline build (`codezoo build-web` fills in the file list).
-// Every file of the site is kept on install; Pyodide is kept the first time it loads.
+// Every file of the site is kept on install, except the natural voices and their engine
+// (about 160 MB): those, and Pyodide, are kept the first time a device needs them. The voice
+// models are kept by the voice worker itself (tts-worker.js, its own cache, VOICES), so
+// they are stored once, and that cache stays when the site is updated.
 const CACHE = "__CACHE__";
 const FILES = __FILES__;
+const VOICES = "codezoo-voices"; // tts-worker.js's cache, "codezoo-voices-v1"
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
@@ -10,7 +14,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))),
+    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE && !key.startsWith(VOICES)).map((key) => caches.delete(key)))),
   );
   self.clients.claim();
 });
@@ -22,7 +26,7 @@ self.addEventListener("fetch", (event) => {
       (hit) =>
         hit ||
         fetch(event.request).then((response) => {
-          if (response.ok) {
+          if (response.ok && !new URL(event.request.url).pathname.includes("/voice-models/")) {
             const copy = response.clone();
             caches.open(CACHE).then((cache) => cache.put(event.request, copy));
           }

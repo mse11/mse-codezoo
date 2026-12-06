@@ -14,13 +14,12 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from mse_codezoo import __version__
+from mse_codezoo import __version__, voice
 from mse_codezoo.cards import cards_html
 from mse_codezoo.i18n import LANGS, use_lang
 from mse_codezoo.levels import (
     ANIMALS_DIR,
     ART_NAMES,
-    MODEL_NAME,
     animal_names,
     art_file,
     level_files,
@@ -33,7 +32,12 @@ PYODIDE_VERSION = "0.29.5"
 PYODIDE_CDN = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
 SKIP = ("__pycache__", ".pyc")
 # the teacher's screen needs a classroom hub (codezoo class serve); its CSS is shared
-WEB_SKIP = (*SKIP, "teacher.html", "teacher.js")
+# the natural voice's engine (34 MB): copied into the site only with the voices (copy_voices)
+VOICE_ENGINE = ("onnxruntime", "piper-phonemize")
+WEB_SKIP = (*SKIP, "teacher.html", "teacher.js", *VOICE_ENGINE)
+# what the service worker doesn't keep on install: the voices and their engine (about 160 MB)
+# are kept the first time a device speaks, not by every visitor up front
+NOT_PRELOADED = ("voice-models/", *(f"vendor/{name}/" for name in VOICE_ENGINE))
 PAGES = ("index.html", "editor.html", "check.html", "game.html")
 PYODIDE_FILES = (  # what the page needs from a Pyodide distribution (the npm package has them)
     "pyodide.js", "pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip",
@@ -54,17 +58,13 @@ def engine_zip(target: Path) -> int:
             relative = path.relative_to(PACKAGE)
             if path.is_dir() or relative.parts[0] == "web" or any(s in str(path) for s in SKIP):
                 continue
-            if path.parent.parent == ANIMALS_DIR and path.name in (*ART_NAMES, MODEL_NAME):
+            if path.parent.parent == ANIMALS_DIR and path.name in ART_NAMES:
                 continue
             name = f"mse_codezoo/{relative.as_posix()}"
             found = art_file(path.parent) if path.name == "pack.json" else None
-            model = path.name == "pack.json" and (path.parent / MODEL_NAME).is_file()
-            if path.parent.parent == ANIMALS_DIR and (found is not None or model):
+            if path.parent.parent == ANIMALS_DIR and found is not None:
                 pack = json.loads(path.read_text(encoding="utf-8"))
-                if found is not None:
-                    pack.setdefault("art", found.name)
-                if model:
-                    pack.setdefault("model", MODEL_NAME)
+                pack.setdefault("art", found.name)
                 archive.writestr(name, json.dumps(pack, ensure_ascii=False, indent=2))
             else:
                 archive.write(path, name)
@@ -73,17 +73,46 @@ def engine_zip(target: Path) -> int:
 
 
 def copy_art(output: Path) -> int:
-    """Each animal's painting and improved 3D model, where the page looks for them:
-    animal-art/<animal>/art.png and animal-art/<animal>/model.glb."""
+    """Each animal's painting, where the page looks for it: animal-art/<animal>/art.png."""
     count = 0
     for animal in animal_names():
-        folder = ANIMALS_DIR / animal
-        for found in (art_file(folder), folder / MODEL_NAME):
-            if found is not None and found.is_file():
-                (output / "animal-art" / animal).mkdir(parents=True, exist_ok=True)
-                shutil.copy2(found, output / "animal-art" / animal / found.name)
-                count += 1
+        found = art_file(ANIMALS_DIR / animal)
+        if found is not None:
+            (output / "animal-art" / animal).mkdir(parents=True, exist_ok=True)
+            shutil.copy2(found, output / "animal-art" / animal / found.name)
+            count += 1
     return count
+
+
+def copy_voices(output: Path, folder: Path | None = None) -> list[str]:
+    """The natural voices for the offline site: the engine into vendor/, every voice of the
+    voices folder (its model, config and card) into voice-models/, and voice-models/
+    index.json, the list the page reads where a server would answer /api/voice. Returns the
+    voices' names (none: the site keeps the device's own voice)."""
+    files = voice.voice_files(folder)
+    if not files:
+        return []
+    for name in VOICE_ENGINE:
+        shutil.copytree(WEB_DIR / "vendor" / name, output / "vendor" / name, dirs_exist_ok=True)
+    models = output / "voice-models"
+    models.mkdir(parents=True, exist_ok=True)
+    for path in files.values():
+        shutil.copy2(path, models / path.name)
+        shutil.copy2(path.with_suffix(".onnx.json"), models / f"{path.name}.json")
+        card = path.with_name(f"{path.stem}.MODEL_CARD.txt")
+        if card.is_file():  # the voice's license and credit travel with it
+            shutil.copy2(card, models / card.name)
+    listing = {
+        "engine": "browser",
+        "langs": sorted(files),
+        "voices": {lang: path.stem for lang, path in files.items()},
+        "models": {
+            lang: {"model": f"voice-models/{path.name}", "config": f"voice-models/{path.name}.json"}
+            for lang, path in files.items()
+        },
+    }
+    (models / "index.json").write_text(json.dumps(listing, indent=2), encoding="utf-8")
+    return [path.stem for _lang, path in sorted(files.items())]
 
 
 def _offline_page(html: str, config: dict[str, str]) -> str:
@@ -94,11 +123,17 @@ def _offline_page(html: str, config: dict[str, str]) -> str:
     return html.replace("</head>", f"  {setup}</head>", 1)
 
 
-def build(output: Path, pyodide_url: str | None = None, pyodide_dir: Path | None = None) -> str:
+def build(
+    output: Path,
+    pyodide_url: str | None = None,
+    pyodide_dir: Path | None = None,
+    voices: bool = True,
+) -> str:
     """Write the offline site into ``output``; returns a short report.
 
     With ``pyodide_dir``, Pyodide is copied next to the page (``pyodide/``), so the site
-    loads nothing from a CDN, not even on the first visit.
+    loads nothing from a CDN, not even on the first visit. With ``voices``, the natural
+    voices of this computer's voices folder and their engine go into the site (copy_voices).
     """
     if pyodide_dir is not None:
         missing = [name for name in PYODIDE_FILES if not (pyodide_dir / name).is_file()]
@@ -113,6 +148,7 @@ def build(output: Path, pyodide_url: str | None = None, pyodide_dir: Path | None
     shutil.copytree(WEB_DIR, output, ignore=shutil.ignore_patterns(*WEB_SKIP))
     modules = engine_zip(output / "engine.zip")
     copy_art(output)
+    voice_names = copy_voices(output) if voices else []
     if pyodide_dir is not None:
         (output / "pyodide").mkdir()
         for name in PYODIDE_FILES:
@@ -150,14 +186,20 @@ def build(output: Path, pyodide_url: str | None = None, pyodide_dir: Path | None
         encoding="utf-8",
     )
     files.append("manifest.webmanifest")
+    preloaded = [name for name in files if not name.startswith(NOT_PRELOADED)]
     worker = worker.replace("__CACHE__", f"codezoo-{__version__}-{len(files)}").replace(
-        "__FILES__", json.dumps(["./", *files])
+        "__FILES__", json.dumps(["./", *preloaded])
     )
     (output / "sw.js").write_text(worker, encoding="utf-8")
     return (
         f"Built the offline CodeZoo in {output}: {len(files) + 1} files, "
         f"{modules} engine files in engine.zip, {len(levels)} levels.\n"
         f"Pyodide {PYODIDE_VERSION} comes from {pyodide} and is kept after the first visit.\n"
-        "Put the folder on any static web host (GitHub Pages, Cloudflare Pages), or try it with\n"
+        + (
+            f"Natural voices: {', '.join(voice_names)}, kept on a device when it first speaks.\n"
+            if voice_names
+            else "Voices: each device's own (no natural voices in the site).\n"
+        )
+        + "Put the folder on any static web host (GitHub Pages, Cloudflare Pages), or try it with\n"
         f"  python -m http.server --directory {output}"
     )

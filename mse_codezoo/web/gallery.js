@@ -293,7 +293,7 @@ export class Gallery {
     const parts = this.from === "code" ? [code, this.blockBox] : [this.blockBox, code];
     // a block of a later module can be added too: to try it out, or for a teacher to show it
     const canUse = typing || entry.statement;
-    // its tooltip also names the voice that reads (Piper or this computer's own)
+    // its tooltip also names the voice that reads (the natural voice or this computer's own)
     const say = make("button", { type: "button", class: "gallery-say", title: `${t("Read it aloud")}
 ${voiceLabel()}`, "aria-label": t("Read it aloud") }, icon("speaker"));
     say.addEventListener("click", () => speak(this.spoken(entry), { force: true }));

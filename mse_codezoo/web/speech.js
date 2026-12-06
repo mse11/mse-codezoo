@@ -5,6 +5,7 @@
 // Without a voice for the page's language nothing is spoken; look.js says so to the grown-up.
 
 import { lang, t } from "./i18n.js";
+import { loading, prepare, ready, say, supported } from "./neural-voice.js";
 
 const MUTE_KEY = "codezoo.mute";
 
@@ -35,27 +36,62 @@ export function recordingFor(words, code = lang()) {
   loadRecordings(code);
   return recordings.get(code)?.get(words) || null;
 }
-// Natural voices: when the optional Piper add-on is installed next to `codezoo serve`
-// (voice.py), the server speaks with a real voice for the languages it has; every other
-// language, the offline build and the classroom hub keep the device's own voice.
+// Natural voices: when Piper voice files are in the CodeZoo folder (voice.py), the server
+// hands them to the page and the browser speaks with them itself (neural-voice.js), on any
+// system. The first sentence after the page opens loads the voice and is said by the
+// device's own voice meanwhile. Other languages and browsers too old for it keep the
+// device's own voice; the offline build carries its voices itself (see loadVoiceList).
 let natural = new Set();
 let naturalNames = {}; // language -> the voice's file name ("sk_SK-lili-medium")
+let naturalFiles = {}; // language -> {model, config}: where the voice's files are
 let spoken = 0; // each new line replaces the one still loading or playing
 // tooltips that name the voice listen for this (the voices arrive after the page loads)
 const voicesChanged = () => window.dispatchEvent(new Event("codezoo-voices"));
-if (typeof window !== "undefined" && !window.CODEZOO_OFFLINE && typeof fetch !== "undefined") {
-  fetch("/api/voice")
+// The server's list of voices, asked when the page opens, and again (at most every 20
+// seconds) when the page is about to speak without a natural voice: on the first start the
+// server fetches the voices in the background, and an open page picks them up by itself.
+// The offline build has no server: its voices are listed in a file next to the page
+// (`codezoo build-web` writes voice-models/index.json, in the same shape).
+let askedAt = -Infinity;
+const voiceList = () => (window.CODEZOO_OFFLINE ? "voice-models/index.json" : "/api/voice");
+function loadVoiceList() {
+  if (typeof window === "undefined" || typeof fetch === "undefined") return;
+  if (performance.now() - askedAt < 20_000) return;
+  askedAt = performance.now();
+  fetch(voiceList())
     .then((response) => (response.ok ? response.json() : { langs: [] }))
     .then((info) => {
-      natural = new Set(info.langs || []);
+      naturalFiles = info.models || {};
+      natural = supported() ? new Set((info.langs || []).filter((code) => naturalFiles[code])) : new Set();
       naturalNames = info.voices || {};
       voicesChanged();
     })
     .catch(() => {});
 }
+loadVoiceList();
 
 export function hasNaturalVoice(code = lang()) {
   return natural.has(code);
+}
+
+// start loading the language's natural voice on this device (the sound panel does when it
+// opens, so the voice is ready by the time it is needed); true once it can speak
+export function prepareNaturalVoice(code = lang()) {
+  if (!hasNaturalVoice(code)) loadVoiceList(); // maybe the server has fetched it by now
+  return hasNaturalVoice(code) ? prepare(naturalVoice(code)) : Promise.resolve(false);
+}
+
+function naturalVoice(code = lang()) {
+  const files = naturalFiles[code];
+  return files ? { name: naturalNames[code] || code, ...files } : null;
+}
+
+// the words as one sentence for the voice: not too long, and ending like a sentence, so
+// say("Ahoj") falls at the end instead of hanging in the air
+const SENTENCE_END = ".!?…:;";
+function sentence(words) {
+  const text = words.slice(0, 300).trimEnd();
+  return text && !SENTENCE_END.includes(text.at(-1)) && /[\p{L}\p{N}]/u.test(text) ? `${text}.` : text;
 }
 
 // say the words with the server's natural voice; `animal` plays it a little faster and
@@ -82,15 +118,15 @@ const speed = () => voiceSetting("voiceSpeed", SPEED, "normal");
 const animalVoice = () => voiceSetting("animalVoice", ANIMAL, "natural");
 
 function speakNatural(words, { animal = false, fallback }) {
+  const voice = naturalVoice();
+  if (!ready(voice)) {
+    prepare(voice); // load it for the next sentence; the device's voice says this one
+    return fallback ? fallback() : false;
+  }
   const ticket = ++spoken;
   synth?.cancel();
   playing?.pause();
-  fetch("/api/speak", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: words, lang: lang(), pace: speed().pace * (cub ? 1.1 : 1) }),
-  })
-    .then((response) => (response.ok ? response.blob() : Promise.reject(new Error("no voice"))))
+  say(voice, sentence(words), speed().pace * (cub ? 1.1 : 1))
     .then((sound) => {
       if (ticket !== spoken) return; // something newer was said meanwhile
       const url = URL.createObjectURL(sound);
@@ -163,20 +199,22 @@ export function voiceFor(code = lang()) {
 }
 
 // which voice speaks this language now, for tooltips: {engine: "piper" | "device" | null,
-// name}. A Piper voice "sk_SK-lili-medium" is called "lili"; a device voice by its own name.
+// name, loading}. A Piper voice "sk_SK-lili-medium" is called "lili" (the browser speaks
+// with it; `loading` while this device loads it); a device voice by its own name.
 export function currentVoice(code = lang()) {
   if (hasNaturalVoice(code)) {
     const file = naturalNames[code] || "";
-    return { engine: "piper", name: file.split("-")[1] || file || code };
+    return { engine: "piper", name: file.split("-")[1] || file || code, loading: loading(naturalVoice(code)) };
   }
   const device = voiceFor(code);
   return device ? { engine: "device", name: device.name.replace(/\s+-\s+.*$/, "") } : { engine: null, name: "" };
 }
 
-// the same, as a tooltip line: "Voice: lili (Piper)", "Voice: Microsoft Filip (this computer)"
+// the same, as a tooltip line: "Voice: lili (natural)", "Voice: Microsoft Filip (this computer)"
 export function voiceLabel(code = lang()) {
-  const { engine, name } = currentVoice(code);
-  if (engine === "piper") return t("Voice: {name} (Piper)", { name });
+  const { engine, name, loading: getting } = currentVoice(code);
+  if (engine === "piper" && getting) return t("Voice: {name} (natural, getting ready…)", { name });
+  if (engine === "piper") return t("Voice: {name} (natural)", { name });
   if (engine === "device") return t("Voice: {name} (this computer)", { name });
   return t("No voice for this language");
 }
@@ -208,6 +246,7 @@ export function speak(text, { force = false } = {}) {
     return true;
   }
   if (words && hasNaturalVoice()) return speakNatural(words, { fallback: () => deviceSpeak(words) });
+  loadVoiceList(); // the next sentence may have the natural voice
   return deviceSpeak(words);
 }
 
@@ -236,6 +275,7 @@ export function animalSay(text) {
   const words = speakable(text);
   if (!words) return false;
   if (hasNaturalVoice()) return speakNatural(words, { animal: true, fallback: () => deviceAnimalSay(words) });
+  loadVoiceList();
   return deviceAnimalSay(words);
 }
 

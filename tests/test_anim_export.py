@@ -26,7 +26,7 @@ def test_the_clip_has_its_metadata(recorded):
     meta = recorded["walk"]["meta"]
     assert meta["format"] == "codezoo-animation" and meta["version"] == 1
     assert meta["fps"] == 30 and meta["clipName"] == "walk test"
-    lion = {"characterId": "lion", "name": "lion", "model": "realistic", "style": "realistic"}
+    lion = {"characterId": "lion", "name": "lion", "model": "cartoon", "style": "movie"}
     assert meta["character"] == lion
     assert meta["level"]["id"] == "m01-l01"
 

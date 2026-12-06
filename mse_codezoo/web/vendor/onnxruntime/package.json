@@ -1,0 +1,4 @@
+{
+  "type": "module",
+  "description": "These .js files are ES modules (renamed from .mjs, see README.md)."
+}

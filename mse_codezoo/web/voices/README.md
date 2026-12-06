@@ -25,30 +25,55 @@ offline build (`codezoo build-web`) copies the recordings with everything else.
 Recordings are made by people: ask a child-friendly native speaker, get written consent for
 using their voice, and note it in `voices/<lang>/CREDITS.md`.
 
-## Natural voices with Piper (optional)
+## Natural voices with Piper
 
-Without recordings, read aloud and the animals' `say("...")` use the device's own voice. A
-computer that runs `codezoo serve` can use a more natural one instead: the optional Piper
-add-on, which makes the sound on that computer (nothing is sent anywhere).
+Without recordings, read aloud and the animals' `say("...")` use the device's own voice.
+With a Piper voice in the CodeZoo folder, they use a more natural one instead, on every
+system: the computer running `codezoo serve` (or the classroom hub) hands the voice to the
+page, and the browser speaks with it itself (`neural-voice.js`, `tts-worker.js`, with the
+vendored ONNX Runtime Web and Piper phonemizer). Nothing is installed on the children's
+devices and nothing is sent outside the classroom.
 
-1. Install Piper into the same Python as CodeZoo:
+1. Nothing to set up. The first time `codezoo serve`, `codezoo class serve` or
+   `codezoo teacher` starts, it fetches the Slovak `sk_SK-lili-medium` and the English
+   `en_US-ljspeech-medium` (about 126 MB, once) from
+   https://huggingface.co/rhasspy/piper-voices, at a fixed revision, and checks every file's
+   size and MD5. It does this in the background: CodeZoo is ready at once, the devices use
+   their own voice until the files are there, and pages already open switch to the natural
+   voice by themselves. `codezoo voices download` fetches them ahead of time (for example
+   before a class, on a good connection), `codezoo voices list` shows what is there, and
+   `--no-voice-download` on the three commands skips the fetch (offline or metered).
 
-   ```
-   uv pip install piper-tts
-   ```
-
-2. Put voice files in the `voices` folder of the CodeZoo folder (on Windows
+   The voices go into the `voices` folder of the CodeZoo folder (on Windows
    `%APPDATA%\CodeZoo\voices`, on macOS `~/Library/Application Support/CodeZoo/voices`, on
-   Linux `~/.local/share/CodeZoo/voices`, or `$CODEZOO_HOME/voices`). Each voice is two
-   files from https://huggingface.co/rhasspy/piper-voices, for example
-   `sk_SK-lili-medium.onnx` and `sk_SK-lili-medium.onnx.json`. A voice serves the language
-   its name starts with (`sk_`, `en_`, ...).
+   Linux `~/.local/share/CodeZoo/voices`, or `$CODEZOO_HOME/voices`). Another voice can go
+   there too: its `.onnx` and `.onnx.json` files from the same site. A voice serves the
+   language its name starts with (`sk_`, `en_`, ...); a language that already has one is
+   not fetched again.
 
-3. Restart `codezoo serve`. Languages without a Piper voice, the offline build and the
-   classroom hub keep the device's voice.
+2. In a classroom, the teacher's computer is the server: the tablets get the voice from it
+   over the classroom network, never from the internet. The first sentence on each device loads
+   the voice (the model, about 60 MB, plus the 34 MB engine once) and is said by the
+   device's voice meanwhile; after that the natural voice speaks, and the browser keeps it
+   for the next visit (Cache Storage, on this computer or over https; elsewhere the browser's
+   own cache, and the server answers "not modified" when the device asks again).
 
-Licenses: Piper is GPL-3.0; CodeZoo doesn't ship or depend on it, a grown-up adds it. Every
-voice has its own license in its MODEL_CARD (the voice's training data, and the voice it was
+To read aloud with each device's own voice anyway, start CodeZoo with `--device-voice`
+(`codezoo serve --device-voice`, `codezoo class serve ... --device-voice` or
+`codezoo teacher --device-voice`): the voice files stay in the folder, they just aren't
+offered.
+
+What a device needs: a browser with WebAssembly SIMD (Chrome and Edge 91, Firefox 89, Safari
+and iPad 16.4, or newer). Older browsers and languages without a voice keep the device's
+own voice.
+
+The offline site (`codezoo build-web`) carries the voices of this computer's voices folder
+and their engine (about 160 MB; `--no-voices` leaves them out). It has no server: the page
+reads the list from `voice-models/index.json`, and a device loads a voice the first time it
+speaks, then keeps it, offline too.
+
+Licenses: the phonemizer contains espeak-ng (GPL-3.0-or-later): CodeZoo together with it is
+used under the GNU GPL 3 (see NOTICE and `vendor/piper-phonemize/`). Every voice has its own license in its MODEL_CARD (the voice's training data, and the voice it was
 fine-tuned from, if any): read it before you use a voice, especially outside the home or a
 school. Some voices are for research and non-commercial use only (for example
 `en_US-lessac`, trained on the Blizzard 2013 data): avoid those.

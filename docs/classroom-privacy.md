@@ -4,7 +4,7 @@ This is a one-page note for schools, clubs and teachers who run CodeZoo's classr
 
 ## In short
 
-- **No cloud, no accounts.** The hub runs on the teacher's computer. Children's devices connect to it over the school's local network. Nothing is sent to the internet, and CodeZoo collects no analytics.
+- **No cloud, no accounts.** The hub runs on the teacher's computer. Children's devices connect to it over the school's local network. Nothing is sent to the internet, and CodeZoo collects no analytics. The one exception is the teacher's computer itself: the first time it runs CodeZoo, it fetches the natural voices (about 126 MB, once) from huggingface.co, which sees only an ordinary download request (no names, no class data). `codezoo voices download` does this ahead of time, and `--no-voice-download` skips it. The tablets then get the voices from the teacher's computer.
 - **No email, password or birth date.** A child is a picture (one of 32 animals) and, only if the teacher allows it, a first name.
 - **The school decides.** The data sits in a folder on the teacher's computer. The school (as data controller under GDPR) decides how long to keep it and who may see it.
 

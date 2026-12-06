@@ -6,3 +6,14 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 This product includes third-party software with its own licences:
 - Blockly 13.3.0 (Apache-2.0), in mse_codezoo/web/vendor/blockly/
 - three.js r170 (MIT), in mse_codezoo/web/vendor/three/
+- ONNX Runtime Web 1.31.1 (MIT), in mse_codezoo/web/vendor/onnxruntime/
+- the Piper phonemizer for WebAssembly (@diffusionstudio/piper-wasm 1.0.0), which contains
+  espeak-ng (GPL-3.0-or-later) and piper-phonemize (MIT), in
+  mse_codezoo/web/vendor/piper-phonemize/ (source: see its README)
+
+The last two speak with natural Piper voices in the browser. CodeZoo's own files stay
+licensed under Apache-2.0; because of espeak-ng, CodeZoo together with the phonemizer is a
+combined program used and passed on under the GNU General Public License, version 3 or
+later (mse_codezoo/web/vendor/piper-phonemize/COPYING): whoever distributes it must offer
+the complete source under those terms. Voice files (.onnx) are not part of CodeZoo; each
+has its own licence in its MODEL_CARD.

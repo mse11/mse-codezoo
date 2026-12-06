@@ -13,7 +13,7 @@ const store = new Map();
 globalThis.window = globalThis;
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
 if (!globalThis.navigator) globalThis.navigator = { language: "en" }; // newer Node has its own
-globalThis.document = { documentElement: { dataset: { art: "realistic" }, lang: "en" }, createElement: () => ({}) };
+globalThis.document = { documentElement: { dataset: { art: "movie" }, lang: "en" }, createElement: () => ({}) };
 
 const THREE = await import(pathToFileURL(path.join(web, "vendor", "three", "three.module.min.js")).href);
 const { AnimationExporter } = await import(pathToFileURL(path.join(web, "anim-export.js")).href);
@@ -28,7 +28,7 @@ function animal() {
   head.add(...eyes);
   model.add(body, head, tail);
   model.rotation.order = "YXZ";
-  Object.assign(model.userData, { head, body, tail, eyes, realistic: true });
+  Object.assign(model.userData, { head, body, tail, eyes });
   return model;
 }
 

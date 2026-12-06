@@ -57,7 +57,7 @@ def python_option(fn: Any) -> Any:
 HELP_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Play and learn", ("play", "serve", "run", "check", "replay")),
     ("Print and share", ("story", "cards", "graduate")),
-    ("At home (grown-ups)", ("profile", "parent")),
+    ("At home (grown-ups)", ("profile", "parent", "voices")),
     ("In the classroom", ("teacher", "class", "pilot")),
     ("Make content", ("levels", "world", "blocks")),
     ("For developers", ("schema", "build-web")),
@@ -391,27 +391,99 @@ def blocks(program: Path) -> None:
         click.echo(f"{lines:>6}  {stmt.id:<5} {'    ' * depth}{block_label(stmt)}")
 
 
+def _voices_line(device_voice: bool) -> str:
+    """Which voice reads aloud, for the line under "CodeZoo is running"."""
+    from mse_codezoo import voice
+
+    if device_voice:
+        return "Voices: each device's own (--device-voice)"
+    files = voice.voice_files()
+    if not files:
+        return "Voices: each device's own (no natural voices in the voices folder)"
+    names = ", ".join(f"{lang} {path.stem}" for lang, path in sorted(files.items()))
+    return f"Voices: natural, in the browser ({names}); --device-voice turns them off"
+
+
+def _fetch_voices(device_voice: bool, no_download: bool, indent: str = "") -> None:
+    """On the first start, fetch the natural voices the voices folder doesn't have yet, in
+    the background: the server is ready at once, the devices use their own voice until the
+    files are there, and pages already open pick the voice up by themselves."""
+    import threading
+
+    from mse_codezoo import voice
+
+    missing = [] if device_voice or no_download else voice.missing_downloads()
+    if not missing:
+        return
+    size = sum(download.size for download in missing) / 1e6
+    names = ", ".join(download.name for download in missing)
+    click.echo(
+        f"{indent}Voices: fetching {names} ({size:.0f} MB, once) from huggingface.co; "
+        "until then devices use their own voice (--no-voice-download skips this)"
+    )
+
+    def fetch() -> None:
+        for download in missing:
+            try:
+                voice.download_voice(download)
+            except voice.DownloadError as exc:
+                click.echo(
+                    f"{indent}Voices: {download.name} could not be fetched ({exc}); devices "
+                    "use their own voice. Try again with: codezoo voices download"
+                )
+                continue
+            click.echo(f"{indent}Voices: {download.name} is ready. {download.credit}")
+
+    threading.Thread(target=fetch, name="voice-download", daemon=True).start()
+
+
 @main.command()
 @click.option("--host", default="127.0.0.1", show_default=True, help="Address to listen on.")
 @click.option("--port", default=8765, show_default=True, help="Port to listen on (0 = any).")
 @click.option("--open", "open_browser", is_flag=True, help="Open the page in a web browser.")
+@click.option(
+    "--device-voice",
+    is_flag=True,
+    help="Read aloud with each device's own voice, even when natural voices are installed.",
+)
+@click.option(
+    "--no-voice-download",
+    is_flag=True,
+    help="Don't fetch the natural voices when they are missing (about 126 MB, once).",
+)
 @click.option("--verbose", is_flag=True, help="Log every request.")
 @click.option(
     "--data-dir",
     type=click.Path(file_okay=False, path_type=Path),
     help="Keep players and progress here (default: CODEZOO_HOME or the OS user-data folder).",
 )
-def serve(host: str, port: int, open_browser: bool, verbose: bool, data_dir: Path | None) -> None:
+def serve(
+    host: str,
+    port: int,
+    open_browser: bool,
+    device_voice: bool,
+    no_voice_download: bool,
+    verbose: bool,
+    data_dir: Path | None,
+) -> None:
     """Start the local web UI: stage, blocks and code in the browser."""
     import webbrowser
 
     from mse_codezoo.server import CodeZooServer
 
     try:
-        server = CodeZooServer(host, port, verbose=verbose, store=ProfileStore(data_dir))
+        server = CodeZooServer(
+            host,
+            port,
+            verbose=verbose,
+            store=ProfileStore(data_dir),
+            natural_voices=not device_voice,
+        )
     except OSError as exc:
         raise click.ClickException(f"cannot listen on {host}:{port}: {exc}") from None
     click.echo(f"CodeZoo is running at {server.url}  (press Ctrl+C to stop)")
+    click.echo(_voices_line(device_voice))
+    _fetch_voices(device_voice, no_voice_download)
     if open_browser:
         webbrowser.open(server.url)
     try:
@@ -1052,15 +1124,36 @@ def graduate(program: Path, output: Path | None, run_it: bool) -> None:
     help="Copy this Pyodide distribution (for example node_modules/pyodide) into the site, "
     "so nothing is loaded from a CDN.",
 )
-def build_web(output: Path, pyodide_url: str | None, pyodide_dir: Path | None) -> None:
+@click.option(
+    "--no-voices",
+    is_flag=True,
+    help="Leave the natural voices out (about 160 MB smaller; devices use their own voice).",
+)
+def build_web(
+    output: Path, pyodide_url: str | None, pyodide_dir: Path | None, no_voices: bool
+) -> None:
     """Build the offline web version into OUTPUT: static files for any web host.
 
     The engine runs in the browser (Pyodide in a web worker); a service worker keeps
-    everything for offline use, and players' progress stays in the browser.
+    everything for offline use, and players' progress stays in the browser. The natural
+    voices go in too (fetched first if this computer doesn't have them yet).
     """
+    from mse_codezoo import voice
     from mse_codezoo.webbuild import build
 
-    report = build(output, pyodide_url, pyodide_dir)
+    for download in [] if no_voices else voice.missing_downloads():
+        with click.progressbar(length=download.size, label=f"Fetching {download.name}") as bar:
+            last = [0]
+
+            def moved(done: int, _total: int, bar: Any = bar, last: list[int] = last) -> None:
+                bar.update(done - last[0])
+                last[0] = done
+
+            try:
+                voice.download_voice(download, progress=moved)
+            except voice.DownloadError as exc:  # the site is built without this voice
+                click.echo(f"\n{download.name} could not be fetched ({exc}); built without it.")
+    report = build(output, pyodide_url, pyodide_dir, voices=not no_voices)
     click.echo(report)
 
 
@@ -1423,9 +1516,27 @@ def class_delete(class_name: str, yes: bool) -> None:
 )
 @click.option("--port", default=8765, show_default=True, help="Port to listen on.")
 @click.option("--open/--no-open", "open_browser", default=True, help="Open the teacher's screen.")
+@click.option(
+    "--device-voice",
+    is_flag=True,
+    help="Read aloud with each device's own voice, even when natural voices are installed.",
+)
+@click.option(
+    "--no-voice-download",
+    is_flag=True,
+    help="Don't fetch the natural voices when they are missing (about 126 MB, once).",
+)
 @click.option("--verbose", is_flag=True, help="Log every request.")
 @_profile_errors
-def class_serve(class_name: str, host: str, port: int, open_browser: bool, verbose: bool) -> None:
+def class_serve(
+    class_name: str,
+    host: str,
+    port: int,
+    open_browser: bool,
+    device_voice: bool,
+    no_voice_download: bool,
+    verbose: bool,
+) -> None:
     """Run the classroom hub: children join over the local network with the class code."""
     import threading
     import webbrowser
@@ -1441,7 +1552,9 @@ def class_serve(class_name: str, host: str, port: int, open_browser: bool, verbo
 
     hub = Hub(store, class_name, on_end=stop_soon, start_paused=True)
     try:
-        server = CodeZooServer(host, port, verbose=verbose, hub=hub)
+        server = CodeZooServer(
+            host, port, verbose=verbose, hub=hub, natural_voices=not device_voice
+        )
     except OSError as exc:
         raise click.ClickException(f"cannot listen on {host}:{port}: {exc}") from None
     holder["server"] = server
@@ -1453,6 +1566,8 @@ def class_serve(class_name: str, host: str, port: int, open_browser: bool, verbo
     click.echo(f"Classroom hub for {info.name} ({info.type})")
     click.echo(f"  Children open:  {hub.base_url}   class code: {hub.code}")
     click.echo(f"  Teacher screen: {teacher}")
+    click.echo(f"  {_voices_line(device_voice)}")
+    _fetch_voices(device_voice, no_voice_download, indent="  ")
     click.echo("  Keep the teacher address to yourself: it opens the teacher's screen.")
     click.echo(
         '  Children who join wait until you press "Start the lesson" on the teacher\'s screen.'
@@ -1471,6 +1586,61 @@ def class_serve(class_name: str, host: str, port: int, open_browser: bool, verbo
 
 
 # --- pilots (phase 6) ---------------------------------------------------------------------
+
+
+@main.group()
+def voices() -> None:
+    """Natural voices for read aloud: which are there, and fetching them ahead of time."""
+
+
+@voices.command("list")
+def voices_list() -> None:
+    """The natural voices in the voices folder, and the ones CodeZoo would still fetch."""
+    from mse_codezoo import voice
+
+    click.echo(f"Voices folder: {voice.voices_dir()}")
+    files = voice.voice_files()
+    for lang, path in sorted(files.items()):
+        click.echo(f"  {lang}: {path.stem}")
+    for download in voice.missing_downloads():
+        size = download.size / 1e6
+        click.echo(
+            f"  {download.lang}: none yet ({download.name}, {size:.0f} MB: codezoo voices download)"
+        )
+    if not files and not voice.missing_downloads():
+        click.echo("  none")
+
+
+@voices.command("download")
+@click.option(
+    "--lang",
+    "langs",
+    multiple=True,
+    type=click.Choice(["sk", "en"]),
+    help="Only this language (repeat for more). Default: every language without a voice.",
+)
+def voices_download(langs: tuple[str, ...]) -> None:
+    """Fetch the natural voices now (serve and the classroom hub otherwise do it on their
+    first start): from huggingface.co, checked file by file."""
+    from mse_codezoo import voice
+
+    wanted = [d for d in voice.missing_downloads() if not langs or d.lang in langs]
+    if not wanted:
+        click.echo("Every language already has a voice (codezoo voices list).")
+        return
+    for download in wanted:
+        with click.progressbar(length=download.size, label=download.name) as bar:
+            last = [0]
+
+            def moved(done: int, _total: int, bar: Any = bar, last: list[int] = last) -> None:
+                bar.update(done - last[0])
+                last[0] = done
+
+            try:
+                voice.download_voice(download, progress=moved)
+            except voice.DownloadError as exc:
+                raise click.ClickException(f"{download.name} could not be fetched: {exc}") from None
+        click.echo(f"  {download.credit}")
 
 
 @main.group("pilot")
@@ -1550,9 +1720,19 @@ def pilot_report(files: tuple[Path, ...], output: Path | None) -> None:
 
 @main.command("teacher")
 @click.option("--port", default=8765, show_default=True, help="Port to listen on.")
+@click.option(
+    "--device-voice",
+    is_flag=True,
+    help="Read aloud with each device's own voice, even when natural voices are installed.",
+)
+@click.option(
+    "--no-voice-download",
+    is_flag=True,
+    help="Don't fetch the natural voices when they are missing (about 126 MB, once).",
+)
 @click.pass_context
 @_profile_errors
-def teacher(ctx: click.Context, port: int) -> None:
+def teacher(ctx: click.Context, port: int, device_voice: bool, no_voice_download: bool) -> None:
     """Start a class or workshop step by step (what the one-file teacher app runs)."""
     ctx.ensure_object(dict)
     store = _classes()
@@ -1572,4 +1752,12 @@ def teacher(ctx: click.Context, port: int) -> None:
             default="workshop",
         )
         name = store.create(name, kind).name
-    ctx.invoke(class_serve, class_name=name, host="0.0.0.0", port=port, open_browser=True)
+    ctx.invoke(
+        class_serve,
+        class_name=name,
+        host="0.0.0.0",
+        port=port,
+        open_browser=True,
+        device_voice=device_voice,
+        no_voice_download=no_voice_download,
+    )

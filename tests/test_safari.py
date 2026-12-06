@@ -157,18 +157,3 @@ def test_every_animals_main_item_is_eaten_when_the_level_is_solved():
     food = set(re.findall(r'"([a-z]+)"', block))
     for name in animal_names():
         assert load_pack(name).items["B"] in food, name
-
-
-def test_every_animal_has_a_realistic_model():
-    """The "Realistic" animal style draws models-real.js's animals: every
-    pack needs one there, or that animal would fall back to its cartoon model."""
-    import re
-    from pathlib import Path
-
-    from mse_codezoo.levels import animal_names
-
-    source = (Path(__file__).parent.parent / "mse_codezoo" / "web" / "models-real.js").read_text(
-        encoding="utf-8"
-    )
-    builders = set(re.findall(r"^  ([a-z]+)\(\) \{", source, re.M))
-    assert set(animal_names()) <= builders, set(animal_names()) - builders

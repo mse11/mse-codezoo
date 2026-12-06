@@ -28,6 +28,8 @@ uv run ruff check
 uv run codezoo --help
 ```
 
+The full test suite takes about 15 minutes: every shared level is checked with each of the 42 animals. Some tests use [Node.js](https://nodejs.org/) to record the 3D animals' motion and to run the voice engine; without Node they are skipped.
+
 ## Web UI
 
 ```bash
@@ -36,11 +38,26 @@ uv run codezoo serve --open
 
 Opens `http://localhost:8765/` with three panes: the stage, Blockly blocks and the Python code, kept in sync through the engine. Drag blocks and the code appears; tick "let me type" to edit the code and the blocks follow. Run or Step to watch the animal, with the current line and block lit up. Drag the bars between the panes to resize them. Everything the page needs ships in the package, so it works offline.
 
-**Animals.** The monkey, the penguin, the beaver, the fox, the octopus and the bee. Core levels can be played by any animal (pick it next to the level list): the program, the hints and the items follow it, so the penguin `catch()`es fish where the monkey `grab()`s bananas. Signature levels belong to one animal and use its tricks: the monkey `swing()`s across gaps and `climb()`s trees, the penguin `slide()`s until something is in the way (and thin ice raises `CrackError`), the beaver picks up logs and `build()`s a dam (`inventory()` says what it carries), the fox `sniff()`s the open ways and `hide()`s from guards (`guard_ahead()`), the octopus stretches its eight arms with `await reach(arm)` (or `stretch(arm)` in threads) while the other arms keep working, and the bee `fly()`s over rocks, water and trees.
+**Animals.** 42 animals in six habitats, grouped in the animal picker next to the level list:
+
+| Habitat | Animals |
+| --- | --- |
+| Jungle | monkey, gorilla, lemur, panda, parrot, sloth, tiger |
+| Forest and meadow | beaver, bee, butterfly, fox, hedgehog, koala, ladybug, owl, snail |
+| Water and ice | crab, dolphin, flamingo, frog, octopus, penguin, turtle, whale |
+| Savanna | elephant, gazelle, giraffe, hippo, hyena, leopard, lion, rhino, zebra |
+| Farm | cat, chick, dog, horse, mouse, pig, rabbit |
+| Magic land | dragon, unicorn |
+
+Core levels can be played by any animal: the program, the hints and the items follow it, so the penguin `catch()`es fish where the monkey `grab()`s bananas. Signature levels belong to one animal and use its tricks: the monkey `swing()`s across gaps and `climb()`s trees, the penguin `slide()`s until something is in the way (and thin ice raises `CrackError`), the beaver picks up logs and `build()`s a dam (`inventory()` says what it carries), the fox `sniff()`s the open ways and `hide()`s from guards (`guard_ahead()`), the octopus stretches its eight arms with `await reach(arm)` (or `stretch(arm)` in threads) while the other arms keep working, and the bee `fly()`s over rocks, water and trees. On the savanna the lion `roar()`s guards away, the elephant `push()`es rocks (into water too), the giraffe `peek()`s over things, the zebra `gallop()`s over water, the gorilla `smash()`es rocks, the hyena `scout()`s for what is left, the lemur `look_around()`s, the leopard `sprint()`s to the next thing, the tiger `swim()`s, the gazelle `jump()`s over a rock, the hippo `drink()`s the water ahead and the rhino `charge()`s. The newer animals borrow one of these tricks, each with a signature level of its own: the horse and the unicorn gallop, the owl looks around, the butterfly, the ladybird and the parrot fly, the dragon roars, and so on.
 
 **Stage.** A low-poly 3D world for each animal, drawn with three.js; untick "3D" for the flat 2D stage (also used automatically where WebGL is missing). Levels with several worlds show World 1, World 2... buttons: the program must solve every world, which is what makes `if` worth learning. While a program runs, the call stack shows under the stage as nested burrows, one per function that is still running. When tasks or threads run at the same time, each gets a lane under the stage on a simulated clock (steps at the same tick play together), and the timeline slider jumps to any moment of the run. After each run the animal shows how it feels (proud, happy, puzzled, oops, confused, dizzy) with a short, kind message.
 
-**Fun.** Every step, turn, grab and bump has its own little sound, made on the spot in the browser (no sound files, works offline); grabbing several items in a row climbs a tune and shows "+1 🍌" and "×3!". Solving a level pops the stars in one by one and throws confetti (with the level's own animal and items for three stars), and solving several levels in one sitting gets a "🔥 3 levels solved!" banner. Tap the animal when nothing is running and it giggles and hops; every tenth tap it does a secret dance. The 🎵 button (or "Sounds" in Look and feel) turns the sounds off (in a class, the teacher can decide for everyone); "less motion" turns the confetti off. Nothing of this is saved or changes the stars.
+**Animal style.** In 3D the animals are drawn as cartoons, or with "Movie" as shiny ones in a warm, filmic light. An animal folder can bring its own painting (`art.png`), shown as a cardboard cut-out instead.
+
+**Export.** Settings → Export records how the 3D animal moves as a JSON clip ([docs/animation-export.md](docs/animation-export.md)).
+
+**Fun.** Every step, turn, grab and bump has its own little sound, made on the spot in the browser (no sound files, works offline); grabbing several items in a row climbs a tune and shows "+1 🍌" and "×3!". Solving a level pops the stars in one by one and throws confetti (with the level's own animal and items for three stars), and solving several levels in one sitting gets a "🔥 3 levels solved!" banner. Tap the animal when nothing is running and it giggles and hops; every tenth tap it does a secret dance. The paw button next to the animal picker plays the chosen animal's own voice, a lion's roar, a cat's meow, a whale's song, made on the spot like the other sounds and a little different every time; a program's `roar()` plays it too. The 🎵 button (or "Sounds" in Look and feel) turns the sounds off (in a class, the teacher can decide for everyone); "less motion" turns the confetti off. Nothing of this is saved or changes the stars.
 
 **Languages.** English and Slovak: the language menu switches the page, block labels, level titles, hints and every engine message. Python keywords and commands (`for`, `step`) stay English. The CLI takes `--lang sk` (or `CODEZOO_LANG=sk`).
 
@@ -70,7 +87,7 @@ uv run codezoo class serve "Saturday club"
 
 `serve` prints the address children open and the teacher's screen address, and opens the teacher's screen. It shows the class code in big letters and a QR code: children scan it with the tablet's own camera app (it holds the address and the code), or open the address and type the code.
 
-- **Two types.** A *workshop* is one session: children pick any of 32 animal pictures (several may pick the same one) and may type a first name (without one they're called "Cat", "Cat 2"…), and ending it deletes its data. A *class* meets regularly: the teacher adds the players (`codezoo class add-player NAME CHILD --picture owl`, or on the teacher's screen), children pick themselves from the list, and the data stays. The type only sets the defaults; every setting can be changed.
+- **Two types.** A *workshop* is one session: children pick any of the 42 animals as their picture (several may pick the same one) and may type a first name (without one they're called "Cat", "Cat 2"…), and ending it deletes its data. A *class* meets regularly: the teacher adds the players (`codezoo class add-player NAME CHILD --picture owl`, or on the teacher's screen), children pick themselves from the list, and the data stays. The type only sets the defaults; every setting can be changed.
 - **Starts paused.** When the hub starts, children who join wait on a "Getting ready…" screen while you pick today's levels and settings; "Start the lesson" lets everyone play.
 - **Stage view.** Tick 2D, 3D or both on the teacher's screen: with one ticked, every child's device uses it (2D only helps slow tablets); with both, each child can switch.
 - **Sounds.** Tick 🎵 On, 🔇 Off or both on the teacher's screen: with one ticked, every child's device follows it and the 🎵 button is hidden (Off keeps a room of tablets quiet); with both, each child can switch.
@@ -90,6 +107,8 @@ uv run codezoo build-web site/
 
 Writes a static site to `site/`: the same web client, with the engine running in the browser (Pyodide 0.29.5, Python 3.13, in a web worker) instead of `codezoo serve`. A service worker keeps every file, and Pyodide after its first load, so it then works with no network; players' progress lives in the browser (IndexedDB). Put the folder on any static host (GitHub Pages, Cloudflare Pages), or try it with `python -m http.server --directory site`. `--pyodide URL` loads Pyodide from somewhere else (for example a copy next to the page). Release islands newer than Pyodide's Python show as locked there.
 
+The site carries the natural voices too: the Slovak and English voices of this computer's CodeZoo folder (fetched first if they aren't there yet) and their engine, about 160 MB in all. A device loads them the first time it speaks, not on its first visit, and keeps them; meanwhile, and in browsers too old for them, it uses its own voice. `--no-voices` builds the smaller site without them.
+
 ## Pilots and accessibility
 
 Everything for running a pilot with children is in [docs/pilot/](docs/pilot/README.md): parent letter and consent form (English, Slovak), facilitator guide, observation sheet, device checklist and the teacher app guide.
@@ -104,10 +123,11 @@ Everything for running a pilot with children is in [docs/pilot/](docs/pilot/READ
 
 For children who can't read yet. A grown-up turns it on per player: "Cub mode" when adding a player, the switch in the Grown-ups area, the teacher's screen (per child, or "New players start in Cub mode" for the class), or `codezoo profile add NAME --cub` / `codezoo profile cub NAME --on|--off`.
 
-- **Its own levels.** Two modules of 10: steps and turns, then repeat. Each follows *predict, fix, make*: watch a ready program after tapping the square where you think the animal stops; fix a program with one wrong block; build your own. Big numbered buttons replace the level list.
+- **Its own levels.** Five modules: steps and turns (10), repeat (10), look, then grab (3), tricks (3) and a story (1). Each follows *predict, fix, make*: watch a ready program after tapping the square where you think the animal stops; fix a program with one wrong block; build your own. Big numbered buttons replace the level list.
 - **Picture blocks.** 👣 step, ↺ ↻ turn, ✋ grab, 🔁 repeat: the same blocks and the same Python underneath. A tap on a palette block adds it to the program.
 - **Colour-linked code.** Each block's code lines are tinted in its colour, with a bar pattern of its own (colour is never the only signal); new lines glow, and tapping a line makes its block glow and reads it aloud.
-- **Read aloud.** Goals, hints, results, feelings and tapped blocks, with the device's own speech voices (nothing is recorded or sent). Always on in Cub mode (with a mute button); for everyone else it's "Read aloud" in Look and feel. Without a voice for the language nothing is read, and Look and feel says so.
+- **Read aloud.** Goals, hints, results, feelings and tapped blocks. Always on in Cub mode (with a mute button); for everyone else it's "Read aloud" in Look and feel. Without a voice for the language nothing is read, and Look and feel says so. The animal's `say("...")` is spoken too, a little higher.
+- **Natural voices.** Nothing to set up: the first time `codezoo serve` or the classroom hub starts, it fetches a Slovak and an English Piper voice (`sk_SK-lili-medium`, `en_US-ljspeech-medium`; about 126 MB, once, checked file by file) into the CodeZoo folder, in the background. That computer hands the voice to the page and the browser speaks with it itself, on any system: nothing is installed on the children's devices, and in a class the tablets get the voice from the teacher's computer, not from the internet. `codezoo voices download` fetches the voices ahead of time; `--no-voice-download` skips the fetch. The first time, a device loads the voice (about 60 MB, plus the 34 MB engine) and keeps it; meanwhile, and in browsers older than Chrome/Edge 91, Firefox 89 or Safari 16.4, the device's own voice speaks. `--device-voice` (on `serve`, `class serve` and `teacher`) keeps every device on its own voice. How to add voices and which ones: [mse_codezoo/web/voices/README.md](mse_codezoo/web/voices/README.md).
 - **Moving on.** When every cub level is solved, the Grown-ups area asks "Ready for the main course?". Nothing is said to the child, and there is no age rule.
 
 ## Make a game (game mode)
@@ -169,7 +189,7 @@ uv run codezoo run m01-l03 playground/m01-l03.py --trace
 ### Play and learn
 
 - `codezoo play`: Terminal game: edit a `.py` file, run it, watch the grid. `--level ID`, `--profile NAME`, `--dir PATH`, `--speed 1-5`, `--no-color`. Main course only; Cub mode is in the browser
-- `codezoo serve`: Local web UI with stage, blocks and code; game mode is at `/game.html` ("Make a game"). `--port 8765`, `--open`, `--data-dir PATH`
+- `codezoo serve`: Local web UI with stage, blocks and code; game mode is at `/game.html` ("Make a game"). `--port 8765`, `--open`, `--data-dir PATH`, `--device-voice` (each device's own voice, not the natural one), `--no-voice-download`
 - `codezoo run LEVEL PROGRAM`: Runs a program in a level. `--trace` shows every step and the grid, `--json`, `--animal NAME`, `--save RUN.json` keeps the run for `replay` and `story export`
 - `codezoo check LEVEL PROGRAM`: Goal, stars and a hint; exit code 0 only when solved. `--animal NAME`, `--profile NAME` saves the result
 - `codezoo replay RUN`: Replays a saved run on the terminal grid. `--speed 1-5`, `--no-color`
@@ -196,15 +216,18 @@ uv run codezoo run m01-l03 playground/m01-l03.py --trace
 - `codezoo parent pin`: Sets or changes the grown-up PIN; `--clear` removes it
 - `codezoo parent report NAME`: What a player has learned so far
 
+- `codezoo voices list`: The natural voices in the CodeZoo folder, and the ones still to fetch
+- `codezoo voices download`: Fetches the natural voices now (serve and the hub do it on their first start). `--lang sk|en`
+
 When a PIN is set, `profile cub`, `profile remove`, `parent set`, `parent pin`, `parent report` and `pilot export` ask for it.
 
 ### In the classroom
 
-- `codezoo teacher`: Asks which class to open (or makes one) and starts the hub: what the teacher app runs. `--port 8765`
+- `codezoo teacher`: Asks which class to open (or makes one) and starts the hub: what the teacher app runs. `--port 8765`, `--device-voice`, `--no-voice-download`
 - `codezoo class new NAME`: A workshop or a class. `--type workshop|class` sets the defaults; `--names/--no-names`, `--roster/--no-roster`, `--delete-at-end/--keep`, `--class-lang en|sk` (the language children's devices open in)
-- `codezoo class serve NAME`: Runs the classroom hub on the local network and opens the teacher's screen. `--host 0.0.0.0`, `--port 8765`, `--open/--no-open`
+- `codezoo class serve NAME`: Runs the classroom hub on the local network and opens the teacher's screen. `--host 0.0.0.0`, `--port 8765`, `--open/--no-open`, `--device-voice`, `--no-voice-download`
 - `codezoo class list`: Classes and workshops on this computer
-- `codezoo class add-player NAME PLAYER`: Adds a player to a class's list. `--picture cat`, `--cub`
+- `codezoo class add-player NAME PLAYER`: Adds a player to a class's list. `--picture cat` (any animal), `--cub`
 - `codezoo class add-level NAME LEVEL`: Adds your own level (from the level editor) to a class. `--solution FILE`
 - `codezoo class export NAME`: Saves the whole class to one file. `-o FILE`
 - `codezoo class delete NAME`: Deletes a class and all its players' progress. `--yes`
@@ -224,7 +247,7 @@ When a PIN is set, `profile cub`, `profile remove`, `parent set`, `parent pin`, 
 ### For developers
 
 - `codezoo schema`: JSON Schema of the program model (IR), the contract with the web client. `-o FILE`
-- `codezoo build-web OUT`: The offline browser version as static files. `--pyodide URL`; `--pyodide-dir DIR` copies Pyodide into the site
+- `codezoo build-web OUT`: The offline browser version as static files. `--pyodide URL`; `--pyodide-dir DIR` copies Pyodide into the site. The natural voices go in too (about 160 MB); `--no-voices` leaves them out
 
 ## Supported Python (phase 4)
 
@@ -246,7 +269,7 @@ Not supported (kept as raw code with a note): `async for`, async generators, `:=
 
 ## Levels
 
-186 levels: two Cub mode modules (Steps and turns, Repeat; 10 each), and 166 in fifteen modules and five release islands: 1 Sequences (12), 2 Loops (11), 3 Variables (11), 4 Types and text (12), 5 Conditions (11), 6 Loops II (11), 7 Functions (12), 8 Errors and debugging (9), 9 Collections (10), 10 Recursion (10), 11 Comprehensions and generators (9), 12 Objects (9), 13 Decorators (8), 14 Concurrency (8), 15 First real project (6), and the islands baseline 3.10/3.11 (5), 3.12 (3), 3.13 (2), 3.14 (3), 3.15 (4). Every module has debugging levels whose starter program has a bug to fix. Signature levels belong to one animal; all other levels can be played by every animal, and `codezoo levels validate --all` checks every reference solution for every animal that can play it. Goals can ask the animal to collect items, avoid some, reach a square, say exact text, build a dam, print lines, leave text in a file, or be done by a tick of the clock. Every level has a Slovak title and hints.
+235 levels: five Cub mode modules (27: Steps and turns 10, Repeat 10, Look then grab 3, Tricks 3, Story 1), and 208 in fifteen modules and five release islands: 1 Sequences (13), 2 Loops (17), 3 Variables (15), 4 Types and text (13), 5 Conditions (15), 6 Loops II (27), 7 Functions (15), 8 Errors and debugging (9), 9 Collections (12), 10 Recursion (11), 11 Comprehensions and generators (12), 12 Objects (9), 13 Decorators (8), 14 Concurrency (8), 15 First real project (6), and the islands baseline 3.10/3.11 (5), 3.12 (3), 3.13 (3), 3.14 (3), 3.15 (4). Every module has debugging levels whose starter program has a bug to fix. Signature levels belong to one animal (every animal has at least one); all other levels can be played by every animal, and `codezoo levels validate --all` checks every reference solution for every animal that can play it. Goals can ask the animal to collect items, avoid some, reach a square, say exact text, build a dam, print lines, leave text in a file, or be done by a tick of the clock. Every level has a Slovak title and hints.
 
 ## Third-party software
 
@@ -255,5 +278,7 @@ Not supported (kept as raw code with a note): `async for`, async generators, `:=
 | [Blockly](https://github.com/RaspberryPiFoundation/blockly) | 13.3.0 | Apache-2.0 | `mse_codezoo/web/vendor/blockly/` (unchanged copy, see its README and LICENSE) |
 | [three.js](https://threejs.org/) | 0.170.0 (r170) | MIT | `mse_codezoo/web/vendor/three/` (unchanged copy, see its README and LICENSE) |
 | [Pyodide](https://pyodide.org/) | 0.29.5 | MPL-2.0 | not bundled: the offline build loads it from jsDelivr (or `--pyodide URL`) |
+| [ONNX Runtime Web](https://onnxruntime.ai/) | 1.31.1 | MIT | `mse_codezoo/web/vendor/onnxruntime/` (unchanged copy, see its README and LICENSE): runs natural Piper voices in the browser |
+| Piper phonemizer for WebAssembly ([espeak-ng](https://github.com/espeak-ng/espeak-ng) + [piper-phonemize](https://github.com/rhasspy/piper-phonemize)) | piper-wasm 1.0.0 | GPL-3.0-or-later (espeak-ng) | `mse_codezoo/web/vendor/piper-phonemize/` (unchanged copy, see its README and COPYING); left out of the offline build |
 
-CodeZoo's own code is licensed under the Apache License 2.0 (see `LICENSE` and `NOTICE`); vendored components keep their own licences. Code shared earlier under the MIT licence stays available under MIT.
+CodeZoo's own code is licensed under the Apache License 2.0 (see `LICENSE` and `NOTICE`); vendored components keep their own licences. Code shared earlier under the MIT licence stays available under MIT. Because of espeak-ng, CodeZoo together with the vendored phonemizer is a combined program under the GNU GPL version 3 or later: whoever passes it on must offer the complete source under those terms (see `NOTICE`). Voice files have their own licences, in each voice's MODEL_CARD.

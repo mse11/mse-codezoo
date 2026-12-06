@@ -3,9 +3,6 @@
 Record how the 3D animal moves and save it as a JSON clip, to share it and ask for better
 motion. The code is `mse_codezoo/web/anim-export.js` (`AnimationExporter`).
 
-To improve how a realistic animal **looks**, export its 3D model instead (Settings → Export →
-3D model): see [realistic-models.md](realistic-models.md).
-
 ## Recording a clip
 
 1. Switch the stage to **3D** (the stage button in the top bar).
@@ -171,24 +168,3 @@ What they drive (frames at 30 per second):
 
 Recorded with the exporter, the same walk gives a step bounce of 0.07 for the hippo and
 0.20 for the fox, a celebration hop of 0.16 and 0.36, and squash down to 0.93 and 0.88.
-
-## Realistic animals: the skeleton
-
-In the **Realistic** animal style every animal has a real skeleton (`web/models-real.js`),
-and the exporter records all of its bones. Rigid parts hang from each bone; there is no
-mesh skinning, so nothing can tear.
-
-- **Spine:** `pelvis` → `spine` → `chest` → `neck` → `head` → `jaw`, with `ear_left`/`ear_right`,
-  `eye_left`/`eye_right`, and the tail as `tail_base` → `tail_tip`.
-- **Four legs:** `leg_fl_upper` → `leg_fl_lower` → `foot_fl`, the same for `fr`, `bl` and `br`
-  (the front legs hang from the chest, the hind legs from the pelvis).
-- **Penguin (biped):** `leg_l_*`/`leg_r_*` and its flippers as `wing_l_upper` → `wing_l_lower`.
-- **Bee (flyer):** `thorax`, `abdomen`, four wings, six small legs. **Octopus (crawler):**
-  `arm_0` … `arm_7`, each with an `arm_N_tip`, and its `mantle`.
-
-They walk with their legs (`web/gait.js`): a four-beat walk for heavy animals, a trot for
-agile ones, a pace for the giraffe, a waddle for the penguin. A standing foot turns back
-under the body as fast as the body moves, so it stays put; the hips and shoulders dip by
-what a slanted leg loses in height. The root never bobs and every scale stays 1 (only the
-eyes still scale, to blink). `tests/test_rig.py` builds and walks every animal headless and
-checks the bones, the feet on the ground and that nothing scales.

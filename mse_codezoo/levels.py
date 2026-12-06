@@ -223,15 +223,11 @@ def load_pack(name: str, root: Path = ANIMALS_DIR) -> Pack:
         found = art_file(root / name)
         if found is not None:
             data = {**data, "art": found.name}
-    if not data.get("model") and (root / name / MODEL_NAME).is_file():
-        data = {**data, "model": MODEL_NAME}  # and so is an improved 3D model
     return Pack.from_dict(data)
 
 
 # a painted picture of the animal, in its folder: the first of these that is there
 ART_NAMES = ("art.png", "art.webp", "art.svg")
-# an improved realistic 3D model of the animal, in its folder (docs/realistic-models.md)
-MODEL_NAME = "model.glb"
 
 
 def art_file(folder: Path) -> Path | None:

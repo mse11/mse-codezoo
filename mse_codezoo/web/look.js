@@ -6,7 +6,7 @@
 import { t } from "./i18n.js";
 import { animationExportPanel } from "./anim-export.js";
 import { icon } from "./icons.js";
-import { animalSay, canSpeak, isCub, isMuted, setMuted, speak, voiceLabel } from "./speech.js";
+import { animalSay, canSpeak, isCub, isMuted, prepareNaturalVoice, setMuted, speak, voiceLabel } from "./speech.js";
 import { resetAllZoom } from "./zoom.js";
 
 const KEY = "codezoo.look";
@@ -15,7 +15,7 @@ const DEFAULTS = {
   text: "normal", easy: false, contrast: false, motion: "system", targets: false, read: false, sounds: true,
   theme: "system", // colours: "system" (as the device), "light" or "dark"
   layout: "auto", // goal and result: "above" the stage, "side" (beside it) or "auto" (by window width)
-  art: "cartoon", // how the 3D animals are drawn: "cartoon", "realistic" or "movie" (stage3d.js)
+  art: "cartoon", // how the 3D animals are drawn: "cartoon" or "movie" (stage3d.js)
   graphics: "auto", // 3D detail: "high", "medium", "low" or "auto" (guessed, lowered when it runs slowly)
   sayVoice: true, // the animals speak their say("...") lines aloud (with Sounds on)
   voiceSpeed: "normal", // how fast reading aloud and say() speak: "slow", "normal", "quick"
@@ -26,7 +26,8 @@ function read() {
   try {
     const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
     if (saved.art === "pixar") saved.art = "movie"; // the movie look's first, early name
-    if (saved.art === "watercolor") saved.art = "realistic"; // gone; it drew the realistic animals
+    // gone: the realistic animals (and "watercolor", which drew them) are cartoons again
+    if (saved.art === "watercolor" || saved.art === "realistic") saved.art = "cartoon";
     return saved;
   } catch {
     return { ...DEFAULTS };
@@ -113,7 +114,7 @@ export function applyLook() {
   root.dataset.sounds = String(look().sounds); // Sounds off: everything quiet, voices too (speech.js)
   root.dataset.layout = layout(); // style.css places the goal and result
   root.dataset.graphics = graphics(); // stage3d.js picks its detail
-  root.dataset.art = ["cartoon", "realistic", "movie"].includes(settings.art) ? settings.art : "cartoon";
+  root.dataset.art = ["cartoon", "movie"].includes(settings.art) ? settings.art : "cartoon";
   root.dataset.voiceSpeed = settings.voiceSpeed; // speech.js reads both voice settings
   root.dataset.animalVoice = settings.animalVoice;
   // colours: style.css and the blocks follow data-theme; without it, the device's own
@@ -173,7 +174,7 @@ function voiceNote() {
     return el("p", { class: "hint" }, t("This device has no voice for this language, so nothing is read aloud. A voice can be added in the device's settings (speech or text-to-speech)."));
   }
   const test = el("button", { type: "button", class: "small", title: voiceLabel() }, t("Try the voice"));
-  test.addEventListener("click", () => speak(t("Hello! I will read the goals to you."), { force: true }));
+  test.addEventListener("click", () => prepareNaturalVoice().finally(() => speak(t("Hello! I will read the goals to you."), { force: true })));
   return el("p", { class: "hint" }, test, " ", el("span", { class: "voice-name" }, voiceLabel()));
 }
 
@@ -211,7 +212,6 @@ export function openLook({ advanced = null } = {}) {
     ]),
     select("art", t("Animal style"), [
       ["cartoon", t("🎈 cartoon: bright and simple")],
-      ["realistic", t("🐾 realistic: like real animals")],
       ["movie", t("🎬 movie: shiny, warm light")],
     ]),
     select("graphics", t("3D detail"), [
@@ -405,7 +405,8 @@ export function setupSoundButton(button, { onSoundsOn = null } = {}) {
   const speedLabel = el("span");
   const animalLabel = el("span");
   const tryIt = el("button", { type: "button", class: "small" });
-  tryIt.addEventListener("click", () => animalSay(t("Hello! I am your animal. Listen to me.")));
+  // the natural voice may still be loading on this device: wait for it, so the try is real
+  tryIt.addEventListener("click", () => prepareNaturalVoice().finally(() => animalSay(t("Hello! I am your animal. Listen to me."))));
   const voices = el("div", { class: "snd-voices" }, name, el("div", { class: "voice-row" }, speedLabel, speed), el("div", { class: "voice-row" }, animalLabel, animal), tryIt);
   panel.append(sounds.row, sayVoice.row, guide.row, locked, voices);
 
@@ -456,6 +457,7 @@ export function setupSoundButton(button, { onSoundsOn = null } = {}) {
   button.popoverTargetElement = panel;
   panel.addEventListener("beforetoggle", (event) => {
     if (event.newState !== "open") return;
+    prepareNaturalVoice(); // a grown-up looking at the voices: get the natural one ready
     show();
     const box = button.getBoundingClientRect();
     panel.style.top = `${box.bottom + 6}px`;
@@ -479,7 +481,6 @@ export function setupSoundButton(button, { onSoundsOn = null } = {}) {
 // a teacher's single view: locked).
 const ART_STYLES = [
   ["cartoon", "Cartoon", "bright and simple"],
-  ["realistic", "Realistic", "like real animals in nature"],
   ["movie", "Movie", "shiny, warm light, like a film"],
 ];
 export function setupStageButton(button, { onPick }) {

@@ -8,12 +8,9 @@ import * as THREE from "./vendor/three/three.module.min.js";
 const ANGLE = { north: Math.PI, east: Math.PI / 2, south: 0, west: -Math.PI / 2 };
 const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 import { animationExporter } from "./anim-export.js";
-import { ART, MODELS, rememberArt } from "./art.js";
-import { makeRealAnimal } from "./models-real.js";
+import { ART, rememberArt } from "./art.js";
 import { MORE_ANIMALS, makeMoreAnimal } from "./models-more.js";
-import { applyRig, describeRig, nameParts, parseGLB, sampleClip, toGLB } from "./model-gltf.js";
 import { blinkAmount, frames, idleMotion, motionOf, settle, stepPose } from "./motion.js";
-import { cyclesPerSquare, gaitOf, idlePose, restBlend, walkPose } from "./gait.js";
 import { EMOJI as ITEM_EMOJI, missBubble } from "./stage.js";
 import { graphics, lowerGraphics } from "./look.js";
 
@@ -73,12 +70,9 @@ const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
 // 3D detail from "Look and feel" (look.js): high, medium or low. Models read it when they
 // are built (at each reset); the renderer's settings follow it at once (applyQuality).
 const quality = () => document.documentElement.dataset.graphics || graphics();
-// how the animals are drawn ("Look and feel": Animal style): "cartoon", "realistic" (natural
-// animals, models-real.js) or "movie" (glossy materials, warm filmic light, like an animated film)
-const artStyle = () => document.documentElement.dataset.art || "cartoon";
-// realistic animals (models-real.js) for the realistic look; the others keep the round
-// cartoon animals
-const realModels = () => artStyle() === "realistic";
+// how the animals are drawn ("Look and feel": Animal style): "cartoon" or "movie" (glossy
+// materials, warm filmic light, like an animated film)
+const artStyle = () => (document.documentElement.dataset.art === "movie" ? "movie" : "cartoon");
 // how finely round shapes are cut: fewer triangles on slower computers
 const SEGMENTS = { high: 1, medium: 0.5, low: 0.34 };
 const seg = (n, least = 3) => Math.max(least, Math.round(n * (SEGMENTS[quality()] ?? 1)));
@@ -101,183 +95,9 @@ function mesh(geometry, color, options) {
 
 // fur-like: matte with a soft sheen at the edges; `gloss` for noses and shiny bits
 // (high only: medium is plain smooth plastic, low the cheapest lighting there is)
-// --- realistic surfaces: fur, hide, feathers, wet skin, fuzz -----------------------------------
-// While a realistic animal is built (models-real.js calls kit.setSurface), its materials get
-// the surface's own fine detail: a bump map (fur's short directional hairs, hide's creases
-// and pores, overlapping feathers, wet skin's soft blotches, a bee's fuzz) and a roughness
-// map, drawn once on a canvas; and each part is countershaded, lighter underneath.
-let surface = null;
-function setSurface(type) {
-  surface = type;
-}
-
-const SURFACES = {
-  fur: { roughness: 0.88, spread: 0.08, bumpScale: 1.4, sheen: 0.6 },
-  hide: { roughness: 0.92, spread: 0.12, bumpScale: 2.2, sheen: 0 },
-  feathers: { roughness: 0.7, spread: 0.08, bumpScale: 1.2, sheen: 0.3 },
-  wet: { roughness: 0.35, spread: 0.12, bumpScale: 1.6, sheen: 0, clearcoat: 0.6 },
-  fuzz: { roughness: 0.85, spread: 0.06, bumpScale: 1.8, sheen: 0.7 },
-};
-const surfaceMaps = new Map();
-function surfaceTextures(type) {
-  if (surfaceMaps.has(type)) return surfaceMaps.get(type);
-  const size = 256;
-  let seed = type.length * 97 + 13;
-  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const draw = (paint) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    paint(ctx);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(3, 3);
-    texture.colorSpace = THREE.NoColorSpace; // data, not colour
-    return texture;
-  };
-  const grey = (v) => `rgb(${v | 0},${v | 0},${v | 0})`;
-  const bump = draw((ctx) => {
-    ctx.fillStyle = grey(128);
-    ctx.fillRect(0, 0, size, size);
-    if (type === "fur" || type === "fuzz") {
-      // short hairs, mostly lying one way (down the body), light and dark
-      const count = type === "fur" ? 4200 : 6000;
-      ctx.lineWidth = 1;
-      for (let i = 0; i < count; i++) {
-        const [x, y] = [random() * size, random() * size];
-        const angle = type === "fur" ? Math.PI / 2 + (random() - 0.5) * 0.7 : random() * Math.PI * 2;
-        const length = type === "fur" ? 4 + random() * 7 : 1.5 + random() * 2.5;
-        ctx.strokeStyle = grey(70 + random() * 130);
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
-        ctx.stroke();
-      }
-    } else if (type === "hide") {
-      // creases that wander across the skin, and pores
-      for (let i = 0; i < 70; i++) {
-        ctx.strokeStyle = grey(60 + random() * 30);
-        ctx.lineWidth = 1 + random() * 1.5;
-        ctx.beginPath();
-        let [x, y] = [random() * size, random() * size];
-        ctx.moveTo(x, y);
-        for (let j = 0; j < 4; j++) {
-          const [nx, ny] = [x + (random() - 0.5) * 60, y + (random() - 0.5) * 25];
-          ctx.quadraticCurveTo(x + (random() - 0.5) * 30, y + (random() - 0.5) * 30, nx, ny);
-          [x, y] = [nx, ny];
-        }
-        ctx.stroke();
-      }
-      for (let i = 0; i < 1800; i++) {
-        ctx.fillStyle = grey(random() < 0.5 ? 85 : 165);
-        ctx.fillRect(random() * size, random() * size, 1.5, 1.5);
-      }
-    } else if (type === "feathers") {
-      // rows of small overlapping feathers, each a rounded edge
-      ctx.lineWidth = 2;
-      for (let row = 0; row < size / 10 + 1; row++) {
-        for (let col = 0; col < size / 12 + 1; col++) {
-          const x = col * 12 + (row % 2) * 6;
-          const y = row * 10;
-          ctx.strokeStyle = grey(80 + random() * 40);
-          ctx.beginPath();
-          ctx.arc(x, y, 7, 0.15 * Math.PI, 0.85 * Math.PI);
-          ctx.stroke();
-        }
-      }
-    } else if (type === "wet") {
-      // soft blotches and small raised bumps (papillae)
-      for (let i = 0; i < 260; i++) {
-        const [x, y, r] = [random() * size, random() * size, 4 + random() * 14];
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, grey(random() < 0.5 ? 175 : 85));
-        g.addColorStop(1, "rgba(128,128,128,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      }
-    }
-  });
-  const spec = SURFACES[type];
-  const rough = draw((ctx) => {
-    ctx.fillStyle = grey(spec.roughness * 255);
-    ctx.fillRect(0, 0, size, size);
-    // damp and dry patches: the roughness varies a little across the body
-    for (let i = 0; i < 120; i++) {
-      const [x, y, r] = [random() * size, random() * size, 8 + random() * 24];
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, grey(Math.min(255, Math.max(0, (spec.roughness + (random() - 0.5) * 2 * spec.spread) * 255))));
-      g.addColorStop(1, `rgba(${(spec.roughness * 255) | 0},${(spec.roughness * 255) | 0},${(spec.roughness * 255) | 0},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-  });
-  const maps = { bump, rough };
-  surfaceMaps.set(type, maps);
-  return maps;
-}
-
-function surfaceMaterial(color, gloss, options, level) {
-  const { sheen, sheenColor, sheenRoughness, clearcoat, iridescence, roughness, ...plain } = options;
-  if (level === "low") return new THREE.MeshLambertMaterial({ color, ...plain });
-  if (gloss || plain.transparent) {
-    // eyes, noses, hooves, horns and see-through wings: smooth, no fur on them
-    const material = level === "medium" ? new THREE.MeshStandardMaterial({ color, roughness: 0.28, ...plain }) : new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, clearcoat: 0.5, ...plain });
-    material.userData.plain = true;
-    return material;
-  }
-  const spec = SURFACES[surface];
-  const { bump, rough } = surfaceTextures(surface);
-  const base = { color, roughness: 1, roughnessMap: rough, bumpMap: bump, bumpScale: spec.bumpScale, ...plain };
-  if (level === "medium") return new THREE.MeshStandardMaterial(base);
-  return new THREE.MeshPhysicalMaterial({
-    ...base,
-    sheen: spec.sheen,
-    sheenRoughness: 0.85,
-    sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.3),
-    clearcoat: spec.clearcoat ?? 0,
-    clearcoatRoughness: 0.4,
-  });
-}
-
-// countershading: a part a little darker on top and lighter underneath, as animals are
-// (vertex colours that tint the material's colour)
-function shadeMesh(object) {
-  if (!surface || !object?.isMesh || object.material?.userData.plain || object.material?.isMeshLambertMaterial) return object;
-  const geometry = object.geometry;
-  const normals = geometry.attributes.normal;
-  if (!normals || geometry.attributes.color) return object;
-  const colors = new Float32Array(normals.count * 3);
-  for (let i = 0; i < normals.count; i++) {
-    const up = normals.getY(i);
-    const tint = up > 0 ? 1 - up * 0.1 : 1 + -up * 0.12; // darker back, lighter belly
-    colors[i * 3] = colors[i * 3 + 1] = colors[i * 3 + 2] = Math.min(tint, 1.12);
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  object.material.vertexColors = true;
-  object.material.needsUpdate = true;
-  return object;
-}
-
 function soft(color, { gloss = false, ...options } = {}) {
   const level = quality();
   const art = artStyle();
-  if (art === "realistic" && surface) return surfaceMaterial(color, gloss, options, level);
-  if (art === "realistic") {
-    // fur and skin: matte, with a soft sheen of light along the edges on high detail;
-    // noses, hooves and eyes stay a little glossy
-    const { sheen, sheenColor, sheenRoughness, clearcoat, iridescence, roughness, ...plain } = options;
-    if (level === "low") return new THREE.MeshLambertMaterial({ color, ...plain });
-    if (level === "medium") return new THREE.MeshStandardMaterial({ color, roughness: roughness ?? (gloss ? 0.3 : 0.9), ...plain });
-    return new THREE.MeshPhysicalMaterial({
-      color,
-      roughness: gloss ? 0.28 : 0.88,
-      sheen: gloss ? 0 : 0.45,
-      sheenRoughness: 0.8,
-      sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35),
-      clearcoat: gloss ? 0.6 : 0,
-      ...options,
-    });
-  }
   if (art === "movie" && level === "medium") {
     // the movie look on medium detail: smooth and glossy, with a warm glow from inside, as
     // if light shone softly through the fur (cheaper than the high detail's velvet)
@@ -323,7 +143,7 @@ function blob(radius, color, options, [across, down] = [32, 24]) {
   const result = new THREE.Mesh(new THREE.SphereGeometry(radius, seg(across, 8), seg(down, 6)), soft(color, options));
   result.castShadow = quality() === "high" || radius >= 0.06; // tiny parts' shadows are hardly seen
   result.receiveShadow = true;
-  return shadeMesh(result);
+  return result;
 }
 
 // white eyeball, coloured iris, pupil and a white glint; scaled flat in y to blink
@@ -471,7 +291,6 @@ function idleLife(animal, t, still = true) {
   for (const wing of wings || []) wing.rotation.z = wing.userData.side * Math.sin(t * 28) * 0.45;
   (wiggle || []).forEach((arm, i) => (arm.rotation.z = Math.sin(t * 2.5 * motion.idleFreqMultiplier + i) * 0.08));
   if (tail) tail.rotation.y = idle.tail + (tail.userData.extra || 0);
-  if (animal.userData.rig) idlePose(animal, t, idle, still); // a realistic animal's skeleton (gait.js)
   if (float) float.position.y = 0.08 + Math.sin(t * 2 + animal.id) * 0.04; // a ghost hovers
 }
 
@@ -488,12 +307,6 @@ function makeAnimal(kind) {
 function buildAnimal(kind) {
   const art = ART.get(kind);
   if (art) return makeCutout(art); // a painted animal (art.js)
-  if (realModels()) {
-    const improved = customModel(kind);
-    if (improved) return improved;
-    const real = makeRealAnimal(kind, realKit());
-    if (real) return real;
-  }
   if (kind === "penguin") return makePenguin();
   if (kind === "beaver") return makeBeaver();
   if (kind === "fox") return makeFox();
@@ -514,62 +327,6 @@ function buildAnimal(kind) {
   const more = makeMoreAnimal(kind, { THREE, blob, at, tube, soft, seg, limb, dome, cartoon, cuteFace, quadruped, finishQuadruped, roundEars, snout });
   if (more) return more;
   return makeMonkey();
-}
-
-// the shape helpers the realistic models are built with (models-real.js)
-const realKit = () => ({ THREE, blob, limb, tube, at, soft, seg, cartoon, lumpy, setSurface, shadeMesh });
-
-// --- realistic animals as .glb files (model-gltf.js, docs/realistic-models.md) -------------
-
-// The realistic model of `kind` as a .glb file, to improve it in a 3D program: its skeleton
-// as named nodes, its parts as meshes, and one walk cycle as an animation.
-export function realisticModelFile(kind) {
-  const model = makeRealAnimal(kind, realKit());
-  if (!model) return null;
-  nameParts(model, kind);
-  const gait = gaitOf(model, motionOf(kind).archetype);
-  const perSquare = model.userData.rig?.legs ? cyclesPerSquare(model, gait) : 1;
-  const walk = sampleClip(model, THREE, "walk", 1, (t) => walkPose(model, t, gait, { stride: 1 / perSquare }), 24);
-  const extras = { codezoo: { animal: kind, style: "realistic", rig: model.userData.rig?.type || "", version: 1 } };
-  return toGLB(model, THREE, { animations: [walk], extras });
-}
-
-// Improved models (an animal folder's model.glb, art.js MODELS): read once, then each animal
-// of that kind is a copy with the built-in model's skeleton put back on by bone names.
-const custom = new Map(); // kind -> {url, template, rig} or {url, pending} or {url, failed}
-function customModel(kind) {
-  const url = MODELS.get(kind);
-  if (!url) return null;
-  const entry = custom.get(kind);
-  if (entry?.url === url && entry.template) {
-    const { model, missing } = applyRig(entry.template.clone(true), entry.rig);
-    if (model) {
-      model.position.set(0, 0, 0);
-      model.quaternion.identity();
-      model.scale.set(1, 1, 1);
-      return model;
-    }
-    console.warn(`CodeZoo: the improved ${kind} misses bones (${missing.join(", ")}); the built-in model is drawn`);
-    return null;
-  }
-  if (entry?.url !== url) loadCustomModel(kind, url);
-  return null; // the built-in model until the file is read (codezoo-model swaps it in)
-}
-
-async function loadCustomModel(kind, url) {
-  custom.set(kind, { url, pending: true });
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${response.status}`);
-    const template = await parseGLB(await response.arrayBuffer(), THREE);
-    const builtIn = makeRealAnimal(kind, realKit());
-    const rig = describeRig(nameParts(builtIn, kind));
-    custom.set(kind, { url, template, rig });
-    window.dispatchEvent(new CustomEvent("codezoo-model", { detail: kind }));
-  } catch (error) {
-    custom.set(kind, { url, failed: true });
-    console.warn(`CodeZoo: the improved ${kind} (${url}) could not be read: ${error.message}`);
-  }
 }
 
 // --- painted animals: a cardboard cut-out of the animal's painting ---------------------------
@@ -654,7 +411,7 @@ function finish(animal, parts, head) {
 function limb(radius, length, color) {
   const result = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, seg(6, 2), seg(14, 6)), soft(color));
   result.castShadow = quality() === "high" || radius >= 0.04;
-  return shadeMesh(result);
+  return result;
 }
 
 // big eyes, cheeks and a small smile on a head group; returns the eyes (for blinking)
@@ -1377,7 +1134,7 @@ function tube(points, radius, color, options) {
   const path = new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point)));
   const result = new THREE.Mesh(new THREE.TubeGeometry(path, seg(24, 6), radius, seg(10, 4)), soft(color, options));
   result.castShadow = quality() === "high" || radius >= 0.03;
-  return shadeMesh(result);
+  return result;
 }
 
 // two small eyes and a smile, for the creatures among the things (fish, crab, jellyfish)
@@ -1901,7 +1658,7 @@ function lumpy(radius, color, seed = 1, options) {
   const result = new THREE.Mesh(geometry, soft(color, { roughness: 0.85, sheen: 0, ...options }));
   result.castShadow = true;
   result.receiveShadow = true;
-  return shadeMesh(result);
+  return result;
 }
 
 // a round cartoon tree: a gently bent trunk and a crown of three or four soft balls. The
@@ -2372,10 +2129,6 @@ export class Stage3D {
         if (this.level && this.running) this.restyle();
       }
     });
-    // an improved model was read (model-gltf.js): the animal on the board becomes it
-    window.addEventListener("codezoo-model", (event) => {
-      if (realModels() && this.level?.pack.id === event.detail) this.restyle();
-    });
 
     this.tweens = new Set();
     this.clock = new THREE.Clock();
@@ -2612,18 +2365,16 @@ export class Stage3D {
     const art = artStyle();
     this.art = art;
     const movie = art === "movie";
-    const real = art === "realistic";
     this.renderer.toneMapping = movie ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = movie ? 0.95 : 1.05;
-    // realistic: plain daylight, a warm sun and soft shadows, no strong coloured rim
-    this.hemi?.color.set(movie ? 0xffeccc : real ? 0xf4f1ea : 0xfff8e1);
-    this.hemi?.groundColor.set(movie ? 0x3a3550 : real ? 0x5a5040 : 0x2e4d2e);
-    if (this.hemi) this.hemi.intensity = movie ? 1.3 : real ? 1.7 : 1.6;
-    this.sun.color.set(movie ? 0xffe2b8 : real ? 0xfff2e0 : 0xffffff);
-    this.sun.intensity = movie ? 2.4 : real ? 2.0 : 1.6;
-    this.sun.shadow.radius = movie ? 10 : real ? 6 : 4;
+    this.hemi?.color.set(movie ? 0xffeccc : 0xfff8e1);
+    this.hemi?.groundColor.set(movie ? 0x3a3550 : 0x2e4d2e);
+    if (this.hemi) this.hemi.intensity = movie ? 1.3 : 1.6;
+    this.sun.color.set(movie ? 0xffe2b8 : 0xffffff);
+    this.sun.intensity = movie ? 2.4 : 1.6;
+    this.sun.shadow.radius = movie ? 10 : 4;
     this.rim.color.set(movie ? 0x9fc8ff : 0xb3d9ff);
-    this.rim.intensity = movie ? 2.6 : real ? 0.8 : 1.4;
+    this.rim.intensity = movie ? 2.6 : 1.4;
     // movie finishes the picture in one last full-screen pass: a sunset sky, film colours,
     // a glow and a camera's soft focus
     this.passes ??= {};
@@ -2882,10 +2633,9 @@ export class Stage3D {
     this.lookUp = up;
     this.turnedToUs = true;
     animationExporter.note({ type: "celebrate" });
-    const rig = monkey.userData.rig;
     await this.tween(450, (e) => {
       monkey.rotation.y = from + (towards - from) * e;
-      if (!rig) monkey.rotation.x = -0.12 * e; // a realistic animal lifts its head instead
+      monkey.rotation.x = -0.12 * e;
       head.rotation.x = -up * e;
     });
     const noun = this.food?.at(-1);
@@ -2894,10 +2644,6 @@ export class Stage3D {
     if (!this.smile()) {
       this.mood.textContent = feeling.face;
       this.mood.hidden = false;
-    }
-    if (rig) {
-      await this.realCelebrate(jumps);
-      return;
     }
     // hops by the animal's archetype (motion.js): a crouch first (anticipation), then hops
     // that stretch in the air and squash near the ground, the head lifting at the top and
@@ -2932,108 +2678,6 @@ export class Stage3D {
     if (tail) this.settleTo(tail.userData, "extra", 8, motion.overshoot);
   }
 
-  // A realistic animal's walk over one square (gait.js): the body glides at an even pace
-  // (from standing still it eases in), the leg cycle follows the distance covered, so a
-  // standing foot stays put. Afterwards the skeleton eases back to standing (not waited for:
-  // the next square simply takes over).
-  async realWalk(event, [fx, fz], [tx, tz], fromRest, duration) {
-    const monkey = this.monkey;
-    const gait = gaitOf(monkey, monkey.userData.motion?.archetype);
-    const perSquare = cyclesPerSquare(monkey, gait);
-    const squares = Math.max(Math.abs(tx - fx), Math.abs(tz - fz), 1);
-    const start = this.walkCycle || 0;
-    monkey.rotation.x = 0;
-    monkey.rotation.z = 0;
-    monkey.position.y = 0;
-    monkey.scale.setScalar(1);
-    const easeIn = 0.3; // the first part of a walk from standing still speeds up
-    await this.tween(duration * gait.pace, (_, p) => {
-      const glide = fromRest ? (p < easeIn ? (p * p) / (2 * easeIn) : p - easeIn / 2) / (1 - easeIn / 2) : p;
-      monkey.position.x = fx + (tx - fx) * glide;
-      monkey.position.z = fz + (tz - fz) * glide;
-      walkPose(monkey, start + glide * perSquare * squares, gait, { stride: 1 / perSquare, amount: fromRest ? Math.min(1, p * 4) : 1 });
-    });
-    this.walkCycle = start + perSquare * squares;
-    this.tween(frames(8), restBlend(monkey));
-  }
-
-  // A realistic animal picks a thing up with its mouth: the neck lowers and the fore legs
-  // bend, the jaw opens, a short hold so it reads, the thing goes into the mouth as the jaw
-  // closes, and the head comes up again.
-  async realGrab(item, tile, key) {
-    const monkey = this.monkey;
-    const rig = monkey.userData.rig;
-    const head = monkey.userData.head;
-    const rest = (bone, axis) => bone?.userData.rest?.rotation[axis] ?? 0;
-    // the fore legs bend; a bird on two legs bends at the waist instead
-    const fore = [rig.legs?.fl, rig.legs?.fr].filter(Boolean);
-    const bow = rig.type === "biped" ? 0.45 : 0;
-    const slow = Math.max(this.duration, 260);
-    this.remember(tile);
-    const reach = (e) => {
-      if (bow) rig.spine.rotation.x = rest(rig.spine, "x") + bow * e;
-      rig.neck.rotation.x = rest(rig.neck, "x") + 0.55 * e;
-      head.rotation.x = 0.35 * e;
-      if (rig.jaw) rig.jaw.rotation.x = rest(rig.jaw, "x") + 0.4 * e;
-      for (const leg of fore) {
-        leg.upper.rotation.x = rest(leg.upper, "x") - 0.1 * e;
-        leg.lower.rotation.x = rest(leg.lower, "x") + 0.3 * e;
-        leg.foot.rotation.x = rest(leg.foot, "x") - 0.2 * e; // the paw stays flat on the ground
-      }
-    };
-    await this.tween(slow * 0.9, reach);
-    await wait(frames(3)); // a hold so the pickup reads
-    monkey.updateMatrixWorld(true);
-    const mouth = this.board.worldToLocal((rig.jaw || head).localToWorld(new THREE.Vector3(0, 0, 0.08)));
-    const start = item.position.clone();
-    await this.tween(slow * 0.6, (e) => {
-      item.position.lerpVectors(start, mouth, e);
-      item.scale.setScalar(Math.max(1 - e * 0.7, 0.01));
-      if (rig.jaw) rig.jaw.rotation.x = rest(rig.jaw, "x") + 0.4 * (1 - e);
-    });
-    item.parent?.remove(item);
-    this.items.delete(key);
-    this.say(`+1 ${ITEM_EMOJI[this.level.pack.items[tile]] || "⭐"}`);
-    await this.tween(slow * 0.9, (e) => {
-      reach(1 - e);
-      if (rig.jaw) rig.jaw.rotation.x = rest(rig.jaw, "x");
-    });
-    await wait(slow * 0.6);
-    this.hideBubble();
-  }
-
-  // A realistic animal's joy, with no hops or squash: a prance of the fore legs (or the
-  // penguin's feet), a toss of the head, the tail wagging, panting; a bee rises and buzzes, an
-  // octopus waves its arms. Then the skeleton settles back.
-  async realCelebrate(jumps) {
-    const monkey = this.monkey;
-    const rig = monkey.userData.rig;
-    const motion = monkey.userData.motion || motionOf("");
-    const rest = (bone, axis) => bone?.userData.rest?.rotation[axis] ?? 0;
-    const lifters = [rig.legs?.fl, rig.legs?.fr, rig.legs?.l, rig.legs?.r].filter(Boolean);
-    const tail = monkey.userData.tail;
-    const beats = (jumps >= 3 ? 3 : 2) * 2;
-    await this.tween(beats * 260, (_, p) => {
-      const beat = p * beats;
-      lifters.forEach((leg, i) => {
-        const up = Math.max(0, Math.sin((beat + i) * Math.PI));
-        leg.upper.rotation.x = rest(leg.upper, "x") - 0.55 * up;
-        leg.lower.rotation.x = rest(leg.lower, "x") + (leg.back ? -0.4 : 0.9) * up;
-      });
-      if (rig.neck) rig.neck.rotation.x = rest(rig.neck, "x") - 0.22 * Math.abs(Math.sin(beat * Math.PI));
-      if (rig.jaw) rig.jaw.rotation.x = rest(rig.jaw, "x") + 0.12 + 0.08 * Math.abs(Math.sin(beat * Math.PI * 2)); // panting
-      for (const [i, wing] of (rig.wings || []).entries()) wing.rotation.z = rest(wing, "z") + (i ? 1 : -1) * (0.4 + 0.5 * Math.abs(Math.sin(beat * Math.PI)));
-      if (rig.type === "flyer") rig.chest.position.y = rig.chest.userData.rest.position.y + Math.sin(p * Math.PI) * 0.18;
-      if (rig.type === "crawler") {
-        for (const [i, arm] of rig.arms.entries()) arm.rotation.x = rest(arm, "x") - 0.5 * Math.abs(Math.sin((beat + i / 4) * Math.PI));
-      }
-      if (tail) tail.userData.extra = Math.sin(p * Math.PI * 4 * beats) * motion.tailSwing * 1.6;
-    });
-    this.tween(frames(8), restBlend(monkey));
-    if (rig.jaw) rig.jaw.rotation.x = rest(rig.jaw, "x") + 0.18; // still smiling
-    if (tail) this.settleTo(tail.userData, "extra", 8, motion.overshoot);
-  }
-
   // ease a number back to `to` over `count` frames, overshooting it a little on the way
   // (follow-through); runs alongside what comes next instead of holding it up
   settleTo(object, key, count, overshoot = 0, to = 0) {
@@ -3057,9 +2701,7 @@ export class Stage3D {
     for (const eye of monkey.userData.eyes || []) eye.scale.y = 1;
     monkey.updateMatrixWorld(true);
     const mouth = new THREE.Vector3();
-    const jaw = monkey.userData.rig?.jaw;
-    if (jaw) jaw.localToWorld(mouth.set(0, 0, 0.08));
-    else if (opened && this.grin) this.grin.getWorldPosition(mouth);
+    if (opened && this.grin) this.grin.getWorldPosition(mouth);
     else head.getWorldPosition(mouth).add(new THREE.Vector3(0, -0.08, 0.24));
     this.board.worldToLocal(mouth);
     mouth.z += 0.08; // just in front of the lips
@@ -3090,10 +2732,9 @@ export class Stage3D {
       await this.tween(slow * 0.8, (_, p) => {
         const shut = Math.sin(p * Math.PI);
         if (this.grin) this.grin.scale.y = Math.max(1 - shut * 0.85, 0.05);
-        if (jaw) jaw.rotation.x = jaw.userData.rest.rotation.x + 0.32 * (1 - shut) + 0.02; // chewing
         head.rotation.x = -(this.lookUp || 0) + shut * 0.18;
         head.rotation.z = tilt * shut;
-        if (!monkey.userData.rig) monkey.scale.set(1 + squash * 0.3 * shut, 1 - squash * 0.5 * shut, 1 + squash * 0.3 * shut);
+        monkey.scale.set(1 + squash * 0.3 * shut, 1 - squash * 0.5 * shut, 1 + squash * 0.3 * shut);
         food.scale.setScalar(Math.max(from - 0.25 * p, 0.01));
       });
       this.crumbs(mouth, colour);
@@ -3126,14 +2767,6 @@ export class Stage3D {
   smile() {
     this.unsmile();
     const animal = this.monkey;
-    if (animal?.userData.rig) {
-      // a realistic animal smiles as animals do: happy, half-closed eyes, the mouth a little
-      // open (no cartoon grin)
-      animal.userData.happy = true;
-      const jaw = animal.userData.rig.jaw;
-      if (jaw) jaw.rotation.x = jaw.userData.rest.rotation.x + 0.18;
-      return true;
-    }
     const eyes = animal?.userData.eyes;
     if (!eyes?.length) return false;
     const face = eyes[0].parent;
@@ -3142,8 +2775,7 @@ export class Stage3D {
     const spread = eyes.length > 1 ? Math.abs(eyes[1].position.x - eyes[0].position.x) / 2 : eyeRadius * 1.5;
     const eyeY = eyes[0].position.y;
     const eyeZ = Math.max(...eyes.map((eye) => eye.position.z));
-    // a realistic animal's eyes sit on the sides of its head: keep its smile small
-    const size = animal.userData.realistic ? Math.min(Math.max(spread * 0.4, 0.02), 0.04) : Math.max(spread * 0.75, eyeRadius * 0.9);
+    const size = Math.max(spread * 0.75, eyeRadius * 0.9);
     // look at the face from the front, a little below the eyes, for the surface there
     animal.updateMatrixWorld(true);
     const mouthY = eyeY - eyeRadius * 1.25 - size * 0.4;
@@ -3176,8 +2808,6 @@ export class Stage3D {
   }
 
   unsmile() {
-    const jaw = this.monkey?.userData.rig?.jaw;
-    if (jaw?.userData.rest) jaw.rotation.x = jaw.userData.rest.rotation.x;
     this.grin?.parent?.remove(this.grin);
     this.grin = null;
     if (this.monkey) {
@@ -3656,11 +3286,7 @@ export class Stage3D {
         if (event.charge) monkey.rotation.x = 0.2; // head down
         // anticipation: from standing still, a small dip and squash with the weight back
         const fromRest = walking && previous !== "move";
-        if (walking && monkey.userData.rig) {
-          // a realistic animal walks on its legs (gait.js): the body glides, the gait cycle
-          // follows where it is, so a standing foot stays put; no hop, no squash, no lean
-          await this.realWalk(event, [fx, fz], [tx, tz], fromRest, fast ? d * 0.6 : d);
-        } else if (fromRest) {
+        if (fromRest) {
           await this.tween(frames(motion.anticipationFrames), (e) => {
             const k = Math.sin((e * Math.PI) / 2);
             monkey.position.y = -motion.stepDipY * k;
@@ -3670,7 +3296,6 @@ export class Stage3D {
         }
         // the step: eased, a bounce, a roll to the stepping side; the head counterbalances
         // and nods, the tail swings, both a few frames behind the body (motion.js stepPose)
-        if (!(walking && monkey.userData.rig)) {
         this.stepSide = -(this.stepSide || 1);
         const side = this.stepSide;
         const stepMs = fast ? d * 0.6 : d;
@@ -3706,7 +3331,6 @@ export class Stage3D {
             this.settleTo(head.rotation, "x", 6, motion.overshoot * 0.6);
           }
           if (tail) this.settleTo(tail.userData, "extra", 8, motion.overshoot * 1.5);
-        }
         }
         // an item under the monkey would be hidden inside it: slide it out in front of its feet
         const here = this.items.get(`${tx},${tz}`);
@@ -3790,19 +3414,6 @@ export class Stage3D {
         if (delta > Math.PI) delta -= Math.PI * 2;
         if (delta < -Math.PI) delta += Math.PI * 2;
         this.facing = event.facing;
-        if (monkey.userData.rig) {
-          // a realistic animal steps round on the spot as it turns
-          const gait = gaitOf(monkey, monkey.userData.motion?.archetype);
-          const start = this.walkCycle || 0;
-          await this.tween(d * 1.1, (e, p) => {
-            monkey.rotation.y = from + delta * e;
-            walkPose(monkey, start + p, gait, { stride: 0, amount: Math.sin(p * Math.PI) });
-          });
-          this.walkCycle = start + 1;
-          const back = restBlend(monkey);
-          this.tween(frames(6), back);
-          break;
-        }
         await this.tween(d * 0.8, (e) => (monkey.rotation.y = from + delta * e));
         break;
       }
@@ -3835,9 +3446,7 @@ export class Stage3D {
           }
           break;
         }
-        if (event.item && item && monkey.userData.rig?.neck) {
-          await this.realGrab(item, event.item, key);
-        } else if (event.item && item) {
+        if (event.item && item) {
           this.remember(event.item);
           // a lean back (anticipation), a crisp reach down, a short hold so the pickup reads,
           // then lift the item high above the head, show "+1" and tuck it away; slow enough

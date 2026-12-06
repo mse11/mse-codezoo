@@ -10,16 +10,13 @@
 // chosen rate is due, so drawing is not slowed down. A clip stops by itself at MAX_SECONDS.
 //
 // What it records, per frame: the animal's root and every moving part the model has
-// (head, body, tail, eyes, wings, arms or trunk, a painting's stand; a realistic animal's
-// whole skeleton: pelvis, spine, chest, neck, jaw, ears, tail, legs): local position,
+// (head, body, tail, eyes, wings, arms or trunk, a painting's stand): local position,
 // rotation (Euler angles in the part's own order, a quaternion, or both: `rotation`), scale;
 // and the movement state:
 // the square it is on, its facing, velocity and speed, whether it touches the ground, the
 // action playing and any speech bubble. Parts a model doesn't have are left out.
 
 import { t } from "./i18n.js";
-import { SPECIES } from "./motion.js";
-import { EMOJI } from "./stage.js";
 
 const MAX_SECONDS = 120;
 const COPY_LIMIT = 400_000; // characters: longer clips are downloaded, not copied
@@ -237,7 +234,7 @@ function describe(stage) {
   return {
     characterId: pack.id,
     name: pack.animalName || pack.animal || pack.id,
-    model: model.cutout ? "painted" : model.realistic ? "realistic" : "cartoon",
+    model: model.cutout ? "painted" : "cartoon",
     style: document.documentElement.dataset.art || "cartoon",
     level: stage.level ? { id: stage.level.id, title: stage.level.title } : null,
   };
@@ -250,9 +247,6 @@ function partsOf(model) {
   const add = (name, object) => {
     if (object?.isObject3D && !found.some((part) => part.object === object)) found.push({ name, object });
   };
-  // a realistic animal lists its whole skeleton (models-real.js): pelvis, spine, chest, neck,
-  // head, jaw, ears, the tail's base and tip, and every leg's upper, lower and foot bones
-  for (const [name, bone] of Object.entries(data.bones || {})) add(name, bone);
   add("head", data.head);
   add("body", data.body);
   add("tail", data.tail);
@@ -374,7 +368,7 @@ export function animationExportPanel() {
   const options = document.createElement("div");
   options.className = "export-options";
   options.append(rateLabel, turnLabel);
-  panel.append(heading, about, options, row, status, note, modelExport());
+  panel.append(heading, about, options, row, status, note);
 
   const show = () => {
     const state = exporter.status;
@@ -395,87 +389,6 @@ export function animationExportPanel() {
   }).observe(document.body, { childList: true });
   show();
   return panel;
-}
-
-const ALL = "*";
-const ZIP_README = `CodeZoo realistic animals: one .glb file per animal (glTF binary).
-
-Open one in a 3D program such as Blender (File > Import > glTF 2.0), improve it, keep the
-bones' names, and export it as glTF Binary named model.glb. Check it with
-  node scripts/check_model.mjs <animal> model.glb
-then put it in mse_codezoo/content/animals/<animal>/model.glb.
-The whole round trip is in docs/realistic-models.md.
-`;
-
-// Settings → Export → 3D model: an animal's realistic model as a .glb file, to improve it in
-// a 3D program (Blender) and bring it back as model.glb (docs/realistic-models.md)
-function modelExport() {
-  const part = document.createElement("div");
-  part.className = "model-export";
-  const heading = document.createElement("h4");
-  heading.textContent = t("3D model");
-  const about = document.createElement("p");
-  about.className = "hint";
-  about.textContent = t("Save an animal's realistic 3D model with its skeleton and a walk, as a .glb file for a 3D program such as Blender. Put the improved file back as model.glb in the animal's folder.");
-  const label = document.createElement("label");
-  const pick = document.createElement("select");
-  const everyAnimal = document.createElement("option");
-  everyAnimal.value = ALL;
-  everyAnimal.textContent = t("🐾 All animals (.zip)");
-  pick.append(everyAnimal);
-  for (const kind of Object.keys(SPECIES).sort()) {
-    const option = document.createElement("option");
-    option.value = kind;
-    option.textContent = `${EMOJI[kind] || ""} ${kind}`;
-    pick.append(option);
-  }
-  pick.value = document.getElementById("animal-select")?.value || "monkey"; // the animal playing now
-  label.append(`${t("Animal")} `, pick);
-  const message = document.createElement("p");
-  message.className = "hint export-status";
-  const saveAs = (data, name, type) => {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([data], { type }));
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-    message.textContent = t("Saved {file} ({size} KB).", { file: name, size: Math.round(data.byteLength / 1024) });
-  };
-  const save = button("", async () => {
-    save.disabled = pick.disabled = true;
-    try {
-      const { realisticModelFile } = await import("./stage3d.js");
-      if (pick.value !== ALL) {
-        const file = realisticModelFile(pick.value);
-        if (!file) throw new Error(pick.value);
-        saveAs(file, `codezoo-${pick.value}-realistic.glb`, "model/gltf-binary");
-        return;
-      }
-      // every animal, one after another, letting the page breathe in between
-      const { zipFiles } = await import("./model-gltf.js");
-      const kinds = Object.keys(SPECIES).sort();
-      const files = [{ name: "README.txt", data: ZIP_README }];
-      for (const [i, kind] of kinds.entries()) {
-        message.textContent = t("Saving the animals: {done} of {total}…", { done: i + 1, total: kinds.length });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        const file = realisticModelFile(kind);
-        if (file) files.push({ name: `${kind}.glb`, data: file });
-      }
-      saveAs(zipFiles(files), "codezoo-realistic-animals.zip", "application/zip");
-    } catch {
-      message.textContent = t("This model could not be saved.");
-    } finally {
-      save.disabled = pick.disabled = false;
-    }
-  });
-  const caption = () => (save.textContent = pick.value === ALL ? t("⬇ Download .zip") : t("⬇ Download .glb"));
-  pick.addEventListener("change", caption);
-  caption();
-  const row = document.createElement("div");
-  row.className = "export-buttons";
-  row.append(label, save);
-  part.append(heading, about, row, message);
-  return part;
 }
 
 // the ● REC pill: while recording, and with the finished clip's buttons after it

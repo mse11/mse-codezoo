@@ -44,13 +44,13 @@ Phase 4:
     All routes go through ``dispatch()``, which the offline browser build calls directly
     inside Pyodide instead of over HTTP.
 
-Natural voices (voice.py, only when the optional Piper add-on and a voice are installed):
-    GET  /api/voice                    {engine, langs, voices}: languages with a natural
-                                          voice, and each voice's name
-    POST /api/speak {text, lang, pace?} -> audio/wav (not JSON); 404 without a voice for it.
-                                          pace: Piper's length_scale (more = slower).
-                                          Not over the classroom hub, and not in Pyodide:
-                                          the page then uses the device's own voice.
+Natural voices (voice.py, when Piper voice files are in the CodeZoo folder's voices/, and
+not turned off with ``codezoo serve --device-voice``):
+    GET  /api/voice                    {engine, langs, voices, models}: languages with a
+                                          natural voice, each voice's name and its files
+    GET  /voice-models/<name>.onnx     a voice's model, and <name>.onnx.json its config;
+                                          the page speaks with them itself, in the browser
+                                          (also over the classroom hub; not in Pyodide).
 
 Phase 5: ``codezoo class serve`` gives the server a classroom hub (``hub.Hub``), which
 checks the class code or the teacher's key and adds ``/api/class/*`` and ``/api/teacher/*``
@@ -86,6 +86,7 @@ import mimetypes
 import re
 import secrets
 from dataclasses import asdict
+from email.utils import formatdate, parsedate_to_datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -120,7 +121,7 @@ from mse_codezoo.runs import RunFileError, make_run
 from mse_codezoo.story import storybook_html
 
 WEB_DIR = Path(__file__).parent / "web"
-ART_SUFFIXES = (".png", ".webp", ".svg", ".glb")  # what /animal-art/ serves: paintings, 3D models
+ART_SUFFIXES = (".png", ".webp", ".svg")  # what /animal-art/ serves: the animals' paintings
 MAX_BODY = 2 * 1024 * 1024  # a saved run for the storybook can be large
 DRAIN_LIMIT = 16 * 1024 * 1024  # larger bodies are not read; the connection is closed
 DEFAULT_PORT = 8765
@@ -672,7 +673,7 @@ def dispatch(
             return api_game(unquote(path.removeprefix("/api/games/")), query.get("animal"))
         if path == "/api/rooms":
             return {"rooms": gamerooms.ROOMS.list(), "reactions": list(gamerooms.REACTIONS)}
-        if path == "/api/voice":  # natural voices, when the Piper add-on is installed
+        if path == "/api/voice":  # natural voices: the voice files the page can speak with
             return voice.available()
         if path == "/api/room/events":
             try:
@@ -812,9 +813,6 @@ class Handler(BaseHTTPRequestHandler):
         try:
             raw = self._read_body()  # always read first: replying early resets the connection
             body = self._parse_body(raw)
-            if path == "/api/speak" and getattr(self.server, "hub", None) is None:
-                self._speak(body)
-                return
             with use_lang(self._lang(body)):
                 self._json(self._dispatch("POST", path, {}, body, store))
         except ApiError as exc:
@@ -827,6 +825,8 @@ class Handler(BaseHTTPRequestHandler):
     def _dispatch(
         self, method: str, path: str, query: dict[str, str], body: dict[str, Any], store: Any
     ) -> Any:
+        if path == "/api/voice" and not getattr(self.server, "natural_voices", True):
+            return voice.available(enabled=False)  # --device-voice: each device's own voice
         hub = getattr(self.server, "hub", None)
         if hub is None:
             return dispatch(method, path, query, body, store)
@@ -838,23 +838,6 @@ class Handler(BaseHTTPRequestHandler):
         if animal not in animal_names():
             raise ApiError(HTTPStatus.NOT_FOUND, "no such animal")
         self._html(cards_html(animal, _all_levels()))
-
-    def _speak(self, body: dict[str, Any]) -> None:
-        """A natural voice says the text (voice.py); 404 lets the page use its own voice."""
-        text, lang, pace = body.get("text"), body.get("lang"), body.get("pace")
-        if not isinstance(text, str) or not isinstance(lang, str):
-            raise ApiError(HTTPStatus.BAD_REQUEST, "text and lang must be strings")
-        if pace is not None and (isinstance(pace, bool) or not isinstance(pace, int | float)):
-            raise ApiError(HTTPStatus.BAD_REQUEST, "pace must be a number")
-        audio = voice.speak_wav(text, lang.lower()[:3], pace)
-        if audio is None:
-            raise ApiError(HTTPStatus.NOT_FOUND, "no natural voice for this language")
-        self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", "audio/wav")
-        self.send_header("Content-Length", str(len(audio)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(audio)
 
     def _html(self, text: str) -> None:
         payload = text.encode("utf-8")
@@ -925,6 +908,19 @@ class Handler(BaseHTTPRequestHandler):
     def _static(self, path: str) -> None:
         relative = unquote(path).lstrip("/") or "index.html"
         root = WEB_DIR.resolve()
+        if relative.startswith("voice-models/"):
+            # a natural voice's model or config, from the voices folder (voice.py), for the
+            # page to speak with in the browser
+            natural = getattr(self.server, "natural_voices", True)
+            target = voice.model_file(relative.removeprefix("voice-models/")) if natural else None
+            if target is None or not target.is_file():
+                raise ApiError(HTTPStatus.NOT_FOUND, "not found")
+            json_file = target.name.endswith(".json")
+            self._send_file(
+                target,
+                "application/json; charset=utf-8" if json_file else "application/octet-stream",
+            )
+            return
         if relative.startswith("animal-art/"):
             # an animal's painting, from its folder in the content (images only)
             root = ANIMALS_DIR.resolve()
@@ -935,20 +931,37 @@ class Handler(BaseHTTPRequestHandler):
         if not target.is_relative_to(root) or not target.is_file():
             raise ApiError(HTTPStatus.NOT_FOUND, "not found")
         content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-        if target.suffix == ".js":
+        if target.suffix in (".js", ".mjs"):  # browsers run modules only with this type
             content_type = "text/javascript"
+        if target.suffix == ".wasm":  # so WebAssembly compiles while it downloads
+            content_type = "application/wasm"
         if target.suffix == ".webp":  # not every Python knows it yet
             content_type = "image/webp"
-        if target.suffix == ".glb":
-            content_type = "model/gltf-binary"
         textual = ("application/json", "image/svg+xml")
         if content_type.startswith("text/") or content_type in textual:
             content_type += "; charset=utf-8"
+        self._send_file(target, content_type)
+
+    def _send_file(self, target: Path, content_type: str) -> None:
+        """A file the browser may keep: it asks again each time ("no-cache"), and gets "not
+        modified" instead of the whole file when its copy is still the latest. That matters
+        for the natural voice (a 60 MB voice and a 34 MB engine) on tablets in a classroom,
+        where the page isn't a secure context and can't keep them in Cache Storage."""
+        modified = int(target.stat().st_mtime)
+        since = self.headers.get("If-Modified-Since")
+        try:
+            fresh = since is not None and parsedate_to_datetime(since).timestamp() >= modified
+        except (TypeError, ValueError):
+            fresh = False
+        self.send_response(HTTPStatus.NOT_MODIFIED if fresh else HTTPStatus.OK)
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Last-Modified", formatdate(modified, usegmt=True))
+        if fresh:
+            self.end_headers()
+            return
         payload = target.read_bytes()
-        self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
-        self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(payload)
 
@@ -963,11 +976,14 @@ class CodeZooServer(ThreadingHTTPServer):
         verbose: bool = False,
         store: ProfileStore | None = None,
         hub: Any = None,
+        natural_voices: bool = True,
     ):
         super().__init__((host, port), Handler)
         self.verbose = verbose
         self.store = store if store is not None else ProfileStore()
         self.hub = hub  # a classroom hub (hub.Hub) answers the API instead, on the network
+        # False: no natural voices are offered, every device speaks with its own (--device-voice)
+        self.natural_voices = natural_voices
 
     @property
     def url(self) -> str:
