@@ -127,7 +127,7 @@ class Pack:
     names: dict[str, dict[str, Any]] = field(default_factory=dict)  # lang -> names
     tricks: list[str] = field(default_factory=list)  # neutral names of the animal's own tricks
     emoji: str = ""
-    group: str = ""  # habitat group for the animal picker: jungle, forest, water, savanna
+    group: str = ""  # habitat group for the animal picker (GROUPS): jungle, forest, ... fantasy
     # a painted picture of the animal (its folder's art.png): the file name, which way the
     # animal looks in it ("left" or "right") and how tall it stands on the 3D board
     art: str = ""
@@ -208,7 +208,7 @@ class Pack:
 
 
 # the animal picker's groups, in the order they are shown
-GROUPS = ("jungle", "forest", "water", "savanna")
+GROUPS = ("jungle", "forest", "water", "savanna", "farm", "fantasy")
 
 
 def group_name(group: str) -> str:
@@ -222,6 +222,10 @@ def group_name(group: str) -> str:
             return t("Water and ice")
         case "savanna":
             return t("Savanna")
+        case "farm":
+            return t("Farm")
+        case "fantasy":
+            return t("Magic land")
     return t("Other animals")
 
 

@@ -1,0 +1,67 @@
+{
+  "id": "dragon",
+  "animal": "dragon",
+  "world": "dragon mountains",
+  "group": "fantasy",
+  "emoji": "🐲",
+  "tricks": [
+    "roar"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "roar": "roar"
+  },
+  "items": {
+    "B": "steak",
+    "C": "egg",
+    "R": "thorn"
+  },
+  "names": {
+    "en": {
+      "animal": "dragon",
+      "world": "dragon mountains",
+      "items": {
+        "B": {
+          "one": "steak",
+          "many": "steaks"
+        },
+        "C": {
+          "one": "egg",
+          "many": "eggs"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        }
+      }
+    },
+    "sk": {
+      "animal": "drak",
+      "world": "dračie hory",
+      "items": {
+        "B": {
+          "one": "steak",
+          "few": "steaky",
+          "many": "steakov"
+        },
+        "C": {
+          "one": "vajíčko",
+          "few": "vajíčka",
+          "many": "vajíčok"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        }
+      }
+    }
+  }
+}

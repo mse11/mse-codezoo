@@ -61,14 +61,14 @@ def test_class_names_are_checked(tmp_path):
         store.find("../../etc")
 
 
-def test_a_class_has_32_pictures_and_a_family_keeps_eight(tmp_path):
-    assert len(CLASS_PICTURES) == 32 == len(set(CLASS_PICTURES))
-    assert CLASS_PICTURES[: len(PICTURES)] == PICTURES
+def test_a_class_and_a_family_pick_from_every_animal(tmp_path):
+    assert CLASS_PICTURES == PICTURES and len(PICTURES) == len(set(PICTURES)) == 42
     store = ClassStore(tmp_path)
     players = store.players(store.create("3.B", "class").id)
     assert players.add("Ema", "hedgehog").picture == "hedgehog"
+    assert ProfileStore(tmp_path / "home").add("Ema", "hedgehog").picture == "hedgehog"
     with pytest.raises(ProfileError):
-        ProfileStore(tmp_path / "home").add("Ema", "hedgehog")
+        ProfileStore(tmp_path / "home").add("Leo", "kraken")
 
 
 def test_a_class_player_goes_home_with_their_picture(tmp_path):
@@ -155,7 +155,7 @@ def test_joining_and_wrong_codes(hub_server):
     status, joined = call(base, "/api/class/join", {"code": hub.code.replace("-", " ")})
     assert status == 200
     assert joined["code"] == hub.code
-    assert joined["class"]["roster"] is False and len(joined["pictures"]) == 32
+    assert joined["class"]["roster"] is False and joined["pictures"] == list(CLASS_PICTURES)
     for _ in range(10):
         assert call(base, "/api/class/join", {"code": "NOPE-100"})[0] == 403
     status, answer = call(base, "/api/class/join", {"code": hub.code})

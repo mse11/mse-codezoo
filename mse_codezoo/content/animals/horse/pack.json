@@ -1,0 +1,67 @@
+{
+  "id": "horse",
+  "animal": "horse",
+  "world": "farm",
+  "group": "farm",
+  "emoji": "🐴",
+  "tricks": [
+    "gallop"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "gallop": "gallop"
+  },
+  "items": {
+    "B": "carrot",
+    "C": "grass",
+    "R": "snake"
+  },
+  "names": {
+    "en": {
+      "animal": "horse",
+      "world": "farm",
+      "items": {
+        "B": {
+          "one": "carrot",
+          "many": "carrots"
+        },
+        "C": {
+          "one": "tuft of grass",
+          "many": "tufts of grass"
+        },
+        "R": {
+          "one": "snake",
+          "many": "snakes"
+        }
+      }
+    },
+    "sk": {
+      "animal": "kôň",
+      "world": "farma",
+      "items": {
+        "B": {
+          "one": "mrkva",
+          "few": "mrkvy",
+          "many": "mrkiev"
+        },
+        "C": {
+          "one": "trs trávy",
+          "few": "trsy trávy",
+          "many": "trsov trávy"
+        },
+        "R": {
+          "one": "had",
+          "few": "hady",
+          "many": "hadov"
+        }
+      }
+    }
+  }
+}

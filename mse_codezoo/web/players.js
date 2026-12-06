@@ -5,11 +5,14 @@ import { api } from "./api.js";
 import { concept, lang, t } from "./i18n.js";
 
 export const FACES = {
-  monkey: "🐒", penguin: "🐧", beaver: "🦫", fox: "🦊", octopus: "🐙", bee: "🐝", turtle: "🐢", owl: "🦉",
-  // a class has 32 pictures (mse_codezoo/classes.py)
-  cat: "🐱", dog: "🐶", frog: "🐸", lion: "🦁", tiger: "🐯", panda: "🐼", koala: "🐨", rabbit: "🐰",
-  mouse: "🐭", hedgehog: "🦔", unicorn: "🦄", dragon: "🐲", whale: "🐳", dolphin: "🐬", crab: "🦀", snail: "🐌",
-  butterfly: "🦋", ladybug: "🐞", parrot: "🦜", flamingo: "🦩", chick: "🐤", pig: "🐷", horse: "🐴", sloth: "🦥",
+  // a player's picture is an animal they can play as, with its pack's emoji, in the animal
+  // picker's order (PICTURES in mse_codezoo/profiles.py; a test keeps them in step)
+  monkey: "🐒", gorilla: "🦍", lemur: "🦝", panda: "🐼", parrot: "🦜", sloth: "🦥", tiger: "🐅",
+  beaver: "🦫", bee: "🐝", butterfly: "🦋", fox: "🦊", hedgehog: "🦔", koala: "🐨", ladybug: "🐞", owl: "🦉", snail: "🐌",
+  crab: "🦀", dolphin: "🐬", flamingo: "🦩", frog: "🐸", octopus: "🐙", penguin: "🐧", turtle: "🐢", whale: "🐳",
+  elephant: "🐘", gazelle: "🦌", giraffe: "🦒", hippo: "🦛", hyena: "🐺", leopard: "🐆", lion: "🦁", rhino: "🦏", zebra: "🦓",
+  cat: "🐱", chick: "🐤", dog: "🐶", horse: "🐴", mouse: "🐭", pig: "🐷", rabbit: "🐰",
+  dragon: "🐲", unicorn: "🦄",
 };
 
 // In a workshop without names, a player is called after their picture.
@@ -19,7 +22,8 @@ const PICTURE_NAMES = {
   panda: "Panda", koala: "Koala", rabbit: "Rabbit", mouse: "Mouse", hedgehog: "Hedgehog", unicorn: "Unicorn",
   dragon: "Dragon", whale: "Whale", dolphin: "Dolphin", crab: "Crab", snail: "Snail", butterfly: "Butterfly",
   ladybug: "Ladybug", parrot: "Parrot", flamingo: "Flamingo", chick: "Chick", pig: "Pig", horse: "Horse",
-  sloth: "Sloth",
+  sloth: "Sloth", gorilla: "Gorilla", lemur: "Lemur", elephant: "Elephant", gazelle: "Gazelle",
+  giraffe: "Giraffe", hippo: "Hippo", hyena: "Hyena", leopard: "Leopard", rhino: "Rhino", zebra: "Zebra",
 };
 
 // a child without a typed name is called after the picture: "cat" -> "Cat", "cat 2" -> "Cat 2"

@@ -1,0 +1,67 @@
+{
+  "id": "pig",
+  "animal": "pig",
+  "world": "farm",
+  "group": "farm",
+  "emoji": "🐷",
+  "tricks": [
+    "drink"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "drink": "drink"
+  },
+  "items": {
+    "B": "watermelon",
+    "C": "carrot",
+    "R": "thorn"
+  },
+  "names": {
+    "en": {
+      "animal": "pig",
+      "world": "farm",
+      "items": {
+        "B": {
+          "one": "watermelon",
+          "many": "watermelons"
+        },
+        "C": {
+          "one": "carrot",
+          "many": "carrots"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        }
+      }
+    },
+    "sk": {
+      "animal": "prasiatko",
+      "world": "farma",
+      "items": {
+        "B": {
+          "one": "melón",
+          "few": "melóny",
+          "many": "melónov"
+        },
+        "C": {
+          "one": "mrkva",
+          "few": "mrkvy",
+          "many": "mrkiev"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        }
+      }
+    }
+  }
+}

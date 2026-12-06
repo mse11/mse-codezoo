@@ -1,0 +1,67 @@
+{
+  "id": "owl",
+  "animal": "owl",
+  "world": "forest",
+  "group": "forest",
+  "emoji": "🦉",
+  "tricks": [
+    "look_around"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "look_around": "look_around"
+  },
+  "items": {
+    "B": "berry",
+    "C": "mushroom",
+    "R": "trap"
+  },
+  "names": {
+    "en": {
+      "animal": "owl",
+      "world": "forest",
+      "items": {
+        "B": {
+          "one": "berry",
+          "many": "berries"
+        },
+        "C": {
+          "one": "mushroom",
+          "many": "mushrooms"
+        },
+        "R": {
+          "one": "trap",
+          "many": "traps"
+        }
+      }
+    },
+    "sk": {
+      "animal": "sova",
+      "world": "les",
+      "items": {
+        "B": {
+          "one": "bobuľa",
+          "few": "bobule",
+          "many": "bobúľ"
+        },
+        "C": {
+          "one": "hríb",
+          "few": "hríby",
+          "many": "hríbov"
+        },
+        "R": {
+          "one": "pasca",
+          "few": "pasce",
+          "many": "pascí"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "id": "m06-l23",
+  "title": "A whale on a journey",
+  "module": "loops-2",
+  "concepts": [
+    "while"
+  ],
+  "animal": "whale",
+  "signature": true,
+  "world": {
+    "tiles": [
+      ".~~~~~"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ],
+    "items": [
+      [
+        4,
+        0,
+        "B"
+      ]
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "variants": [
+    {
+      "tiles": [
+        "..~~~~~"
+      ],
+      "start": [
+        0,
+        0,
+        "east"
+      ],
+      "items": [
+        [
+          5,
+          0,
+          "B"
+        ]
+      ]
+    }
+  ],
+  "constraints": {
+    "maxLines": 3,
+    "mustUse": [
+      "While"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "say",
+    "for_range",
+    "while",
+    "if",
+    "if_else",
+    "compare",
+    "logic",
+    "not",
+    "is_blocked",
+    "item_here",
+    "item_ahead",
+    "text",
+    "number",
+    "set",
+    "change",
+    "var",
+    "math",
+    "break",
+    "continue",
+    "swim"
+  ],
+  "hints": [
+    "Whales swim! swim(1) goes one square, through water too.",
+    "while not item_here(): swim(1), then grab()."
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Veľrybia cesta",
+      "hints": [
+        "Veľryby plávajú! swim(1) prejde jedno políčko, aj cez vodu.",
+        "while not item_here(): swim(1), potom grab()."
+      ]
+    }
+  }
+}

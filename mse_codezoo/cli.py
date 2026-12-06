@@ -1356,7 +1356,7 @@ def class_list() -> None:
 @class_.command("add-player")
 @click.argument("class_name")
 @click.argument("name")
-@click.option("--picture", required=True, help="One of the 32 class pictures (monkey, cat, ...).")
+@click.option("--picture", required=True, help="One of the animal pictures (monkey, zebra, ...).")
 @click.option("--cub", is_flag=True, help="Start in Cub mode (ages 6-8).")
 @_profile_errors
 def class_add_player(class_name: str, name: str, picture: str, cub: bool) -> None:

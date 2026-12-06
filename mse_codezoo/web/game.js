@@ -17,7 +17,7 @@ import { GAME_PALETTE, createWorkspace } from "./blocks.js";
 import "./look.js"; // the "Look and feel" settings apply here too
 import { reducedMotion, setupStageButton } from "./look.js";
 import { fillLangSelect, initialLang, setLang, t, translatePage } from "./i18n.js";
-import { music, sfx, setupSoundButton } from "./fun.js";
+import { music, setupAnimalVoiceButton, sfx, setupSoundButton } from "./fun.js";
 import { setupRecordingPill } from "./anim-export.js";
 import { icon } from "./icons.js";
 import { decodeShare, encodeShare } from "./share.js";
@@ -1388,6 +1388,7 @@ function wire() {
   setupSoundButton($("sounds"));
   setupRecordingPill();
   setupMusicButton();
+  setupAnimalVoiceButton($("animal-voice"), $("animal-select"));
   $("lanes-box").addEventListener("toggle", () => $("lanes-box").open && drawLanes());
   $("play").addEventListener("click", play);
   $("stop").addEventListener("click", stop);

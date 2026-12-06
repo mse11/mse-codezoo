@@ -1,0 +1,82 @@
+{
+  "id": "m06-l22",
+  "title": "The dragon's roar",
+  "module": "loops-2",
+  "concepts": [
+    "while"
+  ],
+  "animal": "dragon",
+  "signature": true,
+  "world": {
+    "tiles": [
+      "..o.o.B#"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "variants": [
+    {
+      "tiles": [
+        ".o..o.o.B"
+      ],
+      "start": [
+        0,
+        0,
+        "east"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxLines": 4,
+    "mustUse": [
+      "While"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "say",
+    "for_range",
+    "while",
+    "if",
+    "if_else",
+    "compare",
+    "logic",
+    "not",
+    "is_blocked",
+    "item_here",
+    "item_ahead",
+    "text",
+    "number",
+    "set",
+    "change",
+    "var",
+    "math",
+    "break",
+    "continue",
+    "roar"
+  ],
+  "hints": [
+    "A guard 👁️ watches some squares. One roar() scares away every guard in the line ahead.",
+    "Roar once, then step until you are on the {B}: while not item_here(): step(1)"
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Dračí rev",
+      "hints": [
+        "Niektoré políčka stráži stráž 👁️. Jeden roar() odoženie všetky stráže v rade pred tebou.",
+        "Raz zarev, potom kráčaj, kým nie si na {B}: while not item_here(): step(1)"
+      ]
+    }
+  }
+}

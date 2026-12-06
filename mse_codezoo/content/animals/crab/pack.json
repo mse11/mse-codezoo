@@ -1,0 +1,67 @@
+{
+  "id": "crab",
+  "animal": "crab",
+  "world": "beach",
+  "group": "water",
+  "emoji": "🦀",
+  "tricks": [
+    "smash"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "smash": "smash"
+  },
+  "items": {
+    "B": "shell",
+    "C": "pearl",
+    "R": "jellyfish"
+  },
+  "names": {
+    "en": {
+      "animal": "crab",
+      "world": "beach",
+      "items": {
+        "B": {
+          "one": "shell",
+          "many": "shells"
+        },
+        "C": {
+          "one": "pearl",
+          "many": "pearls"
+        },
+        "R": {
+          "one": "jellyfish",
+          "many": "jellyfish"
+        }
+      }
+    },
+    "sk": {
+      "animal": "krab",
+      "world": "pláž",
+      "items": {
+        "B": {
+          "one": "mušľa",
+          "few": "mušle",
+          "many": "mušlí"
+        },
+        "C": {
+          "one": "perla",
+          "few": "perly",
+          "many": "perál"
+        },
+        "R": {
+          "one": "medúza",
+          "few": "medúzy",
+          "many": "medúz"
+        }
+      }
+    }
+  }
+}

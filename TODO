@@ -14,16 +14,3 @@ For each sound:
 2. Add slight pitch/timing randomization on each trigger so repetitive sounds feel natural in gameplay.
 3. On animal selection add button so I can click and preview each animal sound immediately in my browser.
 
-ANIMATIONS:
-Act as a senior game developer and technical animator.
-
-I want to add an animation export feature so I can share recorded animation data and ask for motion/animation improvements- so add to settings export section 
-
-Please implement a clean, modular `AnimationExporter` utility with the following requirements:
-1. **Format:** Export captured animation data as structured **JSON** (with a clear schema: metadata like `fps`, `duration`, `characterId`/`name`, `clipName`, and a `frames` array containing `time`, `frame`, and per-bone/per-part transforms such as `position`, `rotation` [Euler or quaternion], and `scale`, plus any relevant physics/movement state like velocity or grounded status).
-2. **Controls:** Support starting/stopping recording, capturing at a fixed target sample rate (e.g., 30 or 60 FPS), and downloading the result as a `.json` file (plus an optional `copyToClipboard()` helper for short clips).
-3. **Safety & Performance:** Keep recording lightweight so it doesn't noticeably hurt frame rate during gameplay, and handle missing bones or optional properties gracefully.
-4. **Integration Example:** Show how to hook it into my animation loop (`update(delta)` / `animate`) and how to inspect a sample exported frame.
-
-Here is how my current character/animation system is structured:
-- [PASTE YOUR ANIMATION / CHARACTER / LOOP CODE OR DESCRIBE YOUR BONES, MESHES, AND ENGINE/LIBRARY, e.g., Three.js, Babylon.js, custom JS]

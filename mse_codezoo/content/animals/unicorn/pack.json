@@ -1,0 +1,67 @@
+{
+  "id": "unicorn",
+  "animal": "unicorn",
+  "world": "enchanted meadow",
+  "group": "fantasy",
+  "emoji": "🦄",
+  "tricks": [
+    "gallop"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "gallop": "gallop"
+  },
+  "items": {
+    "B": "flower",
+    "C": "carrot",
+    "R": "thorn"
+  },
+  "names": {
+    "en": {
+      "animal": "unicorn",
+      "world": "enchanted meadow",
+      "items": {
+        "B": {
+          "one": "flower",
+          "many": "flowers"
+        },
+        "C": {
+          "one": "carrot",
+          "many": "carrots"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        }
+      }
+    },
+    "sk": {
+      "animal": "jednorožec",
+      "world": "čarovná lúka",
+      "items": {
+        "B": {
+          "one": "kvet",
+          "few": "kvety",
+          "many": "kvetov"
+        },
+        "C": {
+          "one": "mrkva",
+          "few": "mrkvy",
+          "many": "mrkiev"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        }
+      }
+    }
+  }
+}

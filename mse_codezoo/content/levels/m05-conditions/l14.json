@@ -1,0 +1,80 @@
+{
+  "id": "m05-l14",
+  "title": "Run, rabbit, run",
+  "module": "conditions",
+  "concepts": [
+    "if",
+    "for"
+  ],
+  "animal": "rabbit",
+  "signature": true,
+  "world": {
+    "tiles": [
+      ".R.B..B.R..B"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "variants": [
+    {
+      "tiles": [
+        "..B..R.B..R.B"
+      ],
+      "start": [
+        0,
+        0,
+        "east"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxLines": 4,
+    "mustUse": [
+      "If"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "say",
+    "for_range",
+    "if",
+    "if_else",
+    "compare",
+    "logic",
+    "not",
+    "is_blocked",
+    "item_here",
+    "item_ahead",
+    "text",
+    "number",
+    "set",
+    "change",
+    "var",
+    "math",
+    "sprint"
+  ],
+  "hints": [
+    "sprint() runs ahead and stops on the next thing. It might be a {B} or a {R}!",
+    "Five times: sprint(), and if item_here() == \"carrot\": grab()."
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Utekaj, zajko",
+      "hints": [
+        "sprint() beží dopredu a zastaví na ďalšej veci. Môže to byť {B} alebo {R}!",
+        "Päťkrát: sprint() a if item_here() == \"carrot\": grab()."
+      ]
+    }
+  }
+}

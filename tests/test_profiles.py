@@ -50,7 +50,7 @@ def test_add_find_and_list(store):
     [
         ("", "fox", "type a name"),
         ("x" * 25, "fox", "at most 24"),
-        ("Tom", "dragon", "Pick one of these pictures"),
+        ("Tom", "kraken", "Pick one of these pictures"),
     ],
 )
 def test_add_rejects_bad_input(store, name, picture, message):

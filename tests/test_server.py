@@ -303,7 +303,7 @@ def test_players_progress_time_and_grown_ups(base_url):
 @pytest.mark.parametrize(
     ("path", "body", "status"),
     [
-        ("/api/profiles", {"name": "Tom", "picture": "dragon"}, 400),
+        ("/api/profiles", {"name": "Tom", "picture": "kraken"}, 400),
         ("/api/profiles/p00000000/time", {"seconds": 30}, 400),
         ("/api/profiles/p00000000/time", {"seconds": "lots"}, 400),
         ("/api/parent/fly", {}, 404),

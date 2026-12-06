@@ -1,0 +1,81 @@
+{
+  "id": "dog",
+  "animal": "dog",
+  "world": "farm",
+  "group": "farm",
+  "emoji": "🐶",
+  "tricks": [
+    "sniff",
+    "hide",
+    "guard_ahead"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "sniff": "sniff",
+    "hide": "hide",
+    "guard_ahead": "guard_ahead"
+  },
+  "items": {
+    "B": "bone",
+    "C": "steak",
+    "R": "thorn",
+    "E": "egg"
+  },
+  "names": {
+    "en": {
+      "animal": "dog",
+      "world": "farm",
+      "items": {
+        "B": {
+          "one": "bone",
+          "many": "bones"
+        },
+        "C": {
+          "one": "steak",
+          "many": "steaks"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        },
+        "E": {
+          "one": "egg",
+          "many": "eggs"
+        }
+      }
+    },
+    "sk": {
+      "animal": "pes",
+      "world": "farma",
+      "items": {
+        "B": {
+          "one": "kosť",
+          "few": "kosti",
+          "many": "kostí"
+        },
+        "C": {
+          "one": "steak",
+          "few": "steaky",
+          "many": "steakov"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        },
+        "E": {
+          "one": "vajíčko",
+          "few": "vajíčka",
+          "many": "vajíčok"
+        }
+      }
+    }
+  }
+}

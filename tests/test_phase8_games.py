@@ -52,7 +52,7 @@ def test_game_json_draws_the_world_in_the_language():
         {"rules": {"win": "everything"}},
         {"rules": {"win": {"score": 0}}},
         {"max_ticks": 0},
-        {"animal": "dragon"},
+        {"animal": "kraken"},
         {"world": {"tiles": ["..#"], "start": [2, 0, "east"]}},
     ],
 )

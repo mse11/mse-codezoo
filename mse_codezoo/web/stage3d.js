@@ -10,6 +10,7 @@ const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 import { animationExporter } from "./anim-export.js";
 import { ART, rememberArt } from "./art.js";
 import { makeRealAnimal } from "./models-real.js";
+import { MORE_ANIMALS, makeMoreAnimal } from "./models-more.js";
 import { blinkAmount, frames, idleMotion, motionOf, settle, stepPose } from "./motion.js";
 import { cyclesPerSquare, gaitOf, idlePose, restBlend, walkPose } from "./gait.js";
 import { EMOJI as ITEM_EMOJI, missBubble } from "./stage.js";
@@ -35,7 +36,20 @@ const GROUND = {
   gorilla: [0x689f38, 0x7cb342, 0x33691e],
   tiger: [0x7cb342, 0x8bc34a, 0x3e6b2f],
   lemur: [0x8bc34a, 0x9ccc65, 0x4e7a2f],
+  // the farm: a mown meadow by a dirt-brown edge; the magic land: soft mint and lilac
+  farm: [0x9ccc65, 0xa5d46a, 0x8d6e4e],
+  fantasy: [0xb9e4c9, 0xd4c4f0, 0x9575cd],
 };
+// the newer animals live in the worlds above: scenery (ground, rocks, plants, trees) by
+// whose world each one shares
+const SCENE = {
+  panda: "gorilla", parrot: "monkey", sloth: "monkey",
+  owl: "fox", hedgehog: "fox", koala: "lemur", snail: "bee", butterfly: "bee", ladybug: "bee",
+  crab: "octopus", dolphin: "octopus", whale: "octopus", turtle: "beaver", frog: "beaver", flamingo: "beaver",
+  cat: "farm", chick: "farm", dog: "farm", horse: "farm", mouse: "farm", pig: "farm", rabbit: "farm",
+  dragon: "fantasy", unicorn: "fantasy",
+};
+const sceneOf = (id) => SCENE[id] || id;
 // the savanna's worlds: dry golden grass, flat-topped acacia trees, sandy rocks
 const SAVANNA = new Set(["lion", "elephant", "giraffe", "zebra", "hyena", "leopard", "gazelle", "hippo", "rhino"]);
 const ARMS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
@@ -494,6 +508,8 @@ function buildAnimal(kind) {
   if (kind === "gazelle") return makeGazelle();
   if (kind === "hippo") return makeHippo();
   if (kind === "rhino") return makeRhino();
+  const more = makeMoreAnimal(kind, { THREE, blob, at, tube, soft, seg, limb, dome, cartoon, cuteFace, quadruped, finishQuadruped, roundEars, snout });
+  if (more) return more;
   return makeMonkey();
 }
 
@@ -2040,7 +2056,7 @@ function makePlayerRing(number) {
 // Game mode critters (game.js): an animal of the zoo when the kind is one, else a little
 // creature of simple shapes. Kinds are the program's own words (`Guard(..., kind="ghost")`).
 const ANIMALS = new Set(["monkey", "penguin", "beaver", "fox", "octopus", "bee", "lion", "elephant", "giraffe", "zebra",
-  "gorilla", "hyena", "lemur", "leopard", "tiger", "gazelle", "hippo", "rhino"]);
+  "gorilla", "hyena", "lemur", "leopard", "tiger", "gazelle", "hippo", "rhino", ...MORE_ANIMALS]);
 const CRITTER_COLOURS = [0xe53935, 0x8e24aa, 0x1e88e5, 0xfb8c00, 0x00897b, 0x6d4c41, 0xc0ca33];
 
 function makeCritter(kind) {
@@ -2347,7 +2363,8 @@ export class Stage3D {
     this.width = width;
     this.height = height;
 
-    const [tileA, tileB, edge] = GROUND[pack.id] || GROUND.monkey;
+    const scene = sceneOf(pack.id);
+    const [tileA, tileB, edge] = GROUND[scene] || GROUND.monkey;
     const ground = roundedBox(width + 0.6, 0.3, height + 0.6, 0.08, edge);
     ground.position.set((width - 1) / 2, -0.2, (height - 1) / 2);
     // a layer of earth under the grass, like a slice of cake: the board reads as a little world
@@ -2367,7 +2384,7 @@ export class Stage3D {
         board.add(tile);
         this.tiles.set(`${x},${y}`, tile);
         if (kind === "t") {
-          const tree = SAVANNA.has(pack.id) ? makeAcacia(x * 3 + y) : makeTree(x * 3 + y);
+          const tree = SAVANNA.has(scene) ? makeAcacia(x * 3 + y) : makeTree(x * 3 + y);
           tree.position.set(x, 0, y);
           board.add(tree);
         }
@@ -2379,8 +2396,8 @@ export class Stage3D {
       }
     }
     // a few plants around the edge, placed the same way every time
-    for (let i = 0; pack.id !== "penguin" && i < width + height; i++) {
-      const plant = makePlant(i, pack.id);
+    for (let i = 0; scene !== "penguin" && i < width + height; i++) {
+      const plant = makePlant(i, scene);
       const side = i % 4;
       const along = (i * 7) % Math.max(width, height);
       const x = side === 0 ? -0.75 : side === 1 ? width - 0.25 : Math.min(along, width - 1);
@@ -2390,7 +2407,7 @@ export class Stage3D {
       board.add(plant);
     }
     for (const [x, y] of world.walls) {
-      const rock = makeRock(x * 5 + y * 3, pack.id);
+      const rock = makeRock(x * 5 + y * 3, scene);
       rock.position.set(x, 0, y);
       rock.rotation.y = (x * 3 + y * 5) % 6;
       board.add(rock);

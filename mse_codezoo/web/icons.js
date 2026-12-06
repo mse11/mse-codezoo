@@ -5,6 +5,7 @@
 //   icon("note")      sounds on (🎵)        icon("music")       game music (🎶)
 //   icon("speaker")   read it aloud (🔊)    icon("speaker-off") quiet (🔇)
 //   icon("guide")     the guide's voice (🗣️), a head speaking
+//   icon("animal-voice") hear the chosen animal (a paw print calling out)
 //
 // The shapes are drawn here (no icon font or files), on a 24 x 24 grid.
 
@@ -26,6 +27,8 @@ const SHAPES = {
   cartoon: `<circle cx="12" cy="12" r="8.8"/><circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/><path d="M8 13.8a4.6 4.6 0 0 0 8 0"/><path d="M16.8 5.6a5 5 0 0 1 2 2.3" opacity="0.6"/>`,
   // realistic: a paw print, the mark a real animal leaves
   realistic: `<ellipse cx="12" cy="16" rx="4.6" ry="3.8" fill="currentColor" stroke="none"/><ellipse cx="6" cy="10.5" rx="1.9" ry="2.4" fill="currentColor" stroke="none"/><ellipse cx="9.8" cy="6.5" rx="1.9" ry="2.5" fill="currentColor" stroke="none"/><ellipse cx="14.2" cy="6.5" rx="1.9" ry="2.5" fill="currentColor" stroke="none"/><ellipse cx="18" cy="10.5" rx="1.9" ry="2.4" fill="currentColor" stroke="none"/>`,
+  // an animal's voice: a paw print calling out, with two sound waves
+  "animal-voice": `<ellipse cx="8" cy="16" rx="3.6" ry="3" fill="currentColor" stroke="none"/><ellipse cx="3.6" cy="11.4" rx="1.4" ry="1.8" fill="currentColor" stroke="none"/><ellipse cx="6.4" cy="8" rx="1.4" ry="1.9" fill="currentColor" stroke="none"/><ellipse cx="9.8" cy="8" rx="1.4" ry="1.9" fill="currentColor" stroke="none"/><ellipse cx="12.5" cy="11.4" rx="1.4" ry="1.8" fill="currentColor" stroke="none"/><path d="M16 9.5a4 4 0 0 1 0 5M19 6.8a8 8 0 0 1 0 10.4"/>`,
   movie: `<rect x="3" y="9.5" width="18" height="11" rx="2"/><path d="M3.4 9.5L2.9 6.8 19.6 3.6l.6 2.8z"/><path d="M7.2 6l2.6 2.6M11.7 5.1l2.6 2.6M16.2 4.3l2.6 2.6"/><path d="M10 13v4.5l4-2.25z" fill="currentColor"/>`,
 };
 

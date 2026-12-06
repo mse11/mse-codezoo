@@ -1,0 +1,67 @@
+{
+  "id": "rabbit",
+  "animal": "rabbit",
+  "world": "farm",
+  "group": "farm",
+  "emoji": "🐰",
+  "tricks": [
+    "sprint"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "sprint": "sprint"
+  },
+  "items": {
+    "B": "carrot",
+    "C": "clover",
+    "R": "thorn"
+  },
+  "names": {
+    "en": {
+      "animal": "rabbit",
+      "world": "farm",
+      "items": {
+        "B": {
+          "one": "carrot",
+          "many": "carrots"
+        },
+        "C": {
+          "one": "clover",
+          "many": "clovers"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        }
+      }
+    },
+    "sk": {
+      "animal": "zajac",
+      "world": "farma",
+      "items": {
+        "B": {
+          "one": "mrkva",
+          "few": "mrkvy",
+          "many": "mrkiev"
+        },
+        "C": {
+          "one": "ďatelina",
+          "few": "ďateliny",
+          "many": "ďatelín"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        }
+      }
+    }
+  }
+}

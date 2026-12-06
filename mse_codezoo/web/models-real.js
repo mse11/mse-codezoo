@@ -10,7 +10,9 @@
 //                  └─ tail_base ─ tail_tip
 // The penguin is a biped (leg_l/leg_r, wing_l/wing_r for its flippers), the bee a flyer
 // (thorax, abdomen, four wings, six small legs) and the octopus a crawler (eight arms of two
-// bones each). Every model lists its bones in userData.bones (the animation exporter records
+// bones each); the other birds are bipeds too, the butterfly and the ladybird flyers, the
+// crab a crawler, and the whale, the dolphin and the snail swimmers (a body, a head and a
+// tail in two bones). Every model lists its bones in userData.bones (the animation exporter records
 // them) and its rig in userData.rig (gait.js moves it). It faces +z, its feet on y = 0.
 //
 // Each animal's surface (fur, hide, feathers, wet skin, fuzz) gives its materials their fine
@@ -20,7 +22,11 @@ let THREE;
 let k;
 
 // what each animal's skin is like (fur unless listed)
-const SURFACE = { elephant: "hide", hippo: "hide", rhino: "hide", penguin: "feathers", octopus: "wet", bee: "fuzz" };
+const SURFACE = {
+  elephant: "hide", hippo: "hide", rhino: "hide", penguin: "feathers", octopus: "wet", bee: "fuzz",
+  owl: "feathers", parrot: "feathers", chick: "feathers", flamingo: "feathers", butterfly: "fuzz", ladybug: "fuzz",
+  whale: "wet", dolphin: "wet", frog: "wet", snail: "wet", crab: "hide", turtle: "hide", dragon: "hide", pig: "hide",
+};
 
 export function makeRealAnimal(kind, kit) {
   const build = BUILDERS[kind];
@@ -804,4 +810,518 @@ const BUILDERS = {
     Object.assign(octopus.userData, { head, eyes, wiggle: arms, bones, rig: { type: "crawler", arms, chest: mantleBone, ears: [] } });
     return octopus;
   },
+  // --- the farm, the magic land and the newer friends ------------------------------------------
+
+  cat() {
+    const q = quadruped({
+      coat: 0xd9893f, belly: 0xf3e2c8, legLen: 0.14, bodyLen: 0.4, chestR: 0.085, hipR: 0.085, legThick: 0.022, headR: 0.075,
+      muzzleR: 0.032, muzzleLen: 0.025, muzzleColor: 0xf3e2c8, nose: 0xd98a8a, ears: "pointed", earInside: 0xe8a8a0,
+      tailLen: 0.3, tailR: 0.012, tailLift: 0.25, feet: "paws", iris: 0x7a9a2a, eyeR: 0.012,
+    });
+    bodyStripes(q.barrel, 0xa8602a, [-0.6, -0.3, 0, 0.3, 0.6], 0.008);
+    bodyStripes(q.hips, 0xa8602a, [-0.3, 0.2], 0.008);
+    return done(q);
+  },
+
+  dog() {
+    const q = quadruped({
+      coat: 0xb98048, belly: 0xefdcc0, legLen: 0.19, bodyLen: 0.46, chestR: 0.11, hipR: 0.095, legThick: 0.028, headR: 0.085,
+      muzzleR: 0.042, muzzleLen: 0.07, muzzleColor: 0xefdcc0, nose: 0x161210, ears: "none", tailLen: 0.18, tailR: 0.014,
+      tailLift: 0.2, feet: "paws", iris: 0x3a2412,
+    });
+    // soft ears that hang down beside the face (each on its own pivot, for twitching)
+    for (const side of [-1, 1]) {
+      const ear = bone(side < 0 ? "ear_left" : "ear_right", side * 0.06, 0.05, -0.01);
+      ear.add(k.at(squash(k.blob(0.04, 0x7a4e28), 0.4, 1.3, 0.8), side * 0.02, -0.04, 0));
+      ear.userData.side = side;
+      q.head.add(ear);
+      q.bones[ear.name] = ear;
+    }
+    return done(q);
+  },
+
+  pig() {
+    const q = quadruped({
+      coat: 0xe8a2ae, belly: 0xf0b8c2, legLen: 0.11, bodyLen: 0.56, chestR: 0.15, hipR: 0.15, wide: 0.95, legThick: 0.035,
+      headR: 0.1, headY: 0.15, muzzleR: 0.045, muzzleLen: 0.05, muzzleColor: 0xe58c9c, nose: 0xd97a8c, ears: "pointed",
+      earInside: 0xd98a9a, tailLen: 0.08, tailR: 0.01, tailLift: 0.12, feet: "hooves", footColor: 0x8a5a5a, iris: 0x3a2412,
+    });
+    const disc = k.at(mesh(new THREE.CylinderGeometry(0.04, 0.042, 0.02, k.seg(18, 8)), 0xe58c9c), 0, -0.022, q.muzzleZ + 0.05);
+    disc.rotation.x = Math.PI / 2;
+    q.head.add(disc);
+    return done(q);
+  },
+
+  horse() {
+    return horseReal({ coat: 0x7a4a2a, mane: 0x2a1a10, lowerLeg: 0x3a2a1e });
+  },
+
+  unicorn() {
+    const unicorn = horseReal({ coat: 0xf6f2fb, mane: 0xd9a8e8, lowerLeg: 0xf6f2fb, hooves: 0xc9a23a });
+    const horn = k.at(cone(0.014, 0.13, 0xe8c45a, { gloss: true }), 0, 0.11, 0.03);
+    horn.rotation.x = 0.45;
+    unicorn.userData.bones.head.children[0].add(horn);
+    return unicorn;
+  },
+
+  dragon() {
+    const q = quadruped({
+      coat: 0x3f8a46, belly: 0xd9c27a, legLen: 0.18, bodyLen: 0.66, chestR: 0.15, hipR: 0.14, legThick: 0.04, neckLen: 0.16,
+      neckAngle: 0.7, neckR: 0.05, headR: 0.09, muzzleR: 0.05, muzzleLen: 0.1, nose: 0x1f4a22, ears: "pointed", earInside: 0x2e6a32,
+      tailLen: 0.5, tailR: 0.03, tailLift: 0.05, feet: "paws", footColor: 0x2e6a32, iris: 0xd9a020,
+    });
+    // spines down the back, two horns, and leathery wings folded on the shoulders
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6;
+      const spike = k.at(cone(0.022, 0.06, 0x2a5a2e), 0, q.chestY + 0.13 - t * 0.04, q.chestZ - t * (q.chestZ - q.hipZ) - 0.02);
+      q.add(spike, "spine");
+    }
+    for (const side of [-1, 1]) {
+      const horn = k.at(cone(0.014, 0.08, 0xe8dcb0), side * 0.04, 0.08, -0.04);
+      horn.rotation.x = -0.6;
+      q.head.add(horn);
+      const wing = k.at(squash(k.blob(0.13, 0x5aa860, { side: THREE.DoubleSide }), 0.08, 0.7, 1), side * 0.13, q.chestY + 0.12, q.chestZ - 0.08);
+      wing.rotation.z = side * 0.9;
+      q.add(wing, "chest");
+    }
+    return done(q);
+  },
+
+  rabbit() {
+    const q = quadruped({
+      coat: 0xd8cfc4, belly: 0xf4f0ea, legLen: 0.08, backLegLen: 0.11, bodyLen: 0.3, chestR: 0.075, hipR: 0.1, legThick: 0.022,
+      headR: 0.07, headY: 0.9, muzzleR: 0.03, muzzleLen: 0.02, muzzleColor: 0xf4f0ea, nose: 0xd98a8a, ears: "long",
+      earSize: 0.5, feet: "paws", iris: 0x3a1a10, eyeR: 0.012,
+    });
+    for (const ear of [q.bones.ear_left, q.bones.ear_right]) {
+      ear.children[0].scale.set(0.5, 3.2, 0.35);
+      ear.rotation.z *= 0.25;
+    }
+    q.setTail(k.at(k.blob(0.035, 0xffffff), 0, q.hipY + 0.03, q.hipZ - 0.08));
+    return done(q);
+  },
+
+  mouse() {
+    const q = quadruped({
+      coat: 0x8f8780, belly: 0xd8d0c8, legLen: 0.04, bodyLen: 0.2, chestR: 0.05, hipR: 0.06, legThick: 0.012, headR: 0.045,
+      muzzleR: 0.02, muzzleLen: 0.03, nose: 0xe08a9a, ears: "round", earSize: 0.55, earInside: 0xe8a8b0,
+      tailLen: 0.24, tailR: 0.006, tailColor: 0xd8a0a8, feet: "paws", footColor: 0xe8b0b8, iris: 0x0a0a0a, eyeR: 0.009,
+    });
+    return done(q);
+  },
+
+  hedgehog() {
+    const q = quadruped({
+      coat: 0x6e5440, belly: 0xd9c4a4, legLen: 0.04, bodyLen: 0.26, chestR: 0.08, hipR: 0.09, legThick: 0.014, headR: 0.055,
+      muzzleR: 0.025, muzzleLen: 0.05, muzzleColor: 0xd9c4a4, nose: 0x111111, ears: "round", earSize: 0.25, earColor: 0xc9b090,
+      feet: "paws", footColor: 0x4a3a2c, iris: 0x0a0a0a, eyeR: 0.009,
+    });
+    // a coat of spines over the back and sides, pointing backwards
+    for (let i = 0; i < 70; i++) {
+      const [theta, phi] = [0.25 + ((i * 0.618) % 1) * 1.2, (i * 2.399) % (Math.PI * 2)];
+      const part = [q.barrel, q.hips][i % 2];
+      const { point, normal } = onSurface(part, theta, phi);
+      const spine = cone(0.008, 0.05, i % 4 ? 0x3e2e22 : 0xe0d0b8);
+      spine.position.copy(point).addScaledVector(normal, 0.015);
+      spine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal.clone().add(new THREE.Vector3(0, 0, -0.8)).normalize());
+      part.parent.add(spine);
+    }
+    return done(q);
+  },
+
+  panda() {
+    const q = quadruped({
+      coat: 0xf2f0ea, legLen: 0.15, bodyLen: 0.5, chestR: 0.16, hipR: 0.15, wide: 0.92, legThick: 0.06, headR: 0.12, headY: 0.4,
+      muzzleR: 0.05, muzzleLen: 0.04, nose: 0x111111, ears: "round", earSize: 0.3, earColor: 0x1a1a1a, earInside: 0x1a1a1a,
+      lowerLeg: 0x1a1a1a, feet: "paws", footColor: 0x1a1a1a, tailLen: 0.05, tailR: 0.02, iris: 0x1a1a1a,
+    });
+    // black legs and shoulder band, black patches round the eyes
+    for (const leg of Object.values(q.legs)) leg.upper.traverse((part) => part.isMesh && part.material.color.setHex(0x1a1a1a));
+    q.add(k.at(squash(k.blob(0.165, 0x1a1a1a), 0.86, 0.55, 0.5), 0, q.chestY + 0.02, q.chestZ), "chest"); // the shoulder band
+    for (const side of [-1, 1]) q.head.add(k.at(squash(k.blob(0.035, 0x1a1a1a), 0.8, 1.1, 0.5), side * 0.06, 0.02, 0.09));
+    return done(q);
+  },
+
+  koala() {
+    const q = quadruped({
+      coat: 0x8e8c90, belly: 0xe2dfda, legLen: 0.13, bodyLen: 0.36, chestR: 0.11, hipR: 0.12, legThick: 0.035, headR: 0.1,
+      headY: 0.55, muzzleR: 0.035, muzzleLen: 0.02, nose: 0x1e1e22, ears: "round", earSize: 0.55, earInside: 0xece8e2,
+      feet: "paws", footColor: 0x4a4a4e, iris: 0x1a1a1a,
+    });
+    q.head.add(k.at(squash(k.blob(0.035, 0x1e1e22, { gloss: true }), 0.9, 1.3, 0.8), 0, 0.0, 0.1)); // the big nose
+    return done(q);
+  },
+
+  sloth() {
+    const q = quadruped({
+      coat: 0x7d6650, belly: 0x9a8268, legLen: 0.2, backLegLen: 0.14, bodyLen: 0.42, chestR: 0.11, hipR: 0.11, legThick: 0.028,
+      headR: 0.085, headY: 0.5, muzzleR: 0.035, muzzleLen: 0.02, muzzleColor: 0xe2d2b8, nose: 0x2a1e16, ears: "none",
+      feet: "paws", footColor: 0x3a2a1e, iris: 0x1a1a1a,
+    });
+    q.head.add(k.at(squash(k.blob(0.07, 0xe2d2b8), 0.95, 0.8, 0.5), 0, 0, 0.04));
+    for (const side of [-1, 1]) {
+      const stripe = k.at(squash(k.blob(0.025, 0x2a1e16), 1.6, 0.6, 0.5), side * 0.04, 0.015, 0.07);
+      stripe.rotation.z = side * 0.35;
+      q.head.add(stripe);
+    }
+    return done(q);
+  },
+
+  turtle() {
+    const q = quadruped({
+      coat: 0x7a8a4a, legLen: 0.06, bodyLen: 0.36, chestR: 0.08, hipR: 0.08, wide: 1.2, legThick: 0.03, headR: 0.055,
+      headY: 0.3, muzzleR: 0.03, muzzleLen: 0.02, nose: 0x3a4a2a, ears: "none", tailLen: 0.06, tailR: 0.012,
+      feet: "paws", iris: 0x1a1a1a, eyeR: 0.01,
+    });
+    // the shell: a high dome over the back with plates on it, and the flat plastron under it
+    const middle = (q.chestZ + q.hipZ) / 2;
+    const shell = q.add(k.at(squash(k.blob(0.2, 0x5a4a2a), 0.95, 0.55, 1.05), 0, q.chestY + 0.03, middle), "spine");
+    coatMarks([shell], 13, 0x8a7a44, 0.045, golden, { stretch: 1 });
+    q.add(k.at(squash(k.blob(0.18, 0xc9b67a), 1, 0.2, 1.05), 0, q.chestY - 0.06, middle), "spine");
+    return done(q);
+  },
+
+  frog() {
+    const q = quadruped({
+      coat: 0x5a9a3a, belly: 0xd8e8b0, legLen: 0.06, backLegLen: 0.07, bodyLen: 0.26, chestR: 0.08, hipR: 0.09, wide: 1.1,
+      legThick: 0.025, headR: 0.08, headY: 0.2, muzzleR: 0.06, muzzleLen: 0.02, muzzleWide: 1.4, nose: 0x3a6a2a, ears: "none",
+      feet: "paws", footColor: 0xe0a030, iris: 0xc89a20, eyeR: 0.02, eyeY: 0.65,
+    });
+    coatMarks([q.barrel, q.hips], 14, 0x3a6a2a, 0.018, golden);
+    return done(q);
+  },
+
+  owl() {
+    const owl = bird({ coat: 0x7a5a3e, belly: 0xe4d2b4, wing: 0x5a4030, height: 0.08, bodyR: 0.13, headR: 0.1, beak: 0x3a3a3a, feet: 0x9a8a6a, eyeR: 0.022, iris: 0xe8a020, beakDown: 1.1 });
+    for (const side of [-1, 1]) {
+      const tuft = k.at(cone(0.018, 0.06, 0x5a4030), side * 0.06, 0.09, -0.01);
+      tuft.rotation.z = -side * 0.35;
+      owl.userData.head.add(tuft);
+    }
+    owl.userData.head.add(k.at(squash(k.blob(0.085, 0xe4d2b4), 1.15, 0.95, 0.45), 0, -0.005, 0.055)); // the face disc
+    return owl;
+  },
+
+  parrot() {
+    const parrot = bird({ coat: 0xc8302a, belly: 0xd8402e, wing: 0x1e78c8, height: 0.08, bodyR: 0.09, headR: 0.07, beak: 0xe8dcc0, feet: 0x5a5a5a, iris: 0xf0c040, beakDown: 1.3, beakLen: 0.06, tail: 0x1e78c8, tailLen: 0.2 });
+    parrot.userData.head.add(k.at(squash(k.blob(0.04, 0xf2f0ea), 1.2, 0.8, 0.5), 0, 0, 0.05));
+    return parrot;
+  },
+
+  chick() {
+    return bird({ coat: 0xf2c94c, belly: 0xf6d870, wing: 0xe8b830, height: 0.05, bodyR: 0.09, headR: 0.07, beak: 0xe8822a, feet: 0xe8822a, iris: 0x0a0a0a, beakLen: 0.035 });
+  },
+
+  flamingo() {
+    const flamingo = bird({ coat: 0xef8aa8, belly: 0xf2a0b8, wing: 0xe06890, height: 0.42, bodyR: 0.1, headR: 0.05, beak: 0xf0e8dc, feet: 0xe07090, legColor: 0xe07090, iris: 0xf0c040, beakDown: 1.6, beakLen: 0.07, neckLen: 0.28 });
+    flamingo.userData.tall = 0.5;
+    return flamingo;
+  },
+
+  butterfly() {
+    return insect({ body: 0x2a2420, wings: [0xe8822a, 0xd8622a], spots: 0x1a1410, wingSize: 0.13, shell: null });
+  },
+
+  ladybug() {
+    return insect({ body: 0x1a1a1a, wings: [0xe8f0ff, 0xe8f0ff], spots: null, wingSize: 0.08, shell: 0xd8302a });
+  },
+
+  whale() {
+    return swimmer({ skin: 0x3e6a96, belly: 0xdfe6ee, length: 0.62, radius: 0.2, fin: false, flukes: 0.13, beak: 0, eyeR: 0.014, grooves: true });
+  },
+
+  dolphin() {
+    return swimmer({ skin: 0x6e8ca6, belly: 0xe8eef2, length: 0.52, radius: 0.11, fin: true, flukes: 0.08, beak: 0.07, eyeR: 0.012 });
+  },
+
+  snail() {
+    const snail = swimmer({ skin: 0xb8a27a, belly: 0xc8b48a, length: 0.36, radius: 0.06, fin: false, flukes: 0, beak: 0, eyeR: 0.011, stalks: true, flat: true });
+    // the spiral shell on its back, on the body's bone so it rocks along
+    const chest = snail.userData.bones.chest;
+    const shell = k.at(new THREE.Group(), 0, 0.12, -0.05);
+    shell.add(squash(k.blob(0.11, 0x8a4a22), 0.65, 1, 1));
+    const turns = [];
+    for (let i = 0; i <= 36; i++) turns.push([0.07, Math.sin(i * 0.33) * 0.1 * (1 - i / 44), Math.cos(i * 0.33) * 0.1 * (1 - i / 44)]);
+    shell.add(k.tube(turns, 0.018, 0xc8834a));
+    chest.add(shell);
+    return snail;
+  },
+
+  crab() {
+    // a shore crab, a crawler: a wide shell, six walking legs and two claws (arms of two bones
+    // each), eyes on stalks
+    const crab = new THREE.Group();
+    crab.userData.isRoot = true;
+    const red = 0xc8442e;
+    const bones = {};
+    const arms = [];
+    const body = bone("body", 0, 0.1, 0);
+    crab.add(body);
+    body.add(squash(k.blob(0.12, red), 1.35, 0.5, 1), k.at(squash(k.blob(0.1, 0xe8a088), 1.3, 0.3, 0.9), 0, -0.03, 0.01));
+    let n = 0;
+    for (const side of [-1, 1]) {
+      for (const z of [0.05, -0.01, -0.07]) {
+        const leg = bone(`arm_${n}`, side * 0.13, 0, z);
+        leg.rotation.y = side < 0 ? Math.PI : 0;
+        leg.add(k.tube([[0, 0, 0], [0.06, 0.03, 0], [0.1, 0.0, 0]], 0.012, red));
+        const tip = bone(`arm_${n}_tip`, 0.1, 0, 0);
+        tip.add(k.tube([[0, 0, 0], [0.03, -0.05, 0], [0.04, -0.095, 0]], 0.009, red));
+        leg.add(tip);
+        body.add(leg);
+        Object.assign(bones, { [leg.name]: leg, [tip.name]: tip });
+        arms.push(leg);
+        n++;
+      }
+      const claw = bone(`arm_${n}`, side * 0.1, 0, 0.09);
+      claw.add(k.tube([[0, 0, 0], [side * 0.04, 0.01, 0.05], [side * 0.05, 0.02, 0.09]], 0.016, red));
+      const pincer = bone(`arm_${n}_tip`, side * 0.05, 0.02, 0.09);
+      pincer.add(k.at(squash(k.blob(0.04, red), 0.8, 0.6, 1.3), 0, 0, 0.03));
+      claw.add(pincer);
+      body.add(claw);
+      Object.assign(bones, { [claw.name]: claw, [pincer.name]: pincer });
+      arms.push(claw);
+      n++;
+    }
+    const head = bone("head", 0, 0.04, 0.09);
+    body.add(head);
+    const eyes = [-1, 1].map((side, i) => {
+      head.add(k.at(k.limb(0.006, 0.04, red), side * 0.03, 0.03, 0));
+      const eye = k.at(realEye(0.012), side * 0.03, 0.065, 0);
+      eye.name = i ? "eye_right" : "eye_left";
+      head.add(eye);
+      return eye;
+    });
+    Object.assign(bones, { body, head, eye_left: eyes[0], eye_right: eyes[1] });
+    crab.rotation.order = "YXZ";
+    Object.assign(crab.userData, { head, eyes, bones, rig: { type: "crawler", arms, chest: body, ears: [] } });
+    return crab;
+  },
 };
+
+// --- shared bodies of the newer animals --------------------------------------------------------
+
+// a horse foal (and the unicorn): long legs, a neck held up, a long face, a mane down the neck
+function horseReal({ coat, mane, lowerLeg, hooves = 0x2b241f }) {
+  const q = quadruped({
+    coat, legLen: 0.34, bodyLen: 0.64, chestR: 0.14, hipR: 0.14, neckLen: 0.24, neckAngle: 0.95, neckR: 0.058, headR: 0.085,
+    muzzleR: 0.05, muzzleLen: 0.16, nose: 0x2a2220, ears: "pointed", earInside: 0x3a2a20, headDown: 0.6, tailLen: 0.3,
+    tailR: 0.02, tailColor: mane, tuft: mane, feet: "hooves", footColor: hooves, lowerLeg, lowerThin: 0.75, iris: 0x1a120c,
+  });
+  for (let i = 0; i < 8; i++) {
+    const t = i / 7;
+    q.add(k.at(squash(k.blob(0.03, mane), 0.5, 1.2, 1), 0, q.chestY + 0.16 + t * 0.2, q.chestZ + 0.04 + t * 0.12), "neck");
+  }
+  const horse = done(q);
+  horse.userData.tall = 0.35;
+  return horse;
+}
+
+// A bird on two legs, a biped like the penguin: a round body on the pelvis, a chest with two
+// folded wings, a neck and a head with a beak whose lower half opens. `height` is how long
+// the legs are (a flamingo's are long), `neckLen` gives a long curved neck.
+function bird(o) {
+  const animal = new THREE.Group();
+  animal.userData.isRoot = true;
+  const bones = {};
+  const H = o.height;
+  const r = o.bodyR;
+  const footR = Math.max(0.025, r * 0.3);
+  const pelvis = bone("pelvis", 0, H + 0.02, 0);
+  const spine = bone("spine");
+  const chest = bone("chest", 0, r * 0.9, 0.01);
+  animal.add(pelvis);
+  pelvis.add(spine);
+  spine.add(chest);
+  pelvis.add(k.at(squash(k.blob(r, o.coat), 0.9, 0.95, 1), 0, r * 0.6, -0.01), k.at(squash(k.blob(r * 0.85, o.belly), 0.85, 0.9, 0.7), 0, r * 0.55, r * 0.3));
+  chest.add(k.at(squash(k.blob(r * 0.82, o.coat), 0.9, 1, 0.95), 0, 0, 0), k.at(squash(k.blob(r * 0.7, o.belly), 0.85, 0.95, 0.7), 0, -0.01, r * 0.3));
+  const legs = {};
+  const upperLen = H * 0.55;
+  const lowerLen = Math.max(H - upperLen - footR * 0.3, 0.005);
+  for (const [key, side] of [["l", -1], ["r", 1]]) {
+    const upper = bone(`leg_${key}_upper`, side * r * 0.4, -0.02, 0.01);
+    upper.add(taper(Math.max(0.01, r * 0.12), Math.max(0.008, r * 0.08), upperLen, o.legColor ?? o.feet));
+    const lower = bone(`leg_${key}_lower`, 0, -upperLen, 0);
+    lower.add(taper(Math.max(0.008, r * 0.08), Math.max(0.007, r * 0.07), lowerLen, o.legColor ?? o.feet));
+    const foot = bone(`foot_${key}`, 0, -lowerLen, 0);
+    foot.add(k.at(squash(k.blob(footR, o.feet), 1, 0.3, 1.5), 0, 0, footR));
+    lower.add(foot);
+    upper.add(lower);
+    pelvis.add(upper);
+    Object.assign(bones, { [upper.name]: upper, [lower.name]: lower, [foot.name]: foot });
+    legs[key] = { upper, lower, foot, length: H, back: false };
+    const wing = bone(`wing_${key}_upper`, side * r * 0.78, r * 0.25, -0.01);
+    wing.add(k.at(squash(k.blob(r * 0.55, o.wing), 0.25, 1.1, 1.1), 0, -r * 0.35, -r * 0.1));
+    const tip = bone(`wing_${key}_lower`, 0, -r * 0.7, -r * 0.1);
+    tip.add(k.at(squash(k.blob(r * 0.4, o.wing), 0.2, 0.9, 1.2), 0, -r * 0.2, -r * 0.15));
+    wing.add(tip);
+    wing.rotation.z = side * 0.12;
+    chest.add(wing);
+    Object.assign(bones, { [wing.name]: wing, [tip.name]: tip });
+  }
+  const tail = bone("tail_base", 0, r * 0.45, -r * 0.85);
+  const tailLen = o.tailLen ?? r * 0.6;
+  const feather = k.at(squash(k.blob(tailLen * 0.5, o.tail ?? o.wing), 0.5, 0.18, 1), 0, -tailLen * 0.15, -tailLen * 0.45);
+  feather.rotation.x = 0.35;
+  tail.add(feather);
+  pelvis.add(tail);
+  const neck = bone("neck", 0, r * 0.7, r * 0.05);
+  chest.add(neck);
+  const head = bone("head", 0, o.headR * 0.75, 0.01);
+  if (o.neckLen) {
+    const L = o.neckLen;
+    const path = [[0, 0, 0], [0, L * 0.35, r * 0.35], [0, L * 0.65, -r * 0.05], [0, L, r * 0.2]];
+    neck.add(k.tube(path, o.headR * 0.38, o.coat));
+    head.position.set(0, L + o.headR * 0.4, r * 0.25);
+  }
+  neck.add(head);
+  head.add(squash(k.blob(o.headR, o.coat), 0.95, 1, 1.02));
+  const beakLen = o.beakLen ?? o.headR * 0.9;
+  const upperBeak = k.at(squash(cone(o.headR * 0.28, beakLen, o.beak, { gloss: true }), 1, 1, 0.75), 0, -o.headR * 0.12, o.headR * 0.85 + beakLen * 0.35);
+  upperBeak.rotation.x = Math.PI / 2 + (o.beakDown ?? 0.25) * 0.5;
+  head.add(upperBeak);
+  const jaw = bone("jaw", 0, -o.headR * 0.35, o.headR * 0.6);
+  const lowerBeak = k.at(squash(cone(o.headR * 0.2, beakLen * 0.8, o.beak, { gloss: true }), 1, 1, 0.6), 0, 0, beakLen * 0.35);
+  lowerBeak.rotation.x = Math.PI / 2 + 0.1;
+  jaw.add(lowerBeak);
+  head.add(jaw);
+  const eyes = [-1, 1].map((side, i) => {
+    const eye = k.at(realEye(o.eyeR ?? o.headR * 0.16, o.iris), side * o.headR * 0.6, o.headR * 0.22, o.headR * 0.62);
+    eye.rotation.y = side * 0.7;
+    eye.name = i ? "eye_right" : "eye_left";
+    head.add(eye);
+    return eye;
+  });
+  Object.assign(bones, { pelvis, spine, chest, neck, head, jaw, tail_base: tail, eye_left: eyes[0], eye_right: eyes[1] });
+  animal.rotation.order = "YXZ";
+  Object.assign(animal.userData, {
+    head, eyes, tail, bones,
+    rig: { type: "biped", legs, pelvis, spine, chest, neck, jaw, wings: [bones.wing_l_upper, bones.wing_r_upper], ears: [], legLength: H + 0.02 },
+  });
+  return animal;
+}
+
+// A flying insect, a flyer like the bee: a thorax with six thin legs, an abdomen on its own
+// joint, four wings, a head with antennae. With `shell` (the ladybird) the abdomen is a
+// spotted dome over small see-through wings.
+function insect(o) {
+  const animal = new THREE.Group();
+  animal.userData.isRoot = true;
+  const thorax = bone("thorax", 0, o.shell ? 0.1 : 0.36, 0);
+  animal.add(thorax);
+  thorax.add(squash(k.blob(0.04, o.body), 1, 1, 1.2));
+  const abdomen = bone("abdomen", 0, 0, -0.04);
+  if (o.shell) {
+    abdomen.add(k.at(squash(k.blob(0.12, o.shell, { gloss: true }), 1, 0.75, 1.05), 0, 0.02, -0.06));
+    for (const [x, z] of [[0.05, 0.0], [-0.05, 0.0], [0.07, -0.08], [-0.07, -0.08], [0.03, -0.14], [-0.03, -0.14]]) {
+      const spot = k.at(squash(k.blob(0.022, 0x111111, { gloss: true }), 1, 0.35, 1), x, 0.02 + Math.sqrt(Math.max(0, 0.0144 - x * x - (z + 0.06) ** 2)) * 0.74, z - 0.0);
+      spot.lookAt(x * 6, 0.6, (z + 0.06) * 6);
+      abdomen.add(spot);
+    }
+  } else {
+    abdomen.add(k.at(squash(k.blob(0.03, o.body), 1, 0.9, 3.2), 0, -0.005, -0.08));
+  }
+  thorax.add(abdomen);
+  const bones = { thorax, abdomen };
+  let n = 0;
+  for (const z of [0.02, 0, -0.02]) {
+    for (const side of [-1, 1]) {
+      const leg = bone(`leg_${side < 0 ? "l" : "r"}${(n >> 1) + 1}`, side * 0.025, -0.02, z);
+      const reach = o.shell ? 0.08 : 0.07;
+      leg.add(k.tube([[0, 0, 0], [side * 0.035, -0.02, 0.01], [side * 0.05, -reach, 0.02]], 0.005, o.body));
+      thorax.add(leg);
+      bones[leg.name] = leg;
+      n++;
+    }
+  }
+  const wings = [];
+  for (const [side, back] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) {
+    const pivot = bone(`wing_${back ? "b" : "f"}${side < 0 ? "l" : "r"}`, side * 0.02, 0.03, -back * 0.04);
+    const size = o.wingSize * (back ? 0.75 : 1);
+    const see = o.shell ? { transparent: true, opacity: 0.55, depthWrite: false } : { side: THREE.DoubleSide };
+    const wing = k.blob(size, o.wings[back], see);
+    wing.castShadow = !o.shell;
+    squash(wing, 1, 0.04, 0.7);
+    wing.position.x = side * size * 0.9;
+    wing.rotation.z = side * 0.25;
+    wing.rotation.y = -side * (0.2 + back * 0.35);
+    if (o.spots) {
+      const spot = k.at(squash(k.blob(size * 0.3, o.spots), 1, 0.5, 1), side * size * 0.3, 0.004, 0);
+      spot.castShadow = false;
+      wing.add(spot);
+    }
+    pivot.add(wing);
+    pivot.userData.side = side;
+    thorax.add(pivot);
+    bones[pivot.name] = pivot;
+    wings.push(pivot);
+  }
+  const head = bone("head", 0, 0.01, 0.05);
+  thorax.add(head);
+  head.add(squash(k.blob(0.032, o.body), 1.1, 1, 0.9));
+  const eyes = [-1, 1].map((side, i) => {
+    const eye = k.at(realEye(0.012), side * 0.024, 0.01, 0.015);
+    eye.name = i ? "eye_right" : "eye_left";
+    head.add(eye);
+    return eye;
+  });
+  for (const side of [-1, 1]) head.add(k.tube([[side * 0.01, 0.025, 0.015], [side * 0.025, 0.07, 0.03], [side * 0.04, 0.09, 0.06]], 0.004, o.body));
+  Object.assign(bones, { head, eye_left: eyes[0], eye_right: eyes[1] });
+  animal.rotation.order = "YXZ";
+  Object.assign(animal.userData, { head, eyes, wings, bones, rig: { type: "flyer", chest: thorax, abdomen, ears: [] } });
+  return animal;
+}
+
+// A swimmer (the whale, the dolphin; the snail glides on its foot the same way): one long
+// body on the chest bone, the head at its front, a tail in two bones that beats up and down
+// with flukes at its end, flippers at the sides.
+function swimmer(o) {
+  const animal = new THREE.Group();
+  animal.userData.isRoot = true;
+  const r = o.radius;
+  const L = o.length;
+  const flat = o.flat ? 0.55 : 0.85;
+  const chest = bone("chest", 0, r * flat + 0.005, 0);
+  animal.add(chest);
+  chest.add(squash(k.blob(r, o.skin), 0.95, flat, L / (2 * r) * 0.7));
+  chest.add(k.at(squash(k.blob(r * 0.85, o.belly), 0.8, flat * 0.6, L / (2 * r) * 0.62), 0, -r * flat * 0.35, r * 0.1));
+  if (o.grooves) for (const x of [-0.04, 0, 0.04]) chest.add(k.at(squash(k.blob(r * 0.5, 0xb8c6d6), 0.08, 0.2, 1.5), x, -r * 0.62, L * 0.18));
+  if (o.fin) {
+    const fin = k.at(squash(cone(r * 0.45, r * 0.9, o.skin), 1, 1, 0.3), 0, r * 0.95, -L * 0.05);
+    fin.rotation.x = -0.5;
+    chest.add(fin);
+  }
+  if (!o.flat) {
+    for (const side of [-1, 1]) {
+      const flipper = k.at(squash(k.blob(r * 0.4, o.skin), 1.3, 0.15, 0.6), side * r * 0.95, -r * 0.4, L * 0.15);
+      flipper.rotation.z = side * -0.5;
+      chest.add(flipper);
+    }
+  }
+  const tailBone = bone("tail_base", 0, 0, -L * 0.3);
+  tailBone.add(k.tube([[0, 0, 0], [0, 0.01, -L * 0.15], [0, 0.02, -L * 0.28]], r * 0.35, o.skin));
+  const tailEnd = bone("tail_tip", 0, 0.02, -L * 0.28);
+  if (o.flukes) for (const side of [-1, 1]) {
+    const fluke = k.at(squash(k.blob(o.flukes, o.skin), 1, 0.12, 0.55), side * o.flukes * 0.75, 0, -o.flukes * 0.3);
+    fluke.rotation.y = side * 0.4;
+    tailEnd.add(fluke);
+  } else tailEnd.add(squash(k.blob(r * 0.3, o.skin), 0.9, 0.6, 1.4));
+  tailBone.add(tailEnd);
+  chest.add(tailBone);
+  const head = bone("head", 0, r * 0.05, L * 0.3);
+  chest.add(head);
+  head.add(squash(k.blob(r * 0.8, o.skin), 1, flat * 1.05, 1));
+  if (o.beak) head.add(k.at(squash(k.blob(r * 0.3, o.skin), 0.9, 0.7, o.beak / (r * 0.3)), 0, -r * 0.2, r * 0.7 + o.beak * 0.5));
+  const eyes = [-1, 1].map((side, i) => {
+    const eye = o.stalks ? k.at(new THREE.Group(), side * r * 0.5, r * 1.4, r * 0.3) : k.at(new THREE.Group(), side * r * 0.72, 0, r * 0.45);
+    if (o.stalks) head.add(k.at(k.limb(0.006, r * 1.1, o.skin), side * r * 0.45, r * 0.85, r * 0.3));
+    eye.add(realEye(o.eyeR));
+    eye.rotation.y = side * 0.9;
+    eye.name = i ? "eye_right" : "eye_left";
+    head.add(eye);
+    return eye;
+  });
+  const bones = { chest, head, tail_base: tailBone, tail_tip: tailEnd, eye_left: eyes[0], eye_right: eyes[1] };
+  animal.rotation.order = "YXZ";
+  Object.assign(animal.userData, { head, eyes, tail: tailBone, bones, rig: { type: "swimmer", chest, tailBone, tailEnd, ears: [] } });
+  return animal;
+}

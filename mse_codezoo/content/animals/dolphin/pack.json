@@ -1,0 +1,67 @@
+{
+  "id": "dolphin",
+  "animal": "dolphin",
+  "world": "sea",
+  "group": "water",
+  "emoji": "🐬",
+  "tricks": [
+    "jump"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "jump": "jump"
+  },
+  "items": {
+    "B": "fish",
+    "C": "pearl",
+    "R": "jellyfish"
+  },
+  "names": {
+    "en": {
+      "animal": "dolphin",
+      "world": "sea",
+      "items": {
+        "B": {
+          "one": "fish",
+          "many": "fish"
+        },
+        "C": {
+          "one": "pearl",
+          "many": "pearls"
+        },
+        "R": {
+          "one": "jellyfish",
+          "many": "jellyfish"
+        }
+      }
+    },
+    "sk": {
+      "animal": "delfín",
+      "world": "more",
+      "items": {
+        "B": {
+          "one": "rybka",
+          "few": "rybky",
+          "many": "rybiek"
+        },
+        "C": {
+          "one": "perla",
+          "few": "perly",
+          "many": "perál"
+        },
+        "R": {
+          "one": "medúza",
+          "few": "medúzy",
+          "many": "medúz"
+        }
+      }
+    }
+  }
+}

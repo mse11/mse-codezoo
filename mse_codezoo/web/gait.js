@@ -8,7 +8,10 @@
 //   trot (agile)   diagonal pairs together
 //   pace (tall)    the two legs of one side together, like a giraffe
 //   scamper(small) a quick trot
-//   waddle         the penguin's two legs, the body rolling over the standing leg
+//   waddle         the penguin's (and the other birds') two legs, the body rolling over the
+//                  standing leg
+// Animals without legs move their own way: a flyer leans and bobs, a crawler waves its arms,
+// a swimmer (the whale, the dolphin, the snail on its foot) sends a wave down its body.
 // While a foot stands, the leg turns back exactly as fast as the body moves forward, so the
 // foot stays where it is (no sliding); the girdle above dips by what the slanted leg loses
 // in height, so the foot stays on the ground; the root itself never bobs.
@@ -130,6 +133,11 @@ export function walkPose(model, cycle, gait, { stride = 0.3, amount = 1 } = {}) 
       turn(tip, "x", Math.sin((cycle + i / 8 - 0.15) * Math.PI * 2) * 0.35 * amount);
     }
     turn(rig.chest, "x", Math.sin(cycle * Math.PI * 2) * 0.08 * amount);
+  } else if (rig.type === "swimmer") {
+    // a wave runs from the head to the tail: the body rocks, the tail beats up and down
+    turn(rig.chest, "x", Math.sin(cycle * Math.PI * 2) * 0.06 * amount);
+    turn(rig.tailBone, "x", Math.sin(cycle * Math.PI * 2 - 1.2) * 0.35 * amount);
+    turn(rig.tailEnd, "x", Math.sin(cycle * Math.PI * 2 - 2.0) * 0.3 * amount);
   }
 }
 
@@ -160,7 +168,7 @@ export function idlePose(model, t, idle, still) {
 export function restBlend(model) {
   const rig = model.userData.rig;
   if (!rig) return () => {};
-  const bones = new Set([rig.pelvis, rig.spine, rig.chest, rig.neck, rig.abdomen]);
+  const bones = new Set([rig.pelvis, rig.spine, rig.chest, rig.neck, rig.abdomen, rig.tailBone, rig.tailEnd]);
   for (const leg of Object.values(rig.legs || {})) for (const part of [leg.upper, leg.lower, leg.foot]) bones.add(part);
   for (const wing of rig.wings || []) bones.add(wing);
   for (const arm of rig.arms || []) {

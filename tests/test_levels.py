@@ -41,7 +41,7 @@ def test_find_level_by_id_and_by_path():
 def test_load_pack():
     assert load_pack("monkey").item_name("B") == "banana"
     with pytest.raises(LevelError, match="No animal pack"):
-        load_pack("dragon")
+        load_pack("kraken")
 
 
 def test_run_level_reports_parse_errors_without_running():
@@ -78,7 +78,7 @@ def test_validate_reports_structural_problems(tmp_path):
         "world": {"tiles": [".B"], "start": [0, 0, "up"]},
         "goal": {"type": "dance"},
         "constraints": {"maxLines": 0, "mustUse": ["Teleport"]},
-        "animal": "dragon",
+        "animal": "kraken",
     }
     errors = " | ".join(validate_level(write_level(tmp_path, bad, solution=None)).errors)
     for expected in (

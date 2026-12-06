@@ -850,6 +850,7 @@ html[data-cub="true"] .pane-toggles { display: none; }
 .player-pick { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 0.6rem; overflow: hidden; }
 .player-pick > .player, .player-pick > .animal-select { border: 0; border-radius: 0; margin: 0; }
 .player-pick > .animal-select { border-left: 1px solid var(--border); font-size: 1rem; }
+.player-pick > .animal-voice { border: 0; border-left: 1px solid var(--border); border-radius: 0; margin: 0; padding: 0 0.45rem; }
 .player-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .advanced-button { margin-right: auto; color: var(--muted); } /* ⚙️ settings: the grown-ups' area, at the left */
 
@@ -1492,3 +1493,8 @@ html[data-motion="reduce"] .fun-float { animation: fun-fade 1.2s linear forwards
 html[data-motion="reduce"] .fun-banner { animation: fun-fade 2.5s linear forwards; }
 @keyframes fun-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 html[data-motion="reduce"] .stage-svg .body.poked, html[data-motion="reduce"] .stage-svg .body.dance { animation: none; }
+
+/* hear the animal (fun.js setupAnimalVoiceButton): the paw wiggles while it calls */
+.animal-voice.is-playing > .icon { animation: animal-voice-wiggle 0.35s ease-in-out infinite alternate; }
+@keyframes animal-voice-wiggle { from { transform: rotate(-8deg) scale(1.05); } to { transform: rotate(8deg) scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .animal-voice.is-playing > .icon { animation: none; } }

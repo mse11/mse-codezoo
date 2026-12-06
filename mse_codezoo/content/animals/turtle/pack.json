@@ -1,0 +1,67 @@
+{
+  "id": "turtle",
+  "animal": "turtle",
+  "world": "pond",
+  "group": "water",
+  "emoji": "🐢",
+  "tricks": [
+    "swim"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "swim": "swim"
+  },
+  "items": {
+    "B": "leaf",
+    "C": "shell",
+    "R": "jellyfish"
+  },
+  "names": {
+    "en": {
+      "animal": "turtle",
+      "world": "pond",
+      "items": {
+        "B": {
+          "one": "leaf",
+          "many": "leaves"
+        },
+        "C": {
+          "one": "shell",
+          "many": "shells"
+        },
+        "R": {
+          "one": "jellyfish",
+          "many": "jellyfish"
+        }
+      }
+    },
+    "sk": {
+      "animal": "korytnačka",
+      "world": "rybník",
+      "items": {
+        "B": {
+          "one": "list",
+          "few": "listy",
+          "many": "listov"
+        },
+        "C": {
+          "one": "mušľa",
+          "few": "mušle",
+          "many": "mušlí"
+        },
+        "R": {
+          "one": "medúza",
+          "few": "medúzy",
+          "many": "medúz"
+        }
+      }
+    }
+  }
+}

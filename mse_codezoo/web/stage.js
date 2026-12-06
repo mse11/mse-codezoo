@@ -12,6 +12,9 @@ export const EMOJI = {
   monkey: "🐒", penguin: "🐧", beaver: "🦫", fox: "🦊", octopus: "🐙", bee: "🐝",
   lion: "🦁", elephant: "🐘", giraffe: "🦒", zebra: "🦓", gorilla: "🦍", hyena: "🐺", lemur: "🦝",
   leopard: "🐆", tiger: "🐅", gazelle: "🦌", hippo: "🦛", rhino: "🦏",
+  turtle: "🐢", owl: "🦉", cat: "🐱", dog: "🐶", frog: "🐸", panda: "🐼", koala: "🐨", rabbit: "🐰",
+  hedgehog: "🦔", unicorn: "🦄", dragon: "🐲", whale: "🐳", dolphin: "🐬", snail: "🐌",
+  butterfly: "🦋", ladybug: "🐞", parrot: "🦜", flamingo: "🦩", chick: "🐤", pig: "🐷", horse: "🐴", sloth: "🦥",
   banana: "🍌", coconut: "🥥", rotten: "🤢", fish: "🐟", log: "🪵", shell: "🐚", flower: "🌼",
   pebble: "🪨", crab: "🦀", stick: "🪵", leaf: "🍃", thorn: "🌵", oak: "🪵", pine: "🌲",
   birch: "🌳", berry: "🫐", mushroom: "🍄", trap: "🪤", egg: "🥚",
@@ -20,7 +23,7 @@ export const EMOJI = {
   carrot: "🥕", snake: "🐍",
 };
 // The animal picker: one <optgroup> per habitat (the packs' "group"), in this order.
-const GROUP_ORDER = ["jungle", "forest", "water", "savanna"];
+const GROUP_ORDER = ["jungle", "forest", "water", "savanna", "farm", "fantasy"];
 export function animalOptions(animals, label = (pack) => `${pack.emoji || EMOJI[pack.animal] || ""} ${pack.animalName}`) {
   const groups = new Map();
   for (const pack of animals) {

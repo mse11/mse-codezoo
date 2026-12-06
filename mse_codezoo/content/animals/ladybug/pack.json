@@ -1,0 +1,67 @@
+{
+  "id": "ladybug",
+  "animal": "ladybug",
+  "world": "garden",
+  "group": "forest",
+  "emoji": "🐞",
+  "tricks": [
+    "fly"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "fly": "fly"
+  },
+  "items": {
+    "B": "leaf",
+    "C": "flower",
+    "R": "nettle"
+  },
+  "names": {
+    "en": {
+      "animal": "ladybug",
+      "world": "garden",
+      "items": {
+        "B": {
+          "one": "leaf",
+          "many": "leaves"
+        },
+        "C": {
+          "one": "flower",
+          "many": "flowers"
+        },
+        "R": {
+          "one": "nettle",
+          "many": "nettles"
+        }
+      }
+    },
+    "sk": {
+      "animal": "lienka",
+      "world": "záhrada",
+      "items": {
+        "B": {
+          "one": "list",
+          "few": "listy",
+          "many": "listov"
+        },
+        "C": {
+          "one": "kvet",
+          "few": "kvety",
+          "many": "kvetov"
+        },
+        "R": {
+          "one": "žihľava",
+          "few": "žihľavy",
+          "many": "žihľav"
+        }
+      }
+    }
+  }
+}

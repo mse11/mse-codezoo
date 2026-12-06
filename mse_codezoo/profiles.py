@@ -21,14 +21,18 @@ from typing import Any
 
 from mse_codezoo.i18n import t
 
-PICTURES = ("monkey", "penguin", "beaver", "fox", "octopus", "bee", "turtle", "owl")
-# 32 pictures, enough for a big class; a family still picks from the first eight
-EXTRA_PICTURES = (
-    "cat", "dog", "frog", "lion", "tiger", "panda", "koala", "rabbit",
-    "mouse", "hedgehog", "unicorn", "dragon", "whale", "dolphin", "crab", "snail",
-    "butterfly", "ladybug", "parrot", "flamingo", "chick", "pig", "horse", "sloth",
+# A player's picture is one of the animals they can play as (content/animals), in the
+# animal picker's order: by habitat, as world.GROUPS. A test keeps the two in step.
+# Several children may pick the same one ("zebra", "zebra 2").
+PICTURES = (
+    "monkey", "gorilla", "lemur", "panda", "parrot", "sloth", "tiger",
+    "beaver", "bee", "butterfly", "fox", "hedgehog", "koala", "ladybug", "owl", "snail",
+    "crab", "dolphin", "flamingo", "frog", "octopus", "penguin", "turtle", "whale",
+    "elephant", "gazelle", "giraffe", "hippo", "hyena", "leopard", "lion", "rhino", "zebra",
+    "cat", "chick", "dog", "horse", "mouse", "pig", "rabbit",
+    "dragon", "unicorn",
 )  # fmt: skip
-CLASS_PICTURES = PICTURES + EXTRA_PICTURES
+CLASS_PICTURES = PICTURES
 MAX_NAME = 24
 MAX_SECONDS_PER_TICK = 120
 PIN_PATTERN = re.compile(r"^\d{4,8}$")

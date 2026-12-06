@@ -112,6 +112,11 @@ def test_core_levels_are_for_every_animal_and_signature_levels_for_one():
     animals = {"monkey", "penguin", "beaver", "fox", "octopus", "bee"}
     animals |= {"lion", "elephant", "giraffe", "zebra"}  # the savanna
     animals |= {"gorilla", "hyena", "lemur", "leopard", "tiger", "gazelle", "hippo", "rhino"}
+    animals |= {"cat", "chick", "dog", "horse", "mouse", "pig", "rabbit"}  # the farm
+    animals |= {"dragon", "unicorn"}  # the magic land
+    animals |= {"turtle", "frog", "whale", "dolphin", "crab", "flamingo"}  # the water
+    animals |= {"owl", "hedgehog", "koala", "snail", "butterfly", "ladybug"}  # the forest
+    animals |= {"panda", "parrot", "sloth"}  # the jungle
     assert set(animal_names()) == animals
     signature = [level for level in LEVELS if level.signature]
     assert {level.animal for level in signature} == animals
@@ -216,7 +221,7 @@ def test_every_card_has_its_own_code():
     codes = [card.code for card in cards]
     assert len(codes) == len(set(codes))
     assert all(re.fullmatch(r"[A-Z]+-[A-Z]+-\d\d", code) for code in codes)
-    assert len({card.animal for card in cards}) == 18  # one card set per animal
+    assert {card.animal for card in cards} == set(animal_names())  # one card set per animal
 
 
 def test_card_codes_forgive_spaces_case_and_the_qr_prefix():
@@ -458,7 +463,7 @@ def test_api_player_gets_stickers_unlocks_and_a_habitat(base_url):
 def test_cards_page_and_editor_check(base_url):
     status, page = call(base_url, "/cards.html?animal=fox")
     assert status == 200 and "<svg" in page
-    assert call(base_url, "/cards.html?animal=dragon")[0] == 404
+    assert call(base_url, "/cards.html?animal=kraken")[0] == 404
     level = json.loads(find_level("m01-l01").path.read_text(encoding="utf-8"))
     status, result = call_json(
         base_url, "/api/levels/check", {"level": level, "solution": "step(4)\ngrab()\n"}

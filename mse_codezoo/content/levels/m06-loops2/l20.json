@@ -1,0 +1,82 @@
+{
+  "id": "m06-l20",
+  "title": "Hedgehog roll",
+  "module": "loops-2",
+  "concepts": [
+    "while"
+  ],
+  "animal": "hedgehog",
+  "signature": true,
+  "world": {
+    "tiles": [
+      "..#...#..B"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "variants": [
+    {
+      "tiles": [
+        ".#..#.#...B"
+      ],
+      "start": [
+        0,
+        0,
+        "east"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxLines": 3,
+    "mustUse": [
+      "While"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "say",
+    "for_range",
+    "while",
+    "if",
+    "if_else",
+    "compare",
+    "logic",
+    "not",
+    "is_blocked",
+    "item_here",
+    "item_ahead",
+    "text",
+    "number",
+    "set",
+    "change",
+    "var",
+    "math",
+    "break",
+    "continue",
+    "charge"
+  ],
+  "hints": [
+    "charge() runs until something is in the way, and smashes a rock there.",
+    "while not item_here(): charge(), then grab()."
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Ježkov kotúľ",
+      "hints": [
+        "charge() beží, kým mu niečo nezavadzia, a kameň tam rozbije.",
+        "while not item_here(): charge(), potom grab()."
+      ]
+    }
+  }
+}

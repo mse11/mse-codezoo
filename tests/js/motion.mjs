@@ -12,7 +12,7 @@ const { ARCHETYPES, SPECIES, blinkAmount, idleMotion, motionOf, settle, stepPose
 let seed = 7;
 const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-const out = { archetypes: ARCHETYPES, species: SPECIES, motionOf: { hippo: motionOf("hippo").archetype, unknown: motionOf("dragon").archetype } };
+const out = { archetypes: ARCHETYPES, species: SPECIES, motionOf: { hippo: motionOf("hippo").archetype, unknown: motionOf("kraken").archetype } };
 
 // blinks over two minutes: when each starts, how long it is, how shut it gets
 for (const name of Object.keys(ARCHETYPES)) {

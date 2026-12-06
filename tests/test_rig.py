@@ -31,12 +31,17 @@ def rigs():
 def test_every_animal_has_a_rig(rigs):
     assert set(animal_names()) <= set(rigs)
     kinds = {name: rig["type"] for name, rig in rigs.items()}
-    assert kinds["penguin"] == "biped" and kinds["bee"] == "flyer" and kinds["octopus"] == "crawler"
-    assert {name for name, kind in kinds.items() if kind == "quadruped"} == set(rigs) - {
-        "penguin",
-        "bee",
-        "octopus",
+    others = {
+        "biped": {"penguin", "owl", "parrot", "chick", "flamingo"},
+        "flyer": {"bee", "butterfly", "ladybug"},
+        "crawler": {"octopus", "crab"},
+        "swimmer": {"whale", "dolphin", "snail"},
     }
+    for kind, names in others.items():
+        assert {name for name, k in kinds.items() if k == kind} == names, kind
+    assert {name for name, k in kinds.items() if k == "quadruped"} == set(rigs) - set().union(
+        *others.values()
+    )
 
 
 @pytest.mark.parametrize("name", ["lion", "elephant", "giraffe", "zebra", "hippo", "fox"])

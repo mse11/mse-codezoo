@@ -1,0 +1,67 @@
+{
+  "id": "cat",
+  "animal": "cat",
+  "world": "farm",
+  "group": "farm",
+  "emoji": "🐱",
+  "tricks": [
+    "sprint"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "sprint": "sprint"
+  },
+  "items": {
+    "B": "fish",
+    "C": "egg",
+    "R": "thorn"
+  },
+  "names": {
+    "en": {
+      "animal": "cat",
+      "world": "farm",
+      "items": {
+        "B": {
+          "one": "fish",
+          "many": "fish"
+        },
+        "C": {
+          "one": "egg",
+          "many": "eggs"
+        },
+        "R": {
+          "one": "thorn",
+          "many": "thorns"
+        }
+      }
+    },
+    "sk": {
+      "animal": "mačka",
+      "world": "farma",
+      "items": {
+        "B": {
+          "one": "rybka",
+          "few": "rybky",
+          "many": "rybiek"
+        },
+        "C": {
+          "one": "vajíčko",
+          "few": "vajíčka",
+          "many": "vajíčok"
+        },
+        "R": {
+          "one": "tŕň",
+          "few": "tŕne",
+          "many": "tŕňov"
+        }
+      }
+    }
+  }
+}

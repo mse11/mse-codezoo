@@ -1,0 +1,67 @@
+{
+  "id": "hedgehog",
+  "animal": "hedgehog",
+  "world": "forest",
+  "group": "forest",
+  "emoji": "🦔",
+  "tricks": [
+    "charge"
+  ],
+  "actions": {
+    "step": "step",
+    "turn_left": "turn_left",
+    "turn_right": "turn_right",
+    "grab": "grab",
+    "say": "say",
+    "is_blocked": "is_blocked",
+    "item_here": "item_here",
+    "item_ahead": "item_ahead",
+    "charge": "charge"
+  },
+  "items": {
+    "B": "mushroom",
+    "C": "berry",
+    "R": "nettle"
+  },
+  "names": {
+    "en": {
+      "animal": "hedgehog",
+      "world": "forest",
+      "items": {
+        "B": {
+          "one": "mushroom",
+          "many": "mushrooms"
+        },
+        "C": {
+          "one": "berry",
+          "many": "berries"
+        },
+        "R": {
+          "one": "nettle",
+          "many": "nettles"
+        }
+      }
+    },
+    "sk": {
+      "animal": "ježko",
+      "world": "les",
+      "items": {
+        "B": {
+          "one": "hríb",
+          "few": "hríby",
+          "many": "hríbov"
+        },
+        "C": {
+          "one": "bobuľa",
+          "few": "bobule",
+          "many": "bobúľ"
+        },
+        "R": {
+          "one": "žihľava",
+          "few": "žihľavy",
+          "many": "žihľav"
+        }
+      }
+    }
+  }
+}

@@ -10,6 +10,8 @@ import { t } from "./i18n.js";
 import { look, reducedMotion, setupSoundButton as setupSoundPanel } from "./look.js";
 import { EMOJI } from "./stage.js";
 import { animalSay } from "./speech.js";
+import { AnimalSoundFX } from "./animal-sounds.js";
+import { icon } from "./icons.js";
 
 // --- sounds ---------------------------------------------------------------------------
 
@@ -71,6 +73,10 @@ function puff({ dur = 0.25, vol = 0.08, from = 400, to = 2400, q = 1.5, delay = 
   source.start(start);
   source.stop(start + dur + 0.02);
 }
+
+// the animals' own voices (animal-sounds.js), in the same audio as every sound here, so
+// they follow the "Sounds" switch too
+export const animalSounds = new AnimalSoundFX({ getContext: audio });
 
 // a happy scale, so a row of collected items climbs like a little tune
 const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093];
@@ -411,6 +417,8 @@ export class Fun {
         sfx.whoosh();
         break;
       case "roar":
+        if (!animalSounds.play(this.pack()?.animal || "lion")) sfx.bump();
+        break;
       case "push":
       case "smash":
         sfx.bump();
@@ -509,6 +517,25 @@ export class Fun {
     stage.poke(POKES[line]());
     floatText(this.where(), ["💛", "✨", "😆", "💚", "🎈"][this.pokes % 5], "heart");
   }
+}
+
+// the button beside the animal picker: hear the chosen animal's voice. `select` gives the
+// animal's id (its pack's id is the animal's name); a pack without a voice makes no sound.
+export function setupAnimalVoiceButton(button, select) {
+  if (!button || !select) return;
+  button.replaceChildren(icon("animal-voice"));
+  button.title = t("Hear the animal");
+  button.setAttribute("aria-label", button.title);
+  button.addEventListener("click", () => {
+    const animal = select.value;
+    if (!animalSounds.has(animal)) return;
+    button.classList.remove("is-playing");
+    void button.offsetWidth; // restart the little wiggle
+    button.classList.add("is-playing");
+    const seconds = animalSounds.play(animal);
+    clearTimeout(button.playing);
+    button.playing = setTimeout(() => button.classList.remove("is-playing"), Math.max(seconds, 0.4) * 1000);
+  });
 }
 
 // the 🎵 button in the header: sounds on or off (the same switch as in Look and feel)

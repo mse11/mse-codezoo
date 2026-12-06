@@ -1,0 +1,81 @@
+{
+  "id": "m03-l13",
+  "title": "The mouse scouts the barn",
+  "module": "variables",
+  "concepts": [
+    "variables",
+    "for"
+  ],
+  "animal": "mouse",
+  "signature": true,
+  "world": {
+    "tiles": [
+      "..B.B.B"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "variants": [
+    {
+      "tiles": [
+        "..B.B"
+      ],
+      "start": [
+        0,
+        0,
+        "east"
+      ]
+    },
+    {
+      "tiles": [
+        "..B.B.B.B"
+      ],
+      "start": [
+        0,
+        0,
+        "east"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxLines": 4,
+    "mustUse": [
+      "Assign"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "say",
+    "for_range",
+    "set",
+    "change",
+    "var",
+    "number",
+    "math",
+    "scout"
+  ],
+  "hints": [
+    "scout() tells how many things are still lying about. Keep the number in a variable.",
+    "n = scout(), then for i in range(n): step(2) and grab()."
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Myš prezerá stodolu",
+      "hints": [
+        "scout() povie, koľko vecí ešte leží naokolo. Ulož si to číslo do premennej.",
+        "n = scout(), potom for i in range(n): step(2) a grab()."
+      ]
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": "m06-l26",
+  "title": "The horse gallops",
+  "module": "loops-2",
+  "concepts": [
+    "while",
+    "if"
+  ],
+  "animal": "horse",
+  "signature": true,
+  "world": {
+    "tiles": [
+      ".~~..~~...B"
+    ],
+    "start": [
+      0,
+      0,
+      "east"
+    ]
+  },
+  "goal": {
+    "type": "collect_all",
+    "item": "B"
+  },
+  "variants": [
+    {
+      "tiles": [
+        "..~~...~~..B"
+      ],
+      "start": [
+        0,
+        0,
+        "east"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxLines": 6,
+    "mustUse": [
+      "While"
+    ]
+  },
+  "unlockedBlocks": [
+    "step",
+    "turn_left",
+    "turn_right",
+    "grab",
+    "say",
+    "for_range",
+    "while",
+    "if",
+    "if_else",
+    "compare",
+    "logic",
+    "not",
+    "is_blocked",
+    "item_here",
+    "item_ahead",
+    "text",
+    "number",
+    "set",
+    "change",
+    "var",
+    "math",
+    "break",
+    "continue",
+    "gallop"
+  ],
+  "hints": [
+    "gallop(3) runs three squares and leaps over water on the way. Water ahead counts as blocked.",
+    "while not item_here(): if is_blocked(): gallop(3) else: step(1)"
+  ],
+  "mode": "blocks_with_preview",
+  "i18n": {
+    "sk": {
+      "title": "Konský cval",
+      "hints": [
+        "gallop(3) prebehne tri políčka a cestou preskočí vodu. Voda vpredu sa ráta ako prekážka.",
+        "while not item_here(): if is_blocked(): gallop(3) else: step(1)"
+      ]
+    }
+  }
+}
