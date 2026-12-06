@@ -133,6 +133,9 @@ class Pack:
     art: str = ""
     art_facing: str = "left"
     art_height: float = 0.85
+    # an improved realistic 3D model (its folder's model.glb, docs/realistic-models.md): the
+    # file name, or "" for the built-in one
+    model: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Pack:
@@ -149,6 +152,7 @@ class Pack:
             art=str(data.get("art", "")),
             art_facing="right" if data.get("artFacing") == "right" else "left",
             art_height=float(data.get("artHeight", 0.85)),
+            model=str(data.get("model", "")),
         )
 
     def all_actions(self) -> tuple[str, ...]:
@@ -199,6 +203,8 @@ class Pack:
             "art": f"animal-art/{self.id}/{self.art}" if self.art else "",
             "artFacing": self.art_facing,
             "artHeight": self.art_height,
+            # the improved realistic model, served next to the painting, or "" (built in)
+            "model": f"animal-art/{self.id}/{self.model}" if self.model else "",
             "groupName": group_name(self.group),
             "items": self.items,
             "itemNames": {

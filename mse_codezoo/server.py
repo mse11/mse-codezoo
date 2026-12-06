@@ -120,7 +120,7 @@ from mse_codezoo.runs import RunFileError, make_run
 from mse_codezoo.story import storybook_html
 
 WEB_DIR = Path(__file__).parent / "web"
-ART_SUFFIXES = (".png", ".webp", ".svg")  # what /animal-art/ serves: the animals' paintings
+ART_SUFFIXES = (".png", ".webp", ".svg", ".glb")  # what /animal-art/ serves: paintings, 3D models
 MAX_BODY = 2 * 1024 * 1024  # a saved run for the storybook can be large
 DRAIN_LIMIT = 16 * 1024 * 1024  # larger bodies are not read; the connection is closed
 DEFAULT_PORT = 8765
@@ -939,6 +939,8 @@ class Handler(BaseHTTPRequestHandler):
             content_type = "text/javascript"
         if target.suffix == ".webp":  # not every Python knows it yet
             content_type = "image/webp"
+        if target.suffix == ".glb":
+            content_type = "model/gltf-binary"
         textual = ("application/json", "image/svg+xml")
         if content_type.startswith("text/") or content_type in textual:
             content_type += "; charset=utf-8"

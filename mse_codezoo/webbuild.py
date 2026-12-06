@@ -20,6 +20,7 @@ from mse_codezoo.i18n import LANGS, use_lang
 from mse_codezoo.levels import (
     ANIMALS_DIR,
     ART_NAMES,
+    MODEL_NAME,
     animal_names,
     art_file,
     level_files,
@@ -53,13 +54,17 @@ def engine_zip(target: Path) -> int:
             relative = path.relative_to(PACKAGE)
             if path.is_dir() or relative.parts[0] == "web" or any(s in str(path) for s in SKIP):
                 continue
-            if path.parent.parent == ANIMALS_DIR and path.name in ART_NAMES:
+            if path.parent.parent == ANIMALS_DIR and path.name in (*ART_NAMES, MODEL_NAME):
                 continue
             name = f"mse_codezoo/{relative.as_posix()}"
             found = art_file(path.parent) if path.name == "pack.json" else None
-            if path.parent.parent == ANIMALS_DIR and found is not None:
+            model = path.name == "pack.json" and (path.parent / MODEL_NAME).is_file()
+            if path.parent.parent == ANIMALS_DIR and (found is not None or model):
                 pack = json.loads(path.read_text(encoding="utf-8"))
-                pack.setdefault("art", found.name)
+                if found is not None:
+                    pack.setdefault("art", found.name)
+                if model:
+                    pack.setdefault("model", MODEL_NAME)
                 archive.writestr(name, json.dumps(pack, ensure_ascii=False, indent=2))
             else:
                 archive.write(path, name)
@@ -68,14 +73,16 @@ def engine_zip(target: Path) -> int:
 
 
 def copy_art(output: Path) -> int:
-    """Each animal's painting, where the page looks for it: animal-art/<animal>/art.png."""
+    """Each animal's painting and improved 3D model, where the page looks for them:
+    animal-art/<animal>/art.png and animal-art/<animal>/model.glb."""
     count = 0
     for animal in animal_names():
-        found = art_file(ANIMALS_DIR / animal)
-        if found is not None:
-            (output / "animal-art" / animal).mkdir(parents=True, exist_ok=True)
-            shutil.copy2(found, output / "animal-art" / animal / found.name)
-            count += 1
+        folder = ANIMALS_DIR / animal
+        for found in (art_file(folder), folder / MODEL_NAME):
+            if found is not None and found.is_file():
+                (output / "animal-art" / animal).mkdir(parents=True, exist_ok=True)
+                shutil.copy2(found, output / "animal-art" / animal / found.name)
+                count += 1
     return count
 
 

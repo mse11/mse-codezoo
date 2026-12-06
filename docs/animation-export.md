@@ -3,6 +3,9 @@
 Record how the 3D animal moves and save it as a JSON clip, to share it and ask for better
 motion. The code is `mse_codezoo/web/anim-export.js` (`AnimationExporter`).
 
+To improve how a realistic animal **looks**, export its 3D model instead (Settings → Export →
+3D model): see [realistic-models.md](realistic-models.md).
+
 ## Recording a clip
 
 1. Switch the stage to **3D** (the stage button in the top bar).

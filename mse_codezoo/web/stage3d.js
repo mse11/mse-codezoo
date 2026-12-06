@@ -8,9 +8,10 @@ import * as THREE from "./vendor/three/three.module.min.js";
 const ANGLE = { north: Math.PI, east: Math.PI / 2, south: 0, west: -Math.PI / 2 };
 const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 import { animationExporter } from "./anim-export.js";
-import { ART, rememberArt } from "./art.js";
+import { ART, MODELS, rememberArt } from "./art.js";
 import { makeRealAnimal } from "./models-real.js";
 import { MORE_ANIMALS, makeMoreAnimal } from "./models-more.js";
+import { applyRig, describeRig, nameParts, parseGLB, sampleClip, toGLB } from "./model-gltf.js";
 import { blinkAmount, frames, idleMotion, motionOf, settle, stepPose } from "./motion.js";
 import { cyclesPerSquare, gaitOf, idlePose, restBlend, walkPose } from "./gait.js";
 import { EMOJI as ITEM_EMOJI, missBubble } from "./stage.js";
@@ -488,7 +489,9 @@ function buildAnimal(kind) {
   const art = ART.get(kind);
   if (art) return makeCutout(art); // a painted animal (art.js)
   if (realModels()) {
-    const real = makeRealAnimal(kind, { THREE, blob, limb, tube, at, soft, seg, cartoon, lumpy, setSurface, shadeMesh });
+    const improved = customModel(kind);
+    if (improved) return improved;
+    const real = makeRealAnimal(kind, realKit());
     if (real) return real;
   }
   if (kind === "penguin") return makePenguin();
@@ -511,6 +514,62 @@ function buildAnimal(kind) {
   const more = makeMoreAnimal(kind, { THREE, blob, at, tube, soft, seg, limb, dome, cartoon, cuteFace, quadruped, finishQuadruped, roundEars, snout });
   if (more) return more;
   return makeMonkey();
+}
+
+// the shape helpers the realistic models are built with (models-real.js)
+const realKit = () => ({ THREE, blob, limb, tube, at, soft, seg, cartoon, lumpy, setSurface, shadeMesh });
+
+// --- realistic animals as .glb files (model-gltf.js, docs/realistic-models.md) -------------
+
+// The realistic model of `kind` as a .glb file, to improve it in a 3D program: its skeleton
+// as named nodes, its parts as meshes, and one walk cycle as an animation.
+export function realisticModelFile(kind) {
+  const model = makeRealAnimal(kind, realKit());
+  if (!model) return null;
+  nameParts(model, kind);
+  const gait = gaitOf(model, motionOf(kind).archetype);
+  const perSquare = model.userData.rig?.legs ? cyclesPerSquare(model, gait) : 1;
+  const walk = sampleClip(model, THREE, "walk", 1, (t) => walkPose(model, t, gait, { stride: 1 / perSquare }), 24);
+  const extras = { codezoo: { animal: kind, style: "realistic", rig: model.userData.rig?.type || "", version: 1 } };
+  return toGLB(model, THREE, { animations: [walk], extras });
+}
+
+// Improved models (an animal folder's model.glb, art.js MODELS): read once, then each animal
+// of that kind is a copy with the built-in model's skeleton put back on by bone names.
+const custom = new Map(); // kind -> {url, template, rig} or {url, pending} or {url, failed}
+function customModel(kind) {
+  const url = MODELS.get(kind);
+  if (!url) return null;
+  const entry = custom.get(kind);
+  if (entry?.url === url && entry.template) {
+    const { model, missing } = applyRig(entry.template.clone(true), entry.rig);
+    if (model) {
+      model.position.set(0, 0, 0);
+      model.quaternion.identity();
+      model.scale.set(1, 1, 1);
+      return model;
+    }
+    console.warn(`CodeZoo: the improved ${kind} misses bones (${missing.join(", ")}); the built-in model is drawn`);
+    return null;
+  }
+  if (entry?.url !== url) loadCustomModel(kind, url);
+  return null; // the built-in model until the file is read (codezoo-model swaps it in)
+}
+
+async function loadCustomModel(kind, url) {
+  custom.set(kind, { url, pending: true });
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${response.status}`);
+    const template = await parseGLB(await response.arrayBuffer(), THREE);
+    const builtIn = makeRealAnimal(kind, realKit());
+    const rig = describeRig(nameParts(builtIn, kind));
+    custom.set(kind, { url, template, rig });
+    window.dispatchEvent(new CustomEvent("codezoo-model", { detail: kind }));
+  } catch (error) {
+    custom.set(kind, { url, failed: true });
+    console.warn(`CodeZoo: the improved ${kind} (${url}) could not be read: ${error.message}`);
+  }
 }
 
 // --- painted animals: a cardboard cut-out of the animal's painting ---------------------------
@@ -2312,6 +2371,10 @@ export class Stage3D {
         // a finished run stays finished (the animal keeps its place, eaten food stays gone)
         if (this.level && this.running) this.restyle();
       }
+    });
+    // an improved model was read (model-gltf.js): the animal on the board becomes it
+    window.addEventListener("codezoo-model", (event) => {
+      if (realModels() && this.level?.pack.id === event.detail) this.restyle();
     });
 
     this.tweens = new Set();

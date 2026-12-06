@@ -1421,6 +1421,9 @@ html[data-motion="reduce"] .snd-toggle-knob, html[data-motion="reduce"] .snd-tog
 .export-panel h3 { margin: 0 0 0.3rem; font-size: 1rem; }
 .export-options { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
 .export-options select { width: auto; }
+.model-export { margin-top: 0.8rem; }
+.model-export h4 { margin: 0 0 0.2rem; font-size: 0.95rem; }
+.model-export select { width: auto; }
 .export-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0.2rem; }
 .export-panel .is-recording, .rec-pill.is-recording button { background: #e5484d; color: #fff; }
 /* the ● REC pill, bottom left: while recording, then the finished clip's buttons */
