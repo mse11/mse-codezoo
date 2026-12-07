@@ -11,12 +11,13 @@
   "world": {
     "tiles": [
       "...",
+      "...",
       "..B"
     ],
     "start": [
       0,
       0,
-      "east"
+      "south"
     ]
   },
   "goal": {
@@ -34,16 +35,16 @@
   ],
   "hints": [
     "It turns the wrong way. Which turn block is wrong?",
-    "Use turn right instead."
+    "Use turn left instead."
   ],
   "mode": "blocks_only",
-  "starter": "step(2)\nturn_left()\nstep(1)\ngrab()\n",
+  "starter": "step(2)\nturn_right()\nstep(2)\ngrab()\n",
   "i18n": {
     "sk": {
       "title": "Zlým smerom",
       "hints": [
         "Otočí sa zlým smerom. Ktorá otočka je zlá?",
-        "Použi otočku doprava."
+        "Použi otočku doľava."
       ]
     }
   }

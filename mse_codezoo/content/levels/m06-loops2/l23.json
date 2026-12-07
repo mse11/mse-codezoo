@@ -1,6 +1,6 @@
 {
   "id": "m06-l23",
-  "title": "A whale on a journey",
+  "title": "Whale stairs",
   "module": "loops-2",
   "concepts": [
     "while"
@@ -9,7 +9,11 @@
   "signature": true,
   "world": {
     "tiles": [
-      ".~~~~~"
+      ".~~~~",
+      "~~~~~",
+      "~~~~~",
+      "~~~~~",
+      "~~~~~"
     ],
     "start": [
       0,
@@ -19,7 +23,7 @@
     "items": [
       [
         4,
-        0,
+        4,
         "B"
       ]
     ]
@@ -28,27 +32,8 @@
     "type": "collect_all",
     "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        "..~~~~~"
-      ],
-      "start": [
-        0,
-        0,
-        "east"
-      ],
-      "items": [
-        [
-          5,
-          0,
-          "B"
-        ]
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 3,
+    "maxLines": 6,
     "mustUse": [
       "While"
     ]
@@ -80,16 +65,16 @@
     "swim"
   ],
   "hints": [
-    "Whales swim! swim(1) goes one square, through water too.",
-    "while not item_here(): swim(1), then grab()."
+    "The {B} is far down the sea, like at the bottom of a staircase: two across, two down, and again.",
+    "while not item_here(): swim(2), turn_right(), swim(2), turn_left(). Then grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Veľrybia cesta",
+      "title": "Veľrybie schody",
       "hints": [
-        "Veľryby plávajú! swim(1) prejde jedno políčko, aj cez vodu.",
-        "while not item_here(): swim(1), potom grab()."
+        "{B} je ďaleko dole v mori, ako na spodku schodov: dve vpravo, dve dole a znova.",
+        "while not item_here(): swim(2), turn_right(), swim(2), turn_left(). Potom grab()."
       ]
     }
   }

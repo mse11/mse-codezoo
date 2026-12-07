@@ -1,22 +1,23 @@
 {
   "id": "m10-l11",
-  "title": "Follow your nose",
+  "title": "Count the eggs",
   "module": "recursion",
   "concepts": [
     "recursion",
-    "lists"
+    "return"
   ],
   "animal": "dog",
   "signature": true,
   "world": {
     "tiles": [
-      "E...E",
-      "##.##",
+      "E.#.E",
+      "#.#.#",
+      "#.E.#",
       "##.##"
     ],
     "start": [
       2,
-      2,
+      3,
       "north"
     ]
   },
@@ -25,7 +26,7 @@
     "item": "E"
   },
   "constraints": {
-    "maxLines": 10,
+    "maxLines": 16,
     "mustUse": [
       "Recursion"
     ]
@@ -76,8 +77,8 @@
     "guard_ahead"
   ],
   "hints": [
-    "sniff() lists the open ways: \"left\", \"ahead\", \"right\". Each is a tunnel.",
-    "explore(): grab(), then for each way: turn_to, step, explore(), back_up, turn_from."
+    "Not every room has an {E}. Grab only where item_here(), and let explore() return how many it found.",
+    "found = 1 if you grabbed; add explore() of every tunnel; return found. say(explore())."
   ],
   "mode": "both_editable",
   "files": {
@@ -85,10 +86,10 @@
   },
   "i18n": {
     "sk": {
-      "title": "Za nosom",
+      "title": "Spočítaj vajcia",
       "hints": [
-        "sniff() vymenuje voľné cesty: \"left\", \"ahead\", \"right\". Každá je tunel.",
-        "explore(): grab(), potom pre každú cestu: turn_to, krok, explore(), back_up, turn_from."
+        "Nie v každej miestnosti je {E}. Chyť len tam, kde item_here(), a nech explore() vráti, koľko našlo.",
+        "found = 1, ak si chytil; pripočítaj explore() každého tunela; return found. say(explore())."
       ]
     }
   }

@@ -10,12 +10,15 @@
   "animal": "monkey",
   "world": {
     "tiles": [
-      ".BBBB"
+      "B",
+      "B",
+      "B",
+      "."
     ],
     "start": [
       0,
-      0,
-      "east"
+      3,
+      "north"
     ]
   },
   "goal": {
@@ -35,7 +38,7 @@
     "grab",
     "for_range"
   ],
-  "starter": "for i in range(5):\n    step(1)\n    grab()\n",
+  "starter": "for i in range(4):\n    step(1)\n    grab()\n",
   "hints": [
     "Run it: the monkey bumps into the edge.",
     "The loop runs one time too many."

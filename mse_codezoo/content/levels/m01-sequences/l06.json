@@ -1,6 +1,6 @@
 {
   "id": "m01-l06",
-  "title": "Down the vine",
+  "title": "Up the vine",
   "module": "sequences",
   "concepts": [
     "call",
@@ -9,15 +9,15 @@
   "animal": "monkey",
   "world": {
     "tiles": [
+      "B",
       ".",
       ".",
-      ".",
-      "B"
+      "."
     ],
     "start": [
       0,
-      0,
-      "south"
+      3,
+      "east"
     ]
   },
   "goal": {
@@ -25,7 +25,7 @@
     "item": "B"
   },
   "constraints": {
-    "maxLines": 2
+    "maxLines": 3
   },
   "unlockedBlocks": [
     "step",
@@ -34,16 +34,16 @@
     "grab"
   ],
   "hints": [
-    "The monkey is facing down this time.",
-    "step(3), then grab()."
+    "The banana is up high. Turn left first, so the monkey looks up.",
+    "turn_left(), step(3), grab()."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Dole po liane",
+      "title": "Hore po liane",
       "hints": [
-        "Tentoraz sa opička pozerá dole.",
-        "step(3) a potom grab()."
+        "Banán je hore. Najprv sa otoč doľava, aby sa opička pozerala hore.",
+        "turn_left(), step(3), grab()."
       ]
     }
   }

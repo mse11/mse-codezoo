@@ -1,6 +1,6 @@
 {
   "id": "m06-l24",
-  "title": "The snail peeks ahead",
+  "title": "Round the corner, slowly",
   "module": "loops-2",
   "concepts": [
     "while",
@@ -10,7 +10,11 @@
   "signature": true,
   "world": {
     "tiles": [
-      "..B.B...B"
+      ".B..B",
+      ".....",
+      "....B",
+      ".....",
+      "....B"
     ],
     "start": [
       0,
@@ -22,20 +26,8 @@
     "type": "collect_all",
     "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        ".B...B.B."
-      ],
-      "start": [
-        0,
-        0,
-        "east"
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 4,
+    "maxLines": 5,
     "mustUse": [
       "While"
     ]
@@ -67,16 +59,16 @@
     "peek"
   ],
   "hints": [
-    "peek() tells how many squares ahead the next {B} is, or 0 when there is none.",
-    "while peek() > 0: step(peek()) then grab()"
+    "peek() says 0 when there is no {B} left in that line. Then turn and peek again.",
+    "for i in range(2): while peek() > 0: step(peek()) and grab(); then turn_right()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Slimák vyzerá dopredu",
+      "title": "Pomaly za roh",
       "hints": [
-        "peek() povie, o koľko políčok ďalej je ďalší {B}, alebo 0, keď tam žiadny nie je.",
-        "while peek() > 0: step(peek()) a potom grab()"
+        "peek() povie 0, keď v tej čiare už nie je {B}. Vtedy sa otoč a pozri znova.",
+        "for i in range(2): while peek() > 0: step(peek()) a grab(); potom turn_right()."
       ]
     }
   }

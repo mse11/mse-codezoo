@@ -9,8 +9,8 @@
   "animal": "monkey",
   "world": {
     "tiles": [
-      "...",
-      "..B"
+      "..##",
+      "...B"
     ],
     "start": [
       0,
@@ -23,7 +23,7 @@
     "item": "B"
   },
   "constraints": {
-    "maxLines": 4
+    "maxLines": 6
   },
   "unlockedBlocks": [
     "step",
@@ -31,18 +31,18 @@
     "turn_right",
     "grab"
   ],
-  "starter": "step(2)\nturn_left()\nstep(1)\ngrab()\n",
+  "starter": "step(1)\nturn_right()\nstep(1)\nturn_right()\nstep(2)\ngrab()\n",
   "hints": [
-    "Run it and watch which way the monkey turns.",
-    "Down is to the monkey's right."
+    "The first turn is right. Watch where the monkey looks after the second turn.",
+    "Change the second turn_right() to turn_left()."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
       "title": "Zlé otočenie",
       "hints": [
-        "Spusti to a sleduj, kam sa opička otočí.",
-        "Dole je po opičkinej pravej ruke."
+        "Prvá otočka je dobrá. Sleduj, kam sa opička pozerá po druhej otočke.",
+        "Zmeň druhé turn_right() na turn_left()."
       ]
     }
   }

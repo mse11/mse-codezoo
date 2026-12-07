@@ -1,4 +1,5 @@
 n = scout()
+turn_right()
 for i in range(n):
-    step(2)
+    step(1)
     grab()

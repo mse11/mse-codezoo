@@ -9,7 +9,10 @@
   "signature": true,
   "world": {
     "tiles": [
-      "..#...#..B"
+      ".#..",
+      "...#",
+      "....",
+      "...B"
     ],
     "start": [
       0,
@@ -21,20 +24,8 @@
     "type": "collect_all",
     "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        ".#..#.#...B"
-      ],
-      "start": [
-        0,
-        0,
-        "east"
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 3,
+    "maxLines": 6,
     "mustUse": [
       "While"
     ]
@@ -66,16 +57,16 @@
     "charge"
   ],
   "hints": [
-    "charge() runs until something is in the way, and smashes a rock there.",
-    "while not item_here(): charge(), then grab()."
+    "charge() rolls until something is in the way and smashes a rock there. At the edge, turn the corner.",
+    "while not item_here(): charge(), and if is_blocked(): turn_right(). Then grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
       "title": "Ježkov kotúľ",
       "hints": [
-        "charge() beží, kým mu niečo nezavadzia, a kameň tam rozbije.",
-        "while not item_here(): charge(), potom grab()."
+        "charge() sa kotúľa, kým mu niečo nestojí v ceste, a skalu tam rozbije. Pri okraji zaboč za roh.",
+        "while not item_here(): charge() a if is_blocked(): turn_right(). Potom grab()."
       ]
     }
   }

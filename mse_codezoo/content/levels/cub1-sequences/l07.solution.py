@@ -1,4 +1,4 @@
 step(2)
-turn_right()
-step(1)
+turn_left()
+step(2)
 grab()

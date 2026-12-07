@@ -1501,3 +1501,18 @@ html[data-motion="reduce"] .stage-svg .body.poked, html[data-motion="reduce"] .s
 .animal-voice.is-playing > .icon { animation: animal-voice-wiggle 0.35s ease-in-out infinite alternate; }
 @keyframes animal-voice-wiggle { from { transform: rotate(-8deg) scale(1.05); } to { transform: rotate(8deg) scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .animal-voice.is-playing > .icon { animation: none; } }
+
+/* what kind of practice a level is (tasks.js): a small pill above the level's title */
+.task-badge {
+  display: inline-block;
+  margin: 0 0 0.3rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--panel-2, rgba(127, 127, 127, 0.15));
+}
+.task-badge.task-fix { background: rgba(229, 115, 115, 0.22); }
+.task-badge.task-finish { background: rgba(255, 193, 7, 0.22); }
+.task-badge.task-predict { background: rgba(149, 117, 205, 0.25); }
+.task-badge.task-build { background: rgba(102, 187, 106, 0.2); }

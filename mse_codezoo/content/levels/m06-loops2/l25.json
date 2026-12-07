@@ -1,6 +1,6 @@
 {
   "id": "m06-l25",
-  "title": "The flamingo looks out",
+  "title": "Which way is the fish?",
   "module": "loops-2",
   "concepts": [
     "while",
@@ -10,11 +10,15 @@
   "signature": true,
   "world": {
     "tiles": [
-      ".B...B.B."
+      "..B..",
+      ".....",
+      ".....",
+      ".....",
+      "....."
     ],
     "start": [
-      0,
-      0,
+      2,
+      2,
       "east"
     ]
   },
@@ -25,11 +29,43 @@
   "variants": [
     {
       "tiles": [
-        "..B.B...B"
+        ".....",
+        ".....",
+        ".....",
+        ".....",
+        "..B.."
       ],
       "start": [
-        0,
-        0,
+        2,
+        2,
+        "east"
+      ]
+    },
+    {
+      "tiles": [
+        ".....",
+        ".....",
+        "B....",
+        ".....",
+        "....."
+      ],
+      "start": [
+        2,
+        2,
+        "east"
+      ]
+    },
+    {
+      "tiles": [
+        ".....",
+        ".....",
+        "....B",
+        ".....",
+        "....."
+      ],
+      "start": [
+        2,
+        2,
         "east"
       ]
     }
@@ -67,16 +103,16 @@
     "peek"
   ],
   "hints": [
-    "peek() tells how many squares ahead the next {B} is, or 0 when there is none.",
-    "while peek() > 0: step(peek()) then grab()"
+    "peek() says 0 when there is no {B} that way. Keep turning until it says more.",
+    "while peek() == 0: turn_right(). Then step(peek()) and grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Plameniak sa obzerá",
+      "title": "Kde je ryba?",
       "hints": [
-        "peek() povie, o koľko políčok ďalej je ďalší {B}, alebo 0, keď tam žiadny nie je.",
-        "while peek() > 0: step(peek()) a potom grab()"
+        "peek() povie 0, keď tým smerom nie je {B}. Otáčaj sa, kým nepovie viac.",
+        "while peek() == 0: turn_right(). Potom step(peek()) a grab()."
       ]
     }
   }

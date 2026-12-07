@@ -1,6 +1,6 @@
 {
   "id": "m06-l27",
-  "title": "A slow swing",
+  "title": "Along, then down the river",
   "module": "loops-2",
   "concepts": [
     "while",
@@ -10,7 +10,11 @@
   "signature": true,
   "world": {
     "tiles": [
-      "..~..~.B"
+      "....",
+      "...~",
+      "....",
+      "...~",
+      "...B"
     ],
     "start": [
       0,
@@ -22,20 +26,8 @@
     "type": "collect_all",
     "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        ".~.~.~B"
-      ],
-      "start": [
-        0,
-        0,
-        "east"
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 6,
+    "maxLines": 9,
     "mustUse": [
       "While"
     ]
@@ -68,16 +60,16 @@
     "climb"
   ],
   "hints": [
-    "Water counts as blocked. swing() jumps over one square of water.",
-    "while not item_here(): if is_blocked(): swing() else: step(1)"
+    "Two loops, one after the other: first walk to the edge, then turn and swing down the river.",
+    "while not is_blocked(): step(1). turn_right(). Then while not item_here(): swing() if blocked, else step(1)."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Pomalé hojdanie",
+      "title": "Popri rieke a dole",
       "hints": [
-        "Voda sa ráta ako prekážka. swing() preskočí jedno políčko vody.",
-        "while not item_here(): if is_blocked(): swing() else: step(1)"
+        "Dva cykly, jeden po druhom: najprv dôjdi na okraj, potom sa otoč a hojdaj sa dole po rieke.",
+        "while not is_blocked(): step(1). turn_right(). Potom while not item_here(): ak je zablokované, swing(), inak step(1)."
       ]
     }
   }

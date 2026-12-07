@@ -1,16 +1,15 @@
 {
   "id": "m11-l12",
-  "title": "The parrot flies over",
+  "title": "Fly as long as the word",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "generator",
-    "yield"
+    "generator expression"
   ],
   "animal": "parrot",
   "signature": true,
   "world": {
     "tiles": [
-      ".#B~#B"
+      ".#B~#t~B#~B"
     ],
     "start": [
       0,
@@ -24,7 +23,7 @@
   },
   "constraints": {
     "mustUse": [
-      "Generator"
+      "GeneratorExp"
     ]
   },
   "unlockedBlocks": [
@@ -79,16 +78,16 @@
     "fly"
   ],
   "hints": [
-    "A generator hands out its hops one by one with `yield`.",
-    "`for hop in route():` asks for the next hop each time round."
+    "The parrot flies as far as each word is long. (len(w) for w in words) hands out the lengths one by one.",
+    "for hop in (len(w) for w in words): fly(hop) and grab()."
   ],
   "mode": "code_first",
   "i18n": {
     "sk": {
-      "title": "Papagáj preletí",
+      "title": "Leť, ako je slovo dlhé",
       "hints": [
-        "Generátor rozdáva skoky po jednom cez `yield`.",
-        "`for hop in route():` si zakaždým vypýta ďalší skok."
+        "Papagáj letí tak ďaleko, ako je slovo dlhé. (len(w) for w in words) vydáva dĺžky jednu po druhej.",
+        "for hop in (len(w) for w in words): fly(hop) a grab()."
       ]
     }
   }

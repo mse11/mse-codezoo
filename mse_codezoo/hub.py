@@ -541,7 +541,14 @@ class Hub:
                 {
                     "id": module,
                     "name": t("Our own levels") if module == "mine" else module_name(module),
-                    "levels": [{"id": i, "title": titles.get(i, {}).get("title", i)} for i in ids],
+                    "levels": [
+                        {
+                            "id": i,
+                            "title": titles.get(i, {}).get("title", i),
+                            "task": titles.get(i, {}).get("task", "build"),
+                        }
+                        for i in ids
+                    ],
                 }
                 for module, ids in modules.items()
             ],  # fmt: skip

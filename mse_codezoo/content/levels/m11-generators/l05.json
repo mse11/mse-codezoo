@@ -82,6 +82,7 @@
     "Catch it with `try` / `except StopIteration:` and `break`."
   ],
   "mode": "code_first",
+  "task": "fix",
   "starter": "jumps = iter([2, 2, 3])\nwhile True:\n    step(next(jumps))\n    grab()\n",
   "i18n": {
     "sk": {

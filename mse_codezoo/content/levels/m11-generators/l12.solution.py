@@ -1,7 +1,4 @@
-def route():
-    yield 2
-    yield 3
-
-for hop in route():
+words = ["hi", "hello", "hey"]
+for hop in (len(w) for w in words):
     fly(hop)
     grab()

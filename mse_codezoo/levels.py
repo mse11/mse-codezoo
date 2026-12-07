@@ -29,6 +29,15 @@ DEFAULT_ANIMAL = "monkey"
 # then runs it; "fix": the starter program has one wrong block; "make": build it yourself.
 CUB_STEPS = ("predict", "fix", "make")
 CUB_PREFIX = "cub-"  # cub levels live in their own modules: "cub-sequences", "cub-loops"
+# What kind of practice a level is, shown to children and teachers (Level.task):
+#   "build":   write the program yourself (the level opens empty)
+#   "fix":     the level opens with a program that has a bug: run it, find it, fix it
+#   "finish":  the level opens with a program to finish or improve (nothing is wrong yet)
+#   "predict": read a program and say what it will do before running it (a cub step)
+# A level may name its kind ("task"); else it follows from the level: a cub step's own
+# kind, a starter in a level about "debugging" is a bug to fix, any other starter is to
+# finish, and no starter is a program to build.
+TASKS = ("build", "fix", "finish", "predict")
 
 
 # `{B}`, `{B.few}`, `{B.many}` in a title or hint: the item on tile B, named by the animal
@@ -86,7 +95,21 @@ class Level:
     # a prompt for the grown-up beside a cub ("Ask: where will it stop?"); the cub step's
     # own prompt when a level has none (game.py coplay_text)
     coplay: str = ""
+    task_named: str | None = None  # the level's own "task" (TASKS); see the task property
     path: Path | None = None
+
+    @property
+    def task(self) -> str:
+        """The kind of practice: "build", "fix", "finish" or "predict" (TASKS)."""
+        if self.task_named in TASKS:
+            return self.task_named
+        if self.cub == "predict":
+            return "predict"
+        if self.cub == "fix":
+            return "fix"
+        if not self.starter:
+            return "build"
+        return "fix" if "debugging" in self.concepts else "finish"
 
     def _text(self, key: str, default: Any) -> Any:
         return self.i18n.get(current(), {}).get(key) or default
@@ -142,6 +165,7 @@ class Level:
             debug=data.get("debug") is True,
             ask=data.get("ask") if isinstance(data.get("ask"), dict) else None,
             coplay=str(data.get("coplay", "")),
+            task_named=data.get("task") if data.get("task") in TASKS else None,
             path=path,
         )
 
@@ -325,6 +349,13 @@ def validate_level_data(
     elif starter and not parse(starter).ok:
         report.errors.append("starter is not valid Python")
     report.errors += _cub_errors(data)
+    task = data.get("task")
+    if task is not None and task not in TASKS:
+        report.errors.append(f"task must be one of {', '.join(TASKS)}")
+    elif task in ("fix", "finish") and not starter:
+        report.errors.append(f'a "{task}" level needs a starter program')
+    elif task in ("build", "predict") and starter and not data.get("cub"):
+        report.errors.append(f'a "{task}" level opens empty, so it has no starter')
     if "debug" in data and not isinstance(data["debug"], bool):
         report.errors.append("debug must be true or false")
     report.errors += _ask_errors(data)

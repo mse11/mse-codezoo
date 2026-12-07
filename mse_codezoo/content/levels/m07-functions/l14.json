@@ -1,6 +1,6 @@
 {
   "id": "m07-l14",
-  "title": "Koala's treetop snack",
+  "title": "Trees up and down",
   "module": "functions",
   "concepts": [
     "def"
@@ -9,8 +9,9 @@
   "signature": true,
   "world": {
     "tiles": [
-      "t.t..t",
-      "......"
+      ".t...t",
+      "......",
+      "...t.."
     ],
     "start": [
       0,
@@ -19,28 +20,28 @@
     ],
     "items": [
       [
+        1,
         0,
-        0,
-        "C"
+        "B"
       ],
       [
+        3,
         2,
-        0,
-        "C"
+        "B"
       ],
       [
         5,
         0,
-        "C"
+        "B"
       ]
     ]
   },
   "goal": {
     "type": "collect_all",
-    "item": "C"
+    "item": "B"
   },
   "constraints": {
-    "maxLines": 9,
+    "maxLines": 14,
     "mustUse": [
       "FunctionDef"
     ]
@@ -78,16 +79,16 @@
     "climb"
   ],
   "hints": [
-    "climb_tree(): turn left, climb(), turn right.",
-    "climb_tree(), step(2), climb_tree(), step(3), climb_tree()."
+    "Some trees are above the path, some below. Make two commands: climb_up() and climb_down().",
+    "climb_up(): turn_left(), climb(), turn_right(). climb_down() turns the other way."
   ],
   "mode": "both_editable",
   "i18n": {
     "sk": {
-      "title": "Koalina desiata v korune",
+      "title": "Stromy hore a dole",
       "hints": [
-        "climb_tree(): doľava, climb(), doprava.",
-        "climb_tree(), step(2), climb_tree(), step(3), climb_tree()."
+        "Niektoré stromy sú nad chodníkom, iné pod ním. Urob dva príkazy: climb_up() a climb_down().",
+        "climb_up(): turn_left(), climb(), turn_right(). climb_down() sa otáča naopak."
       ]
     }
   }

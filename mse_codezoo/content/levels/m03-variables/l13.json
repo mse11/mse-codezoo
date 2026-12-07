@@ -10,7 +10,10 @@
   "signature": true,
   "world": {
     "tiles": [
-      "..B.B.B"
+      ".",
+      "B",
+      "B",
+      "B"
     ],
     "start": [
       0,
@@ -25,7 +28,9 @@
   "variants": [
     {
       "tiles": [
-        "..B.B"
+        ".",
+        "B",
+        "B"
       ],
       "start": [
         0,
@@ -35,7 +40,12 @@
     },
     {
       "tiles": [
-        "..B.B.B.B"
+        ".",
+        "B",
+        "B",
+        "B",
+        "B",
+        "B"
       ],
       "start": [
         0,
@@ -45,7 +55,7 @@
     }
   ],
   "constraints": {
-    "maxLines": 4,
+    "maxLines": 5,
     "mustUse": [
       "Assign"
     ]
@@ -65,16 +75,16 @@
     "scout"
   ],
   "hints": [
-    "scout() tells how many things are still lying about. Keep the number in a variable.",
-    "n = scout(), then for i in range(n): step(2) and grab()."
+    "The {B.many} lie in a line down the barn, right next to each other. scout() tells how many.",
+    "n = scout(), turn_right(), then for i in range(n): step(1) and grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
       "title": "Myš prezerá stodolu",
       "hints": [
-        "scout() povie, koľko vecí ešte leží naokolo. Ulož si to číslo do premennej.",
-        "n = scout(), potom for i in range(n): step(2) a grab()."
+        "Kúsky ({B.few}) ležia v rade dole stodolou, jeden vedľa druhého. scout() povie, koľko ich je.",
+        "n = scout(), turn_right(), potom for i in range(n): step(1) a grab()."
       ]
     }
   }

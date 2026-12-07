@@ -9,7 +9,7 @@
   "animal": "monkey",
   "world": {
     "tiles": [
-      ".BBB"
+      ".BBBB."
     ],
     "start": [
       0,
@@ -36,16 +36,16 @@
   ],
   "hints": [
     "One {B} is left. Count the {B.many}.",
-    "Repeat 3 times, not 2."
+    "Repeat 4 times, not 3."
   ],
   "mode": "blocks_only",
-  "starter": "for i in range(2):\n    step(1)\n    grab()\n",
+  "starter": "for i in range(3):\n    step(1)\n    grab()\n",
   "i18n": {
     "sk": {
       "title": "O jeden menej",
       "hints": [
-        "Jeden ostal: {B}. Spočítaj ich.",
-        "Opakuj 3-krát, nie 2-krát."
+        "Jeden kúsok ostal: {B}. Spočítaj ich: {B.few}.",
+        "Opakuj 4-krát, nie 3-krát."
       ]
     }
   }

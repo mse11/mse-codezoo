@@ -428,6 +428,7 @@ def level_to_json(
         "unlockedBlocks": level.unlocked_blocks,
         "starter": reskin_source(level.starter, own, pack),
         "cub": level.cub,
+        "task": level.task,
         "debug": level.debug,
         "ask": level.ask,  # a debugger question (app.js renderAsk)
         "coplay": coplay_text(level) if level.cub else "",  # for the grown-up (Cub mode)

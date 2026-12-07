@@ -1,6 +1,6 @@
 {
   "id": "cub1-l04",
-  "title": "Not far enough",
+  "title": "Too far",
   "module": "cub-sequences",
   "cub": "fix",
   "concepts": [
@@ -10,6 +10,7 @@
   "animal": "monkey",
   "world": {
     "tiles": [
+      "....",
       "...B"
     ],
     "start": [
@@ -23,7 +24,7 @@
     "item": "B"
   },
   "constraints": {
-    "maxLines": 2
+    "maxLines": 4
   },
   "unlockedBlocks": [
     "step",
@@ -32,17 +33,17 @@
     "grab"
   ],
   "hints": [
-    "Watch where it stops. One square is missing.",
-    "Change the 2 to a 3."
+    "Watch where it goes after the turn. It walks too far.",
+    "Change the 2 to a 1."
   ],
   "mode": "blocks_only",
-  "starter": "step(2)\ngrab()\n",
+  "starter": "step(3)\nturn_right()\nstep(2)\ngrab()\n",
   "i18n": {
     "sk": {
-      "title": "Nie dosť ďaleko",
+      "title": "Príliš ďaleko",
       "hints": [
-        "Pozri, kde zastane. Chýba jedno políčko.",
-        "Zmeň 2 na 3."
+        "Pozri, kam ide po otočení. Ide príliš ďaleko.",
+        "Zmeň 2 na 1."
       ]
     }
   }

@@ -1,4 +1,6 @@
 n = scout()
+gap = 1
 for i in range(n):
-    step(2)
+    step(gap)
     grab()
+    gap = gap + 1

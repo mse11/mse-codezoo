@@ -81,6 +81,7 @@
     "`async with lock:` lets only one task at a time between reading and writing."
   ],
   "mode": "code_first",
+  "task": "fix",
   "starter": "import asyncio\n\nshells = 0\n\nasync def count_shell():\n    global shells\n    seen = shells\n    await asyncio.sleep(0)\n    shells = seen + 1\n\nasync def main():\n    await asyncio.gather(*[count_shell() for _ in range(8)])\n    say(shells)\n\nasyncio.run(main())\n",
   "i18n": {
     "sk": {

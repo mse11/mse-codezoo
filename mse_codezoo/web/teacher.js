@@ -7,6 +7,7 @@ import { api, setTeacherKey } from "./api.js";
 import { describeGoal } from "./goals.js";
 import { LANGS, concept, initialLang, lang, langLabel, setLang, t, translatePage } from "./i18n.js";
 import { fillIcons } from "./icons.js";
+import { TASKS, taskIcon, taskName } from "./tasks.js";
 import { openLook, setupThemeButton } from "./look.js";
 import { displayName, FACES } from "./players.js";
 import { encodeShare } from "./share.js";
@@ -258,9 +259,9 @@ function renderLevels() {
       const boxes = module.levels.map((level) =>
         el(
           "label",
-          { class: "check" },
+          { class: "check", "data-task": level.task || "build", title: taskName(level.task) },
           el("input", { type: "checkbox", value: level.id, ...(assigned.has(level.id) ? { checked: "" } : {}) }),
-          ` ${level.id} · ${level.title}`,
+          ` ${level.id} · ${taskIcon(level.task)} ${level.title}`,
         ),
       );
       const count = module.levels.filter((l) => assigned.has(l.id)).length;
@@ -334,13 +335,15 @@ const plain = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toL
 function filterLevels() {
   const words = plain($("t-level-filter").value.trim());
   const onlyTicked = $("t-only-picked").checked;
-  const filtering = Boolean(words) || onlyTicked;
+  const kind = $("t-level-task").value; // "" or one of TASKS: only that kind of practice
+  const filtering = Boolean(words) || onlyTicked || Boolean(kind);
   for (const details of document.querySelectorAll(".t-modules details")) {
     const moduleHit = words && plain(details.dataset.name).includes(words);
     let shown = 0;
     for (const label of details.querySelectorAll(".t-level-boxes label")) {
       const box = label.querySelector("input");
-      const hit = (!words || moduleHit || plain(label.textContent).includes(words)) && (!onlyTicked || box.checked);
+      const hit = (!words || moduleHit || plain(label.textContent).includes(words)) && (!onlyTicked || box.checked) &&
+        (!kind || label.dataset.task === kind);
       label.hidden = !hit;
       shown += hit ? 1 : 0;
     }
@@ -704,6 +707,18 @@ $("t-modules").addEventListener("change", levelsTicked);
 $("t-modules-own").addEventListener("change", levelsTicked);
 $("t-locked").addEventListener("change", levelsTicked);
 $("t-level-filter").addEventListener("input", filterLevels);
+// the kinds of practice to filter by: 🐞 fix the bug, 🧩 finish the code, ...
+function renderTaskFilter() {
+  const select = $("t-level-task");
+  const chosen = select.value;
+  select.replaceChildren(
+    el("option", { value: "" }, t("Every kind of task")),
+    ...TASKS.map((task) => el("option", { value: task }, `${taskIcon(task)} ${taskName(task)}`)),
+  );
+  select.value = chosen;
+}
+renderTaskFilter();
+$("t-level-task").addEventListener("change", filterLevels);
 $("t-only-picked").addEventListener("change", filterLevels);
 $("t-expand").addEventListener("click", () => {
   for (const details of document.querySelectorAll(".t-modules details:not([hidden])")) details.open = true;

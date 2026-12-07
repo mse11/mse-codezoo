@@ -1,6 +1,6 @@
 {
   "id": "m11-l10",
-  "title": "The butterfly flutters",
+  "title": "Longer and longer",
   "module": "comprehensions-and-generators",
   "concepts": [
     "generator",
@@ -10,7 +10,7 @@
   "signature": true,
   "world": {
     "tiles": [
-      ".#B~#B"
+      ".B#B~#B"
     ],
     "start": [
       0,
@@ -79,16 +79,16 @@
     "fly"
   ],
   "hints": [
-    "A generator hands out its hops one by one with `yield`.",
-    "`for hop in route():` asks for the next hop each time round."
+    "The hops grow: 1, 2, 3. A generator can yield them from a loop.",
+    "def route(): for n in range(1, 4): yield n."
   ],
   "mode": "code_first",
   "i18n": {
     "sk": {
-      "title": "Motýlí let",
+      "title": "Stále dlhšie",
       "hints": [
-        "Generátor rozdáva skoky po jednom cez `yield`.",
-        "`for hop in route():` si zakaždým vypýta ďalší skok."
+        "Skoky rastú: 1, 2, 3. Generátor ich môže vydávať (yield) z cyklu.",
+        "def route(): for n in range(1, 4): yield n."
       ]
     }
   }

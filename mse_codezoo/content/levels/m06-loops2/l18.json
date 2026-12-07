@@ -1,15 +1,16 @@
 {
   "id": "m06-l18",
-  "title": "The turtle paddles across",
+  "title": "The turtle counts its leaves",
   "module": "loops-2",
   "concepts": [
-    "while"
+    "while",
+    "variables"
   ],
   "animal": "turtle",
   "signature": true,
   "world": {
     "tiles": [
-      "..~~~~~"
+      ".~~~~~~~"
     ],
     "start": [
       0,
@@ -18,7 +19,17 @@
     ],
     "items": [
       [
+        2,
+        0,
+        "B"
+      ],
+      [
         5,
+        0,
+        "B"
+      ],
+      [
+        7,
         0,
         "B"
       ]
@@ -28,27 +39,8 @@
     "type": "collect_all",
     "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        ".~~~~~"
-      ],
-      "start": [
-        0,
-        0,
-        "east"
-      ],
-      "items": [
-        [
-          4,
-          0,
-          "B"
-        ]
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 3,
+    "maxLines": 7,
     "mustUse": [
       "While"
     ]
@@ -80,16 +72,16 @@
     "swim"
   ],
   "hints": [
-    "Turtles swim! swim(1) goes one square, through water too.",
-    "while not item_here(): swim(1), then grab()."
+    "Three {B.many} float on the river. Count the ones you grab in a variable.",
+    "found = 0. while found < 3: swim(1), and if item_here(): grab() and found = found + 1."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Korytnačka preplávala cez vodu",
+      "title": "Korytnačka počíta listy",
       "hints": [
-        "Korytnačky plávajú! swim(1) prejde jedno políčko, aj cez vodu.",
-        "while not item_here(): swim(1), potom grab()."
+        "Na rieke plávajú tri kúsky: {B.few}. Tie, čo chytíš, počítaj v premennej.",
+        "found = 0. while found < 3: swim(1) a if item_here(): grab() a found = found + 1."
       ]
     }
   }

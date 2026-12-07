@@ -839,6 +839,8 @@ function bigTargets(workspace) {
 // itself keeps its colour), drawn again when the workspace scrolls, zooms, changes or is
 // resized (window or splitter), and hidden while a block is dragged.
 const SVG_NS = "http://www.w3.org/2000/svg";
+// highlight(END_OF_PROGRAM): the program has ended, ▶ goes just under its last block
+export const END_OF_PROGRAM = "end-of-program";
 // one colour for each taught command's rail (stepMarks callArrows)
 const RAIL_COLOURS = ["#995BA5", "#4C97FF", "#59C059", "#FF8C1A", "#FF6680", "#5CB1D6"];
 function stepMarks(workspace, container) {
@@ -880,8 +882,37 @@ function stepMarks(workspace, container) {
       tag.style.top = `${rect.top - box.top + row / 2}px`;
       tags.push(tag);
     }
+    if (next === END_OF_PROGRAM) {
+      const end = endTag(box);
+      if (end) tags.push(end);
+    }
     layer.replaceChildren(callArrows(box, left), ...tags);
     layer.classList.toggle("numbered", tags.some((tag) => tag.lastChild.textContent));
+  }
+
+  // ▶ (and the line number under the program's last line) half a row under the main
+  // program's last block: the program has ended. The main program is the lowest stack that
+  // is not a "teach" (def) block.
+  function endTag(box) {
+    let bottom = null;
+    for (const top of workspace.getTopBlocks(false)) {
+      if (top.isInFlyout || top.outputConnection || top.type === "cz_def" || top.type === "cz_async_def") continue;
+      const rect = top.getSvgRoot()?.getBoundingClientRect();
+      if (rect?.width && (bottom === null || rect.bottom > bottom)) bottom = rect.bottom;
+    }
+    if (bottom === null) return null;
+    const last = Math.max(0, ...[...lines.values()].map(Number).filter(Number.isFinite));
+    const tag = document.createElement("span");
+    tag.className = `block-tag next ${kind}`;
+    const arrow = document.createElement("span");
+    arrow.className = "block-arrow";
+    arrow.textContent = "▶";
+    const number = document.createElement("span");
+    number.className = "block-line";
+    number.textContent = last ? String(last + 1) : "";
+    tag.append(arrow, number);
+    tag.style.top = `${bottom - box.top + 12 * workspace.scale}px`;
+    return tag;
   }
 
   // Rails like gitk's branch lines, from each "do countdown" to the "teach countdown" it
@@ -1133,7 +1164,7 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
         while (block?.outputConnection && block.getParent()) block = block.getParent();
         return block && !block.outputConnection ? block.id : null;
       };
-      marks.step(known(blockId), kind);
+      marks.step(blockId === END_OF_PROGRAM ? END_OF_PROGRAM : known(blockId), kind);
     },
     // {block id: code line}: the line number shown beside each block
     setLines(map) {

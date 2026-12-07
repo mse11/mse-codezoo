@@ -185,6 +185,7 @@ def list_levels(
                 "animal": level.animal,
                 "signature": level.signature,
                 "cub": level.cub,
+                "task": level.task,
                 "worlds": len(level.worlds()),
                 "minPython": versions.version_text(level.min_python) if level.min_python else None,
                 "locked": lock_reason(level, python),

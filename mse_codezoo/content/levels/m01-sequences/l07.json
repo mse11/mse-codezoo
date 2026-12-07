@@ -1,19 +1,21 @@
 {
   "id": "m01-l07",
-  "title": "Fix the path",
+  "title": "Grabbed too soon",
   "module": "sequences",
   "concepts": [
     "call",
+    "order",
     "debugging"
   ],
   "animal": "monkey",
   "world": {
     "tiles": [
-      "....B"
+      "..B",
+      "..."
     ],
     "start": [
       0,
-      0,
+      1,
       "east"
     ]
   },
@@ -22,7 +24,7 @@
     "item": "B"
   },
   "constraints": {
-    "maxLines": 2
+    "maxLines": 4
   },
   "unlockedBlocks": [
     "step",
@@ -30,18 +32,18 @@
     "turn_right",
     "grab"
   ],
-  "starter": "step(3)\ngrab()\n",
+  "starter": "step(2)\nturn_left()\ngrab()\nstep(1)\n",
   "hints": [
-    "Run it first and watch where the monkey stops.",
-    "The banana is 4 squares away, not 3."
+    "Run it first and watch where the monkey is when it grabs.",
+    "The blocks are right, the order is not: grab() goes last."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Oprav cestu",
+      "title": "Chytila priskoro",
       "hints": [
-        "Najprv to spusti a sleduj, kde opička zastane.",
-        "Banán je 4 políčka ďaleko, nie 3."
+        "Najprv to spusti a sleduj, kde je opička, keď chytá.",
+        "Bloky sú dobré, poradie nie: grab() patrí na koniec."
       ]
     }
   }

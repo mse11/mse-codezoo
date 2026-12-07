@@ -1,16 +1,16 @@
 {
   "id": "m06-l21",
-  "title": "Unicorn gallop",
+  "title": "Wider and wider",
   "module": "loops-2",
   "concepts": [
     "while",
-    "if"
+    "variables"
   ],
   "animal": "unicorn",
   "signature": true,
   "world": {
     "tiles": [
-      "..~~...~~..B"
+      ".~.~~.~~~B"
     ],
     "start": [
       0,
@@ -22,20 +22,8 @@
     "type": "collect_all",
     "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        ".~~..~~...B"
-      ],
-      "start": [
-        0,
-        0,
-        "east"
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 6,
+    "maxLines": 5,
     "mustUse": [
       "While"
     ]
@@ -67,16 +55,16 @@
     "gallop"
   ],
   "hints": [
-    "gallop(3) runs three squares and leaps over water on the way. Water ahead counts as blocked.",
-    "while not item_here(): if is_blocked(): gallop(3) else: step(1)"
+    "Every stream is one square wider than the last, so every gallop must be one square longer.",
+    "n = 2. while not item_here(): gallop(n), n = n + 1. Then grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Cval jednorožca",
+      "title": "Stále širšie",
       "hints": [
-        "gallop(3) prebehne tri políčka a cestou preskočí vodu. Voda vpredu sa ráta ako prekážka.",
-        "while not item_here(): if is_blocked(): gallop(3) else: step(1)"
+        "Každý potok je o políčko širší, takže každý cval musí byť o políčko dlhší.",
+        "n = 2. while not item_here(): gallop(n), n = n + 1. Potom grab()."
       ]
     }
   }

@@ -1,17 +1,16 @@
 {
   "id": "m09-l12",
-  "title": "The owl looks all around",
+  "title": "The owl turns its head",
   "module": "collections",
   "concepts": [
-    "list",
-    "index"
+    "dict"
   ],
   "animal": "owl",
   "signature": true,
   "world": {
     "tiles": [
       ".....",
-      "....B",
+      "B....",
       "....."
     ],
     "start": [
@@ -28,8 +27,32 @@
     {
       "tiles": [
         ".....",
-        "B....",
+        "....B",
         "....."
+      ],
+      "start": [
+        2,
+        1,
+        "north"
+      ]
+    },
+    {
+      "tiles": [
+        "..B..",
+        ".....",
+        "....."
+      ],
+      "start": [
+        2,
+        1,
+        "north"
+      ]
+    },
+    {
+      "tiles": [
+        ".....",
+        ".....",
+        "..B.."
       ],
       "start": [
         2,
@@ -39,9 +62,9 @@
     }
   ],
   "constraints": {
-    "maxLines": 8,
+    "maxLines": 7,
     "mustUse": [
-      "Subscript"
+      "Dict"
     ]
   },
   "unlockedBlocks": [
@@ -88,16 +111,16 @@
     "look_around"
   ],
   "hints": [
-    "look_around() gives a list of the sides where it sees something, like [\"left\"].",
-    "side = look_around()[0]; turn that way, then step until item_here()."
+    "The {B} can be on any side, even behind. A dictionary can say how many right turns each side needs.",
+    "turns = {\"ahead\": 0, \"right\": 1, \"behind\": 2, \"left\": 3}; turn right turns[side] times."
   ],
   "mode": "both_editable",
   "i18n": {
     "sk": {
-      "title": "Sova sa rozhliada dookola",
+      "title": "Sova otáča hlavu",
       "hints": [
-        "look_around() vráti zoznam strán, kde niečo vidí, napríklad [\"left\"].",
-        "side = look_around()[0]; otoč sa tam a kráčaj, kým item_here()."
+        "{B} môže byť na hociktorej strane, aj vzadu. Slovník povie, koľko otočení doprava treba pre každú stranu.",
+        "turns = {\"ahead\": 0, \"right\": 1, \"behind\": 2, \"left\": 3}; otoč sa doprava turns[side]-krát."
       ]
     }
   }

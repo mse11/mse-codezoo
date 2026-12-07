@@ -1,6 +1,5 @@
+n = 2
 while not item_here():
-    if is_blocked():
-        gallop(3)
-    else:
-        step(1)
+    gallop(n)
+    n = n + 1
 grab()

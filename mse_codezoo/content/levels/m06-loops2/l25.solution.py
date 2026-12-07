@@ -1,3 +1,4 @@
-while peek() > 0:
-    step(peek())
-    grab()
+while peek() == 0:
+    turn_right()
+step(peek())
+grab()

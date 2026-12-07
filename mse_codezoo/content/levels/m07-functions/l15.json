@@ -1,16 +1,16 @@
 {
   "id": "m07-l15",
-  "title": "A thirsty piglet",
+  "title": "Puddles big and small",
   "module": "functions",
   "concepts": [
     "def",
-    "call"
+    "parameter"
   ],
   "animal": "pig",
   "signature": true,
   "world": {
     "tiles": [
-      ".~.~.~B"
+      ".~~.~.~~~B"
     ],
     "start": [
       0,
@@ -23,7 +23,7 @@
     "item": "B"
   },
   "constraints": {
-    "maxLines": 6,
+    "maxLines": 9,
     "mustUse": [
       "FunctionDef"
     ]
@@ -60,16 +60,16 @@
     "drink"
   ],
   "hints": [
-    "drink() drinks up the water right ahead. Make a command cross() that drinks and steps across.",
-    "def cross(): drink() and step(2). Call it three times, then grab()."
+    "The puddles are not the same size. Give cross() a number: how wide the puddle is.",
+    "def cross(puddle): for each square drink() and step(1), then one more step(1). cross(2), cross(1), cross(3), grab()."
   ],
   "mode": "both_editable",
   "i18n": {
     "sk": {
-      "title": "Smädné prasiatko",
+      "title": "Veľké a malé mláky",
       "hints": [
-        "drink() vypije vodu priamo pred tebou. Urob príkaz cross(), ktorý vypije a prejde.",
-        "def cross(): drink() a step(2). Zavolaj ho trikrát, potom grab()."
+        "Mláky nie sú rovnako veľké. Daj príkazu cross() číslo: aká široká je mláka.",
+        "def cross(puddle): pre každé políčko drink() a step(1), potom ešte step(1). cross(2), cross(1), cross(3), grab()."
       ]
     }
   }

@@ -1,6 +1,6 @@
 {
   "id": "m02-l16",
-  "title": "The crab cracks the rocks",
+  "title": "Round the rock pool",
   "module": "loops-1",
   "concepts": [
     "for"
@@ -9,7 +9,9 @@
   "signature": true,
   "world": {
     "tiles": [
-      ".#.#.#B"
+      ".#.",
+      "..#",
+      "B#."
     ],
     "start": [
       0,
@@ -22,7 +24,7 @@
     "item": "B"
   },
   "constraints": {
-    "maxLines": 4,
+    "maxLines": 5,
     "mustUse": [
       "For"
     ]
@@ -36,16 +38,16 @@
     "smash"
   ],
   "hints": [
-    "smash() breaks the rock right ahead. Then the way is open.",
-    "Three times: smash() and step(2). Then grab()."
+    "Every side of the pool has a rock in the middle: smash() it, walk past, turn the corner.",
+    "Three times: smash(), step(2), turn_right(). Then grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Krab drví kamene",
+      "title": "Okolo jazierka",
       "hints": [
-        "smash() rozbije kameň priamo pred tebou. Potom je cesta voľná.",
-        "Trikrát: smash() a step(2). Potom grab()."
+        "Na každej strane jazierka je v strede skala: smash() ju, prejdi a zaboč za roh.",
+        "Trikrát: smash(), step(2), turn_right(). Potom grab()."
       ]
     }
   }

@@ -81,6 +81,7 @@
     "`with lock:` keeps the other threads out until both lines are done."
   ],
   "mode": "code_first",
+  "task": "fix",
   "starter": "import threading\n\nshells = 0\n\ndef gather():\n    global shells\n    for _ in range(5):\n        seen = shells\n        shells = seen + 1\n\narms = [threading.Thread(target=gather) for _ in range(4)]\nfor arm in arms:\n    arm.start()\nfor arm in arms:\n    arm.join()\nsay(shells)\n",
   "i18n": {
     "sk": {

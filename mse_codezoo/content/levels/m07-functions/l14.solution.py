@@ -1,11 +1,18 @@
-def climb_tree():
+def climb_up():
     turn_left()
     climb()
     turn_right()
 
 
-climb_tree()
+def climb_down():
+    turn_right()
+    climb()
+    turn_left()
+
+
+step(1)
+climb_up()
 step(2)
-climb_tree()
-step(3)
-climb_tree()
+climb_down()
+step(2)
+climb_up()

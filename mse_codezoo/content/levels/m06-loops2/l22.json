@@ -1,6 +1,6 @@
 {
   "id": "m06-l22",
-  "title": "The dragon's roar",
+  "title": "Roar round the corner",
   "module": "loops-2",
   "concepts": [
     "while"
@@ -9,7 +9,11 @@
   "signature": true,
   "world": {
     "tiles": [
-      "..o.o.B#"
+      ".o.o.",
+      "....o",
+      ".....",
+      "....o",
+      "....B"
     ],
     "start": [
       0,
@@ -21,20 +25,8 @@
     "type": "collect_all",
     "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        ".o..o.o.B"
-      ],
-      "start": [
-        0,
-        0,
-        "east"
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 4,
+    "maxLines": 8,
     "mustUse": [
       "While"
     ]
@@ -66,16 +58,16 @@
     "roar"
   ],
   "hints": [
-    "A guard 👁️ watches some squares. One roar() scares away every guard in the line ahead.",
-    "Roar once, then step until you are on the {B}: while not item_here(): step(1)"
+    "roar() only scares the guards in a straight line. Round the corner, roar again.",
+    "roar(), walk while not is_blocked(), turn_right(), roar(), walk until item_here(), grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Dračí rev",
+      "title": "Rev za rohom",
       "hints": [
-        "Niektoré políčka stráži stráž 👁️. Jeden roar() odoženie všetky stráže v rade pred tebou.",
-        "Raz zarev, potom kráčaj, kým nie si na {B}: while not item_here(): step(1)"
+        "roar() vyplaší strážcov len v rovnej čiare. Za rohom zareve znova.",
+        "roar(), choď while not is_blocked(), turn_right(), roar(), choď kým item_here(), grab()."
       ]
     }
   }

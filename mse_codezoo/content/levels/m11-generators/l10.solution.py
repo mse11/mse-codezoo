@@ -1,6 +1,6 @@
 def route():
-    yield 2
-    yield 3
+    for n in range(1, 4):
+        yield n
 
 for hop in route():
     fly(hop)

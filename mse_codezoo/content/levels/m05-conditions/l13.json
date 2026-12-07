@@ -10,7 +10,10 @@
   "signature": true,
   "world": {
     "tiles": [
-      "..B..R.B..R.B"
+      "..B.",
+      "....",
+      "...B",
+      ".B.."
     ],
     "start": [
       0,
@@ -22,20 +25,8 @@
     "type": "collect_all",
     "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        ".R.B..B.R..B"
-      ],
-      "start": [
-        0,
-        0,
-        "east"
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 4,
+    "maxLines": 6,
     "mustUse": [
       "If"
     ]
@@ -64,16 +55,16 @@
     "sprint"
   ],
   "hints": [
-    "sprint() runs ahead and stops on the next thing. It might be a {B} or a {R}!",
-    "Five times: sprint(), and if item_here() == \"fish\": grab()."
+    "sprint() stops on a {B}, or at the wall. On a {B}: grab it. At the wall: turn right.",
+    "Six times: sprint(), then if item_here() == \"fish\": grab(), else: turn_right()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
       "title": "Mačací šprint",
       "hints": [
-        "sprint() beží dopredu a zastaví na ďalšej veci. Môže to byť {B} alebo {R}!",
-        "Päťkrát: sprint() a if item_here() == \"fish\": grab()."
+        "sprint() zastane na kúsku {B} alebo pri stene. Na {B}: chyť ho. Pri stene: otoč sa doprava.",
+        "Šesťkrát: sprint(), potom if item_here() == \"fish\": grab(), else: turn_right()."
       ]
     }
   }

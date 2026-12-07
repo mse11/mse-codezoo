@@ -7,7 +7,7 @@
 //                  With a player chosen, the engine saves the result to their progress.
 
 import { api, setPython } from "./api.js";
-import { createWorkspace, describeBlock } from "./blocks.js";
+import { END_OF_PROGRAM, createWorkspace, describeBlock } from "./blocks.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
 import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
@@ -25,6 +25,7 @@ import { Fun, setupAnimalVoiceButton, setupSoundButton } from "./fun.js";
 import { setupRecordingPill } from "./anim-export.js";
 import { EMOJI, Stage, animalOptions } from "./stage.js";
 import { keepPageZoom, resetAllZoom, setupBlocksZoom, setupZoom } from "./zoom.js";
+import { taskHow, taskIcon, taskName } from "./tasks.js";
 
 const $ = (id) => document.getElementById(id);
 const HEARTBEAT_SECONDS = 30;
@@ -76,11 +77,11 @@ const watchBar = new WatchBar($("watch"), {
   // a new watched expression needs a new run: the engine works the values out at each step
   onWatch: (text) => {
     if (!state.watchExpressions.includes(text) && state.watchExpressions.length < 5) state.watchExpressions.push(text);
-    invalidateRun();
+    invalidateRun({ keepPlace: true });
   },
   onUnwatch: (text) => {
     state.watchExpressions = state.watchExpressions.filter((item) => item !== text);
-    invalidateRun();
+    invalidateRun({ keepPlace: true });
   },
   onNext: () => {
     stopPlayback();
@@ -217,6 +218,11 @@ function showDiagnostics(diagnostics) {
   );
 }
 
+// the line just under the program's last line, where the mark stands when it has ended
+function endLine() {
+  return state.text.replace(/\s+$/, "").split("\n").length + 1;
+}
+
 function blockAtLine(line) {
   for (const [id, span] of Object.entries(state.sourceMap)) {
     if (span.line === line && blocks.workspace.getBlockById(id)) return id;
@@ -241,7 +247,7 @@ async function blocksChanged() {
     code.setText(printed.text);
     renderTints();
     showDiagnostics([]);
-    invalidateRun();
+    invalidateRun({ keepPlace: true });
   } catch (error) {
     showDiagnostics([{ line: 0, severity: "error", message: error.message }]);
     pilotUI.error(); // blocks that couldn't become code: a sync problem for the pilot metrics
@@ -251,7 +257,7 @@ async function blocksChanged() {
 async function codeChanged(text) {
   const mine = ++sequence;
   state.text = text;
-  invalidateRun();
+  invalidateRun({ keepPlace: true });
   const parsed = await api.parse(text);
   if (mine !== sequence) return;
   showDiagnostics(parsed.diagnostics);
@@ -591,7 +597,8 @@ function renderLevelOptions() {
     const stars = starText(state.progress[l.id]?.stars || 0);
     const only = l.signature ? `${animalEmoji(l.animal)} ` : "";
     const island = l.minPython ? ` [${l.locked ? "🔒 " : ""}Python ${l.minPython}]` : "";
-    return el("option", { value: l.id }, `${l.id} · ${only}${l.title}${island}${stars ? `  ${stars}` : ""}`);
+    const kind = l.task && l.task !== "build" ? `${taskIcon(l.task)} ` : ""; // 🐞 fix the bug
+    return el("option", { value: l.id, title: taskName(l.task) }, `${l.id} · ${kind}${only}${l.title}${island}${stars ? `  ${stars}` : ""}`);
   };
   const levels = [...visibleLevels()];
   // a level opened by its link that isn't in this player's list still shows in the menu
@@ -657,13 +664,16 @@ function renderGoal() {
   }
   // a predict level shows its program: the goal ("reach square (2, 1)") would give the answer
   const predict = level.cub === "predict";
+  const task = level.task || "build";
   const parts = [
+    // what kind of practice it is: 🐞 fix the bug, 🧩 finish the code, ...
+    el("p", { class: `task-badge task-${task}` }, `${taskIcon(task)} ${taskName(task)}`),
     el("h2", {}, level.title, " ", readAloudButtons()),
     el("p", {}, predict ? cubGoalText(level) : `${describeGoal(level, currentGoal())}.`),
     predict ? predictGrid(level) : null,
     el("p", {}, t("Stars for: {rules}", { rules: rules.length ? rules.join("; ") : t("just solving it") })),
   ];
-  if (level.starter) parts.push(el("p", {}, t("This program has a bug. Run it, watch, then fix it!")));
+  if (task === "fix" || task === "finish") parts.push(el("p", {}, taskHow(task)));
   if (level.ask) parts.push(renderAsk(level.ask));
   if (level.locked) parts.push(el("p", { class: "message err" }, `🔒 ${level.locked}`));
   parts.push(el("div", { class: "hint-row" }, hintButton, hint));
@@ -994,7 +1004,12 @@ function clearConsole() {
 
 // --- running -----------------------------------------------------------------------
 
-function invalidateRun() {
+// A new program (or a new level, world or view) needs a new run. With `keepPlace` (only the
+// code changed) the animal stays where the old run left it: the steps it already played are
+// kept in state.resume, and "▶ Continue" goes on from there with the new program (ensureRun).
+function invalidateRun({ keepPlace = false } = {}) {
+  if (!keepPlace) state.resume = null;
+  else if (state.run?.steps && state.stepIndex > 0) state.resume = state.run.steps.slice(0, state.stepIndex);
   stopPlayback();
   state.run = null;
   state.stepIndex = 0;
@@ -1010,6 +1025,7 @@ function invalidateRun() {
   renderWatch();
   state.askDone = false;
   if (state.askAnswer) state.askAnswer.textContent = "";
+  updateButtons();
 }
 
 // The call stack as nested burrows: one box for every function that is still running.
@@ -1073,8 +1089,21 @@ function stopPlayback() {
   updateButtons();
 }
 
+// Has the animal moved since the start? Then "▶ Run" becomes "▶ Continue" and Reset puts
+// it back. A run that solved the level starts again from the beginning: "▶ Run".
+function started() {
+  return state.stepIndex > 0 || Boolean(state.resume);
+}
+
+function solvedAndDone() {
+  const run = state.run;
+  return Boolean(run?.steps && state.stepIndex >= run.steps.length && run.check?.solved);
+}
+
 function updateButtons() {
-  $("run").textContent = state.playing ? t("⏸ Pause") : t("▶ Run");
+  const going = started() && !solvedAndDone();
+  $("run").textContent = state.playing ? t("⏸ Pause") : going ? t("▶ Continue") : t("▶ Run");
+  $("reset").disabled = state.playing ? false : !started();
   // a predict level: first tap where the animal will stop
   const guessFirst = state.level?.cub === "predict" && !state.guess && !state.playing;
   $("run").disabled = (state.over && !state.playing) || guessFirst;
@@ -1146,13 +1175,15 @@ function markLanes(index) {
 }
 
 // Jump to a moment on the timeline: replay the steps up to it without waiting.
-async function seek(index) {
+// With `stageAsIs` the stage already shows those steps (Continue after the code changed):
+// only the code mark, the console and the values catch up, and the animal stays put.
+async function seek(index, { stageAsIs = false } = {}) {
   const run = state.run;
   if (!run?.steps) return;
   stopPlayback();
   const token = state.token;
   state.stepIndex = index; // now, so a second "step back" while this replays goes one further
-  stage.reset();
+  if (!stageAsIs) stage.reset();
   clearConsole();
   state.stack = [];
   renderStack();
@@ -1164,17 +1195,21 @@ async function seek(index) {
   const saved = stage.duration;
   stage.duration = 0;
   state.seeking = true;
+  state.quietStage = stageAsIs;
   for (let i = 0; i < index && token === state.token; i++) await playStep(run.steps[i], i + 1);
   state.seeking = false;
+  state.quietStage = false;
   stage.duration = saved;
   state.stepIndex = index;
   markLanes(index);
   renderWatch();
+  updateButtons();
 }
 
 async function ensureRun() {
   if (state.run) return state.run;
-  stage.reset();
+  const resume = state.resume;
+  if (!resume) stage.reset();
   const result = state.shared
     ? await api.runLevelData(state.shared, state.text, state.variant)
     : await api.run(state.level.id, state.text, state.player?.id, state.variant, { animal: state.level.pack.id, hints: state.hintsShown, watch: state.watchExpressions });
@@ -1186,19 +1221,36 @@ async function ensureRun() {
     state.progress[state.level.id] = result.progress;
     renderLevelOptions();
   }
+  // Continue after the code changed: where the new program starts by doing all the old one
+  // did (a child added blocks after it), the animal goes on from where it stopped, without
+  // moving back. Where the two differ earlier, it jumps back (at once) to where they part
+  // and goes on from there. A program that can't run (no steps) leaves the animal where it
+  // is, still to continue.
+  if (resume && result.steps) {
+    const same = (a, b) => JSON.stringify(a.events) === JSON.stringify(b.events);
+    let done = 0;
+    while (done < resume.length && done < result.steps.length && same(resume[done], result.steps[done])) done += 1;
+    if (done === resume.length) await seek(done, { stageAsIs: true });
+    else if (done) await seek(done);
+    else stage.reset();
+    state.resume = null; // only now: until here the button still says "▶ Continue"
+  }
   return result;
 }
 
 async function playStep(step, index) {
   // as in an IDE, the mark (and ▶) is on the line that runs next; the stage and the values
   // show what the line before did. After an error the mark stays on the line that broke.
+  // After the last step the mark goes on the line under the program: it has ended.
   const kind = step.error ? "error" : "run";
-  const next = step.error ? 0 : state.run?.steps?.[index]?.line || 0;
+  const steps = state.run?.steps || [];
+  const ended = !step.error && index >= steps.length;
+  const next = step.error ? 0 : ended ? endLine() : steps[index]?.line || 0;
   const marked = step.error ? step.line : next;
   code.highlight(marked, kind);
-  blocks.highlight(marked ? blockAtLine(marked) : null, kind);
+  blocks.highlight(ended ? END_OF_PROGRAM : marked ? blockAtLine(marked) : null, kind);
   watch.apply(step, index);
-  watch.next = next;
+  watch.next = ended ? 0 : next;
   checkAsk(step);
   if (!state.seeking) renderWatch();
   for (const event of step.events) {
@@ -1210,7 +1262,7 @@ async function playStep(step, index) {
       renderStack("pop");
     } else if (event.type === "print") {
       printToConsole(event.text, stage.duration > 0);
-    } else {
+    } else if (!state.quietStage) {
       if (stage.duration > 0) fun.event(event);
       await stage.play(event);
     }
@@ -1272,10 +1324,7 @@ function finish(run) {
   // a run without print events (made by an older engine): show its output at the end
   if (run.output?.length && !$("console").textContent) printToConsole(`${run.output.join("\n")}\n`, false);
   problemsToConsole(run);
-  if (!run.error) {
-    code.highlight(0);
-    blocks.highlight(null);
-  }
+  // the mark stays where the program stopped: on the line under it, or on the line that broke
   showResult(run);
   stage.showFeeling(run.feeling);
   fun.finished(run, $("result"));
@@ -1547,15 +1596,20 @@ async function scanCard() {
 // --- wiring ------------------------------------------------------------------------
 
 $("run").addEventListener("click", () => {
-  if (state.playing) stopPlayback();
-  else play();
+  if (state.playing) return stopPlayback();
+  if (solvedAndDone()) {
+    // solved: "▶ Run" plays it again from the start
+    invalidateRun();
+    stage.reset();
+  }
+  play();
 });
 $("step").addEventListener("click", () => {
   stopPlayback();
   play({ single: true });
 });
 $("reset").addEventListener("click", () => {
-  invalidateRun();
+  invalidateRun(); // also forgets where the animal had got to: back to "▶ Run"
   stage.reset();
 });
 $("speed").addEventListener("input", (event) => stage.setSpeed(Number(event.target.value)));

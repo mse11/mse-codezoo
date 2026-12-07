@@ -2,15 +2,5 @@ CODE:
 step(4)
 grab()
 
-MUSIC:
-Act as an expert game audio programmer and sound designer. 
-
-I need procedural animal sound effects generated using the Web Audio API (pure JavaScript, zero external audio files).
-
-Please write a clean, modular JavaScript class `AnimalSoundFX` with methods to synthesize realistic/stylized sounds for all animals in codezoo
-
-For each sound:
-1. Combine oscillators, noise buffers (white/pink noise), frequency modulation, and biquad filters with proper ADSR envelopes to make them sound organic rather than like simple robotic beeps.
-2. Add slight pitch/timing randomization on each trigger so repetitive sounds feel natural in gameplay.
-3. On animal selection add button so I can click and preview each animal sound immediately in my browser.
-
+REVISIT-LEVELS:
+I check some exercises (module 1) but some of them  seems to be duplicates. Please revisit tasks in levels 

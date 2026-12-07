@@ -9,7 +9,7 @@
   "signature": true,
   "world": {
     "tiles": [
-      ".#..#..#.B"
+      ".#.#..#.#.B"
     ],
     "start": [
       0,
@@ -36,16 +36,16 @@
     "jump"
   ],
   "hints": [
-    "jump() leaps over the rock right ahead and lands behind it.",
-    "Three times: jump() and step(1). Then grab()."
+    "The rocks come in pairs: two jumps, then one swim step.",
+    "Twice: jump(), jump(), step(1). Then grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
       "title": "Delfíní skok",
       "hints": [
-        "jump() preskočí kameň priamo pred tebou a dopadne za neho.",
-        "Trikrát: jump() a step(1). Potom grab()."
+        "Skaly sú po dvoch: dva skoky, potom jeden krok.",
+        "Dvakrát: jump(), jump(), step(1). Potom grab()."
       ]
     }
   }

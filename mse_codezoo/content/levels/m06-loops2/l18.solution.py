@@ -1,3 +1,6 @@
-while not item_here():
+found = 0
+while found < 3:
     swim(1)
-grab()
+    if item_here():
+        grab()
+        found = found + 1

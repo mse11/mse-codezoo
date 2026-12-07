@@ -1,6 +1,6 @@
 {
   "id": "m06-l26",
-  "title": "The horse gallops",
+  "title": "Round the paddock",
   "module": "loops-2",
   "concepts": [
     "while",
@@ -10,7 +10,10 @@
   "signature": true,
   "world": {
     "tiles": [
-      ".~~..~~...B"
+      ".~~.",
+      "...~",
+      "...~",
+      "B~~."
     ],
     "start": [
       0,
@@ -22,20 +25,8 @@
     "type": "collect_all",
     "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        "..~~...~~..B"
-      ],
-      "start": [
-        0,
-        0,
-        "east"
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 6,
+    "maxLines": 4,
     "mustUse": [
       "While"
     ]
@@ -67,16 +58,16 @@
     "gallop"
   ],
   "hints": [
-    "gallop(3) runs three squares and leaps over water on the way. Water ahead counts as blocked.",
-    "while not item_here(): if is_blocked(): gallop(3) else: step(1)"
+    "Every side of the paddock is three squares, with water in the middle. Gallop it, then turn.",
+    "while not item_here(): gallop(3), turn_right(). Then grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Konský cval",
+      "title": "Okolo výbehu",
       "hints": [
-        "gallop(3) prebehne tri políčka a cestou preskočí vodu. Voda vpredu sa ráta ako prekážka.",
-        "while not item_here(): if is_blocked(): gallop(3) else: step(1)"
+        "Každá strana výbehu má tri políčka a v strede vodu. Precváľ ju, potom sa otoč.",
+        "while not item_here(): gallop(3), turn_right(). Potom grab()."
       ]
     }
   }

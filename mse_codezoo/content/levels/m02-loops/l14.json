@@ -1,6 +1,6 @@
 {
   "id": "m02-l14",
-  "title": "Hop over the rock",
+  "title": "Leapfrog",
   "module": "loops-1",
   "concepts": [
     "for"
@@ -9,7 +9,7 @@
   "signature": true,
   "world": {
     "tiles": [
-      ".#..#..#.B"
+      ".#B#B#B"
     ],
     "start": [
       0,
@@ -22,7 +22,7 @@
     "item": "B"
   },
   "constraints": {
-    "maxLines": 5,
+    "maxLines": 3,
     "mustUse": [
       "For"
     ]
@@ -36,16 +36,16 @@
     "jump"
   ],
   "hints": [
-    "jump() leaps over the rock right ahead and lands behind it.",
-    "Three times: jump() and step(1). Then grab()."
+    "jump() lands right behind the rock, and there is a {B} on every landing spot.",
+    "Three times: jump() and grab()."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Skok cez kameň",
+      "title": "Žabie skoky",
       "hints": [
-        "jump() preskočí kameň priamo pred tebou a dopadne za neho.",
-        "Trikrát: jump() a step(1). Potom grab()."
+        "jump() pristane hneď za skalou a na každom mieste dopadu je {B}.",
+        "Trikrát: jump() a grab()."
       ]
     }
   }

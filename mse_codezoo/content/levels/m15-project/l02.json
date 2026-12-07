@@ -94,6 +94,7 @@
     "`input()` always gives text; `int(...)` turns \"2\" into 2."
   ],
   "mode": "code_first",
+  "task": "fix",
   "starter": "steps = input(\"How many steps? \")\nstep(steps)\ngrab()\n",
   "i18n": {
     "sk": {

@@ -10,7 +10,7 @@
   "signature": true,
   "world": {
     "tiles": [
-      "..B.B"
+      ".B.B..B"
     ],
     "start": [
       0,
@@ -25,7 +25,7 @@
   "variants": [
     {
       "tiles": [
-        "..B.B.B"
+        ".B.B"
       ],
       "start": [
         0,
@@ -35,7 +35,7 @@
     },
     {
       "tiles": [
-        "..B.B.B.B"
+        ".B.B..B...B"
       ],
       "start": [
         0,
@@ -45,7 +45,7 @@
     }
   ],
   "constraints": {
-    "maxLines": 4,
+    "maxLines": 6,
     "mustUse": [
       "Assign"
     ]
@@ -65,16 +65,16 @@
     "scout"
   ],
   "hints": [
-    "scout() tells how many things are still lying about. Keep the number in a variable.",
-    "n = scout(), then for i in range(n): step(2) and grab()."
+    "Each gap is one square longer than the last: 1, then 2, then 3... Keep the gap in a variable too.",
+    "n = scout() and gap = 1. In the loop: step(gap), grab(), gap = gap + 1."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
       "title": "Kuriatko obzerá dvor",
       "hints": [
-        "scout() povie, koľko vecí ešte leží naokolo. Ulož si to číslo do premennej.",
-        "n = scout(), potom for i in range(n): step(2) a grab()."
+        "Každá medzera je o políčko dlhšia: 1, potom 2, potom 3... Aj medzeru si drž v premennej.",
+        "n = scout() a gap = 1. V cykle: step(gap), grab(), gap = gap + 1."
       ]
     }
   }

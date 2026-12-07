@@ -1,6 +1,6 @@
 {
   "id": "m11-l11",
-  "title": "The ladybug takes off",
+  "title": "Twice as far",
   "module": "comprehensions-and-generators",
   "concepts": [
     "generator",
@@ -10,7 +10,7 @@
   "signature": true,
   "world": {
     "tiles": [
-      ".#B~#B"
+      ".B~B#~#B"
     ],
     "start": [
       0,
@@ -79,16 +79,16 @@
     "fly"
   ],
   "hints": [
-    "A generator hands out its hops one by one with `yield`.",
-    "`for hop in route():` asks for the next hop each time round."
+    "Every hop is twice the last: 1, 2, 4. Yield inside a while loop and double the number.",
+    "n = 1; while n <= 4: yield n, then n = n * 2."
   ],
   "mode": "code_first",
   "i18n": {
     "sk": {
-      "title": "Lienka vzlieta",
+      "title": "Dvakrát ďalej",
       "hints": [
-        "Generátor rozdáva skoky po jednom cez `yield`.",
-        "`for hop in route():` si zakaždým vypýta ďalší skok."
+        "Každý skok je dvakrát dlhší ako predošlý: 1, 2, 4. Yield vo while cykle a číslo zdvojnásob.",
+        "n = 1; while n <= 4: yield n, potom n = n * 2."
       ]
     }
   }

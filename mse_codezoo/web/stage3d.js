@@ -2036,8 +2036,7 @@ export function reachTargets(goal) {
 // --- stage ------------------------------------------------------------------------
 
 // The movie look, as one full-screen pass like an animated film's camera: a warm sunset sky
-// behind the board, the far and near edges softly out of focus (the animal in the middle
-// stays sharp), a glow around bright light, film colours (golden light, cool teal shadows,
+// behind the board, a glow around bright light, film colours (golden light, cool teal shadows,
 // richer colour) and gently darker corners.
 const MOVIE_SHADER = `
 uniform sampler2D tScene;
@@ -2053,14 +2052,13 @@ vec3 sky(vec2 uv) {
 }
 void main() {
   vec2 px = 1.0 / resolution;
-  // soft focus: sharp in the middle band, softer towards the top and the bottom
-  float blur = smoothstep(0.16, 0.5, abs(vUv.y - 0.52)) * 4.0;
-  vec4 c = texture2D(tScene, vUv) * 0.2;
+  // no soft focus: a tall board reaches the top and the bottom of the picture, and the
+  // squares the animal plays on must stay sharp everywhere
+  vec4 c = texture2D(tScene, vUv);
   vec3 glow = vec3(0.0);
   for (int i = 0; i < 8; i++) {
     float a = float(i) * 0.785398;
     vec2 dir = vec2(cos(a), sin(a));
-    c += texture2D(tScene, vUv + dir * px * blur) * 0.1;
     vec4 wide = texture2D(tScene, vUv + dir * px * 12.0);
     glow += max(wide.rgb - vec3(0.7), vec3(0.0));
   }
@@ -2396,8 +2394,8 @@ export class Stage3D {
     this.sun.shadow.radius = movie ? 10 : 4;
     this.rim.color.set(movie ? 0x9fc8ff : 0xb3d9ff);
     this.rim.intensity = movie ? 2.6 : 1.4;
-    // movie finishes the picture in one last full-screen pass: a sunset sky, film colours,
-    // a glow and a camera's soft focus
+    // movie finishes the picture in one last full-screen pass: a sunset sky, film colours
+    // and a glow
     this.passes ??= {};
     if (movie && !this.passes[art]) this.passes[art] = this.makePass(MOVIE_SHADER);
     this.container.classList.toggle("art-movie", movie);
@@ -2470,7 +2468,7 @@ export class Stage3D {
     const now = performance.now();
     this.watchSpeed(now);
     for (const tween of [...this.tweens]) {
-      const progress = Math.min(1, (now - tween.start) / tween.duration);
+      const progress = tween.duration > 0 ? Math.min(1, (now - tween.start) / tween.duration) : 1;
       tween.step(ease(progress), progress);
       if (progress >= 1) {
         this.tweens.delete(tween);
@@ -2509,7 +2507,9 @@ export class Stage3D {
   }
 
   tween(duration, step) {
-    const time = reducedMotion.matches ? Math.min(duration, 60) : duration;
+    // a stage set to no time at all (jumping along a run, app.js seek) skips every motion,
+    // also the wind-ups and landings that last a set number of frames
+    const time = this.duration === 0 ? 0 : reducedMotion.matches ? Math.min(duration, 60) : duration;
     return new Promise((done) => this.tweens.add({ start: performance.now(), duration: time, step, done }));
   }
 

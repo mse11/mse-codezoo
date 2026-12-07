@@ -1,6 +1,6 @@
 {
   "id": "m06-l19",
-  "title": "The panda climbs up",
+  "title": "Bamboo on both sides",
   "module": "loops-2",
   "concepts": [
     "while",
@@ -10,8 +10,9 @@
   "signature": true,
   "world": {
     "tiles": [
-      "t.t.tt",
-      "......"
+      "t..t.t",
+      "......",
+      ".t..t."
     ],
     "start": [
       0,
@@ -22,61 +23,36 @@
       [
         0,
         0,
-        "C"
+        "B"
       ],
       [
-        2,
+        3,
         0,
-        "C"
-      ],
-      [
-        4,
-        0,
-        "C"
+        "B"
       ],
       [
         5,
         0,
-        "C"
+        "B"
+      ],
+      [
+        1,
+        2,
+        "B"
+      ],
+      [
+        4,
+        2,
+        "B"
       ]
     ]
   },
   "goal": {
     "type": "collect_all",
-    "item": "C"
+    "item": "B"
   },
-  "variants": [
-    {
-      "tiles": [
-        "tt..t.",
-        "......"
-      ],
-      "start": [
-        0,
-        1,
-        "east"
-      ],
-      "items": [
-        [
-          0,
-          0,
-          "C"
-        ],
-        [
-          1,
-          0,
-          "C"
-        ],
-        [
-          4,
-          0,
-          "C"
-        ]
-      ]
-    }
-  ],
   "constraints": {
-    "maxLines": 8,
+    "maxLines": 12,
     "mustUse": [
       "Break"
     ]
@@ -109,16 +85,16 @@
     "climb"
   ],
   "hints": [
-    "Look left at every square: a tree there counts as blocked. climb() it.",
-    "At the end of the row, `break` out of `while True`."
+    "Bamboo grows on both sides of the path. At every square look left, then right.",
+    "In while True: turn_left(), climb if blocked; turn right twice, climb if blocked; turn_left(); break at the end, else step(1)."
   ],
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Panda šplhá hore",
+      "title": "Bambus z oboch strán",
       "hints": [
-        "Na každom políčku sa pozri doľava: strom sa ráta ako prekážka. climb() naň.",
-        "Na konci radu vyskoč z `while True` pomocou `break`."
+        "Bambus rastie z oboch strán chodníka. Na každom políčku sa pozri doľava, potom doprava.",
+        "Vo while True: turn_left(), ak je zablokované, climb(); dvakrát doprava, ak je zablokované, climb(); turn_left(); na konci break, inak step(1)."
       ]
     }
   }
