@@ -17,3 +17,8 @@ combined program used and passed on under the GNU General Public License, versio
 later (mse_codezoo/web/vendor/piper-phonemize/COPYING): whoever distributes it must offer
 the complete source under those terms. Voice files (.onnx) are not part of CodeZoo; each
 has its own licence in its MODEL_CARD.
+
+The animals' recorded voices (mse_codezoo/web/animal-sounds/*.mp3) are clips cut from
+recordings dedicated to the public domain under CC0 1.0, from Freesound and the Internet
+Archive's SSE Library: ANIMALS; each source and recordist is listed in
+mse_codezoo/web/animal-sounds/CREDITS.md.

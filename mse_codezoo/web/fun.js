@@ -378,6 +378,7 @@ export class Fun {
   runStarted() {
     this.combo = 0;
     sfx.start();
+    animalSounds.preload(this.pack()?.animal || "lion"); // ready for a roar() in this run
   }
 
   // one world event, just before the stage plays it
@@ -526,6 +527,11 @@ export function setupAnimalVoiceButton(button, select) {
   button.replaceChildren(icon("animal-voice"));
   button.title = t("Hear the animal");
   button.setAttribute("aria-label", button.title);
+  // fetch the chosen animal's recording before its first click, so it plays at once
+  const preload = () => animalSounds.preload(select.value);
+  select.addEventListener("change", preload);
+  button.addEventListener("pointerenter", preload);
+  button.addEventListener("focus", preload);
   button.addEventListener("click", () => {
     const animal = select.value;
     if (!animalSounds.has(animal)) return;

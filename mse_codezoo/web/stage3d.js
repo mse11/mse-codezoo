@@ -13,6 +13,7 @@ import { MORE_ANIMALS, makeMoreAnimal } from "./models-more.js";
 import { blinkAmount, frames, idleMotion, motionOf, settle, stepPose } from "./motion.js";
 import { EMOJI as ITEM_EMOJI, missBubble } from "./stage.js";
 import { graphics, lowerGraphics } from "./look.js";
+import { makeWorldFx, worldKind } from "./world-fx.js";
 
 // ground colours per world: [tile, other tile, edge]
 const GROUND = {
@@ -2128,6 +2129,7 @@ export class Stage3D {
         // a finished run stays finished (the animal keeps its place, eaten food stays gone)
         if (this.level && this.running) this.restyle();
       }
+      this.syncWorld();
     });
 
     this.tweens = new Set();
@@ -2248,6 +2250,8 @@ export class Stage3D {
     board.add(this.monkey);
     this.scene.add(board);
     this.board = board;
+    this.worldFx = null;
+    this.syncWorld();
 
     this.position = [...world.position];
     this.facing = world.facing;
@@ -2257,6 +2261,23 @@ export class Stage3D {
     this.mood.hidden = true;
     this.placeCamera();
     this.resize();
+  }
+
+  // The movie look puts the board in a living world of its animal's habitat (world-fx.js):
+  // a sea, a pond, ice, jungle, forest, savanna, farm or clouds; the cartoon look keeps the
+  // plain board. Called on each reset and when the look changes.
+  syncWorld() {
+    if (!this.board || !this.level) return;
+    const kind = this.art === "movie" ? worldKind(this.level.pack.id) : "";
+    const level = quality();
+    if (this.worldFx && this.worldFx.userData.kind === kind && this.worldFx.userData.level === level) return;
+    if (this.worldFx) this.board.remove(this.worldFx);
+    this.worldFx = null;
+    if (!kind) return;
+    const wet = (this.world.terrain || []).filter(([, , tile]) => tile === "~").map(([x, y]) => [x, y]);
+    this.worldFx = makeWorldFx(kind, this.width, this.height, { wet, level });
+    Object.assign(this.worldFx.userData, { kind, level });
+    this.board.add(this.worldFx);
   }
 
   makeTile(kind, color) {
@@ -2462,6 +2483,7 @@ export class Stage3D {
       for (const model of this.others?.values() || []) idleLife(model, t); // friends playing along
       for (const model of this.critters?.values() || []) idleLife(model, t);
     }
+    if (this.worldFx && !reducedMotion.matches) this.worldFx.userData.update(this.clock.getElapsedTime());
     for (const item of this.items?.values() || []) {
       if (!reducedMotion.matches) item.rotation.y += 0.01;
     }
@@ -2566,24 +2588,35 @@ export class Stage3D {
     this.say(text);
     const monkey = this.monkey;
     const base = ANGLE[this.facing];
-    const y = monkey.position.y;
+    // A poke while the last hop is still in the air must not start from up there (it would
+    // land in mid-air): every hop starts from where the animal stood before the first one,
+    // and only the latest poke moves it, so two hops never fight over it.
+    if (this.pokeRest?.monkey !== monkey) this.pokeRest = { monkey, y: monkey.position.y };
+    const { y } = this.pokeRest;
+    const id = (this.pokeId = (this.pokeId || 0) + 1);
+    const latest = () => this.pokeId === id && this.monkey === monkey;
+    const rest = () => {
+      if (!latest()) return;
+      monkey.rotation.set(0, base, 0);
+      monkey.position.y = y;
+      monkey.scale.setScalar(1);
+      this.pokeRest = null;
+    };
+    monkey.rotation.set(0, base, 0);
+    monkey.scale.setScalar(1);
     if (dance) {
       this.tween(2200, (_, p) => {
+        if (!latest()) return;
         monkey.position.y = y + Math.abs(Math.sin(p * Math.PI * 4)) * 0.4;
         monkey.rotation.y = base + p * Math.PI * 4;
         monkey.rotation.z = Math.sin(p * Math.PI * 8) * 0.25;
-      }).then(() => {
-        monkey.rotation.set(0, base, 0);
-        monkey.position.y = y;
-      });
+      }).then(rest);
     } else {
       this.tween(450, (_, p) => {
+        if (!latest()) return;
         monkey.position.y = y + Math.sin(p * Math.PI) * 0.35;
         monkey.scale.setScalar(1 + Math.sin(p * Math.PI) * 0.12);
-      }).then(() => {
-        monkey.position.y = y;
-        monkey.scale.setScalar(1);
-      });
+      }).then(rest);
     }
     this.pokeTimer = setTimeout(() => this.hideBubble(), dance ? 2600 : 1600);
   }

@@ -1,23 +1,38 @@
-// The animals' own voices, made on the spot with Web Audio: no sound files, so they work
-// offline like every other sound here (fun.js).
+// The animals' own voices. Most are real recordings: short CC0 clips in animal-sounds/
+// (where each comes from: animal-sounds/CREDITS.md), kept offline by the service worker like
+// every other file. The animals with no good free recording (the quiet ones, like the snail or
+// the giraffe) keep a voice made on the spot with Web Audio, and so does any animal whose clip
+// can't load.
 //
-// Each voice is built from a few small parts:
+// Each made-up voice is built from a few small parts:
 //   - voice():  oscillators (optionally FM'd and pitch-jittered by noise, for rough throats)
 //               through formant band-pass filters, with an ADSR envelope and vibrato
 //   - breath(): white, pink or brown noise through a moving biquad filter, with an ADSR
 //   - blip():   a short sine with a fast upward glide (bubbles, drops, clicks)
 // and everything goes through one bus: a soft compressor and a little made-up room echo.
 //
-// Every call shuffles the pitch, the speed and the small details a bit, so hearing the lion
-// ten times in a row is ten slightly different roars, not one recording.
+// Every call shuffles the pitch, the speed and the small details a bit (a recording plays a
+// little higher or lower each time), so hearing the lion ten times in a row is ten slightly
+// different roars.
 //
 //   const fx = new AnimalSoundFX({ getContext: () => myAudioContext });
 //   fx.play("lion");            // → seconds until it is quiet again (0 when it can't play)
+//   fx.preload("lion");         // fetch its recording now, so the first play starts at once
 //   AnimalSoundFX.ANIMALS       // every animal it knows
 
 const rand = (low, high) => low + Math.random() * (high - low);
 const vary = (value, amount = 0.08) => value * rand(1 - amount, 1 + amount);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+// the animals with a real recording, animal-sounds/<animal>.mp3 (the unicorn is a horse played
+// higher, the dragon a lion played slower and deeper)
+export const RECORDED = new Set([
+  "bee", "cat", "chick", "dog", "dolphin", "dragon", "elephant", "flamingo", "fox", "frog",
+  "gorilla", "hedgehog", "hippo", "horse", "hyena", "lemur", "lion", "monkey",
+  "mouse", "owl", "parrot", "penguin", "pig", "rabbit", "rhino", "tiger", "turtle", "unicorn",
+  "whale", "zebra",
+]);
+const clipUrl = (animal) => new URL(`./animal-sounds/${animal}.mp3`, import.meta.url).href;
 
 // vowel formants (F1, F2, F3 in Hz), for the voices that sound like "ooh", "aah", "ee"
 const VOWEL = {
@@ -37,6 +52,8 @@ export class AnimalSoundFX {
     this.volume = volume;
     this.graph = null; // the bus, built once per AudioContext
     this.noise = {}; // white / pink / brown buffers, made once
+    this.clips = new Map(); // animal → its recording: a promise, then the AudioBuffer (or null)
+    this.clipContext = null;
   }
 
   static get ANIMALS() {
@@ -57,11 +74,66 @@ export class AnimalSoundFX {
     // a voice of its own, so two quick clicks overlap instead of cutting each other off
     const out = ctx.createGain();
     out.gain.value = volume;
-    out.connect(bus);
     const s = { ctx, out, t: ctx.currentTime + 0.02 + delay, pitch: rand(0.94, 1.06), pace: rand(0.92, 1.08) };
-    const length = make.call(this, s) || 1;
-    setTimeout(() => out.disconnect(), (delay + length + 2) * 1000);
+    const synth = () => {
+      out.connect(bus);
+      return make.call(this, s) || 1;
+    };
+    let length;
+    const clip = this.clip(ctx, animal);
+    if (clip === undefined) {
+      length = synth();
+    } else if (typeof clip.then === "function") {
+      // still loading (the first time, before preload): play it the moment it's here
+      length = 1.5;
+      clip.then((buffer) => {
+        s.t = Math.max(s.t, ctx.currentTime + 0.01);
+        if (buffer) this.playClip(s, buffer);
+        else synth();
+      });
+    } else {
+      length = this.playClip(s, clip);
+    }
+    setTimeout(() => out.disconnect(), (delay + length + 3) * 1000);
     return length;
+  }
+
+  // fetch and decode an animal's recording ahead of its first play (nothing when it has none)
+  preload(animal) {
+    const ctx = RECORDED.has(animal) && this.getContext();
+    if (ctx) this.clip(ctx, animal);
+  }
+
+  // the recording: undefined (none, or it failed to load), its AudioBuffer, or a promise of it
+  clip(ctx, animal) {
+    if (!RECORDED.has(animal) || typeof fetch !== "function") return undefined;
+    if (this.clipContext !== ctx) {
+      this.clipContext = ctx;
+      this.clips = new Map();
+    }
+    if (!this.clips.has(animal)) {
+      const loading = fetch(clipUrl(animal))
+        .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(response.status))))
+        .then((data) => ctx.decodeAudioData(data))
+        .catch(() => null)
+        .then((buffer) => {
+          this.clips.set(animal, buffer);
+          return buffer;
+        });
+      this.clips.set(animal, loading);
+    }
+    return this.clips.get(animal) ?? undefined;
+  }
+
+  // a recording, a little higher or lower each time; straight into the compressor (it was
+  // recorded in a real place already, so no made-up room)
+  playClip(s, buffer) {
+    const source = s.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rand(0.93, 1.07);
+    source.connect(s.out).connect(this.graph.dry);
+    source.start(s.t);
+    return buffer.duration / source.playbackRate.value;
   }
 
   // --- the bus: compressor + a small room -------------------------------------------------
@@ -93,7 +165,7 @@ export class AnimalSoundFX {
     input.connect(squeeze);
     input.connect(room).connect(wet).connect(squeeze);
     squeeze.connect(master).connect(ctx.destination);
-    this.graph = { ctx, input };
+    this.graph = { ctx, input, dry: squeeze };
     this.noise = {};
     return input;
   }

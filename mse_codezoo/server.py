@@ -937,6 +937,8 @@ class Handler(BaseHTTPRequestHandler):
             content_type = "application/wasm"
         if target.suffix == ".webp":  # not every Python knows it yet
             content_type = "image/webp"
+        if target.suffix == ".mp3":  # the animals' recordings; Windows may map it oddly
+            content_type = "audio/mpeg"
         textual = ("application/json", "image/svg+xml")
         if content_type.startswith("text/") or content_type in textual:
             content_type += "; charset=utf-8"
