@@ -366,3 +366,12 @@ def test_check_prints_the_feeling(tmp_path):
     program.write_text("step(4)\ngrab()\n", encoding="utf-8")
     result = CliRunner().invoke(main, ["check", "m01-l01", str(program)])
     assert "proud of you" in result.output
+
+
+def test_a_bump_right_after_a_turn_says_the_direction_is_wrong():
+    level = find_level("m01-l08")  # the banana is behind the monkey
+    wrong_way = run_to_json(run_level(level, "turn_left()\nstep(3)\ngrab()\n"))
+    assert "wrong way" in wrong_way["feeling"]["text"]
+    too_far = run_to_json(run_level(find_level("m01-l01"), "step(5)\ngrab()\n"))
+    assert too_far["feeling"]["mood"] == "oops"
+    assert "wrong way" not in too_far["feeling"]["text"]

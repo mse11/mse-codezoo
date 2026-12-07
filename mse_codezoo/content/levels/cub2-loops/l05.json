@@ -1,6 +1,6 @@
 {
   "id": "cub2-l05",
-  "title": "Down the vine",
+  "title": "Down we go",
   "module": "cub-loops",
   "cub": "make",
   "concepts": [
@@ -43,7 +43,7 @@
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Dole po liane",
+      "title": "Smerom dole",
       "hints": [
         "Cykly fungujú aj smerom dole.",
         "Opakuj 2-krát: krok 1, chyť."

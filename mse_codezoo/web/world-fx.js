@@ -9,10 +9,12 @@
 //   - savanna: golden grass, tall tufts swaying, dust blowing past on the wind
 //   - farm: a mown meadow behind a wooden fence, dandelion seeds drifting by
 //   - fantasy (dragon, unicorn): an island floating on lilac clouds, with sparkles rising
+// Landmarks and wildlife round the island come from world-scenery.js.
 // Water squares on the board ("~") send out slow rings as if something just touched them.
 // Everything is made in code; update(seconds) moves it, and nothing moves with less motion.
 
 import * as THREE from "./vendor/three/three.module.min.js";
+import { makeScenery } from "./world-scenery.js";
 
 const GROUPS = {
   sea: ["crab", "dolphin", "whale", "octopus"],
@@ -253,6 +255,15 @@ export function makeWorldFx(kind, width, height, { wet = [], level = "medium" } 
   }
 
   if (look.fence) group.add(makeFence(width, height));
+
+  // landmarks and wildlife of the habitat (world-scenery.js)
+  try {
+    const scenery = makeScenery(kind, width, height, few);
+    group.add(scenery);
+    movers.push(scenery.userData.update);
+  } catch (error) {
+    console.error("world scenery", kind, error); // the world still works without it
+  }
 
   // rings spreading out slowly on the board's own water squares
   const ringGeometry = new THREE.RingGeometry(0.16, 0.2, 32);

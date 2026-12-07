@@ -98,19 +98,29 @@ def reskin_text(text: str, source: Pack, target: Pack, lang: str) -> str:
         old, new = source.action_name(neutral), target.action_name(neutral)
         if old != new:
             text = re.sub(rf"\b{re.escape(old)}\(", f"{new}(", text)
-    pairs: list[tuple[str, str]] = []
-    src, dst = source.names.get(lang, {}), target.names.get(lang, {})
-    for tile, forms in src.get("items", {}).items():
-        other = dst.get("items", {}).get(tile)
-        if other:
-            pairs += [
-                (forms[k], other.get(k, other["one"])) for k in ("many", "few", "one") if k in forms
-            ]
-    if src.get("animal") and dst.get("animal"):
-        pairs.append((src["animal"], dst["animal"]))
-    for old, new in sorted(pairs, key=lambda p: -len(p[0])):
-        text = re.sub(rf"\b{re.escape(old)}\b", new, text)
-    return text
+    pairs: dict[str, str] = {}
+    # the language's own names, then the English ones a program uses in its text
+    # (`item_here() == "banana"` stays English in a Slovak hint too)
+    for names in dict.fromkeys((lang, "en")):
+        src, dst = source.names.get(names, {}), target.names.get(names, {})
+        for tile, forms in src.get("items", {}).items():
+            other = dst.get("items", {}).get(tile)
+            if other:
+                for k in ("many", "few", "one"):
+                    if k in forms:
+                        pairs.setdefault(forms[k], other.get(k, other["one"]))
+        if names == lang and src.get("animal") and dst.get("animal"):
+            pairs.setdefault(src["animal"], dst["animal"])
+    for tile, item in source.items.items():
+        if tile in target.items:
+            pairs.setdefault(item, target.items[tile])
+    for old, new in list(pairs.items()):  # "Banán je hore." -> "Mušľa je hore."
+        pairs.setdefault(old[:1].upper() + old[1:], new[:1].upper() + new[1:])
+    if not pairs:
+        return text
+    # one pass, longest first, so a swapped-in name is never swapped again
+    words = "|".join(re.escape(old) for old in sorted(pairs, key=len, reverse=True))
+    return re.sub(rf"\b(?:{words})\b", lambda m: pairs[m[0]], text)
 
 
 def level_modules(level: Level, extra: Modules | None = None, pack: Pack | None = None) -> Modules:
@@ -246,8 +256,25 @@ def run_level(
         error_kind=run.error_kind,
         debugging=bool(level.starter),
         seed=seed,
+        wrong_way=bumped_on_first_move([e for step in result.steps for e in step.events]),
     )
     return run
+
+
+MOVES = {"move", "jump", "swing", "gallop", "fly"}
+
+
+def bumped_on_first_move(events: list[dict]) -> bool:
+    """True when a run ends in a bump before the animal moved after its last turn (or at
+    all): the direction is wrong, not the number of steps."""
+    if not events or events[-1]["type"] != "bump":
+        return False
+    for event in reversed(events[:-1]):
+        if event["type"] == "turn":
+            return True
+        if event["type"] in MOVES:
+            return False
+    return True
 
 
 def solution_errors(level: Level, source: str | None = None) -> list[str]:

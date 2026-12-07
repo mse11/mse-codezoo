@@ -60,7 +60,7 @@
       "title": "Pozri sa, kým chytíš",
       "hints": [
         "Prejdi to po krokoch a sleduj here: je tam, kde opička stojí, {B}?",
-        "here je False, takže if preskočí grab(). Opička zastala o políčko skôr.",
+        "here je False, takže if preskočí grab(). Zvieratko zastalo o políčko skôr.",
         "{B} je 3 políčka ďaleko: step(3)."
       ]
     }

@@ -73,10 +73,10 @@ def test_locale_file_is_valid_json_with_a_comment():
 
 
 def test_language_follows_the_context():
-    assert t("Solved the level") == "Solved the level"
+    assert t("Solve the level") == "Solve the level"
     with use_lang("sk-SK"):
         assert i18n.current() == "sk"
-        assert t("Solved the level") == "Level je vyriešený"
+        assert t("Solve the level") == "Vyrieš level"
         assert t("{max} lines or fewer (used {used})", max=3, used=2).startswith("Najviac 3")
     assert i18n.current() == "en"
 
@@ -153,3 +153,42 @@ def test_pack_names_cover_every_item():
     pack = load_pack("monkey")
     for lang in i18n.LANGS:
         assert set(pack.names[lang]["items"]) == set(pack.items), lang
+
+
+# words only the monkey's world has; a core level's text must lose them for another animal
+MONKEY_WORDS = {
+    "en": r"monkey|banana|coconut|jungle|vine",
+    "sk": r"opič|opic|banán|kokos|džung|lian",
+}
+
+
+@pytest.mark.parametrize("lang", ["en", "sk"])
+def test_core_level_text_names_the_chosen_animal_and_its_items(lang):
+    import re
+
+    from mse_codezoo.game import reskin_text
+    from mse_codezoo.levels import fill_items
+
+    crab = load_pack("crab")
+    leaks = []
+    with use_lang(lang):
+        for path in level_files():
+            level = load_level(path)
+            if level.signature:
+                continue
+            own = load_pack(level.animal)
+            texts = [level._text("title", level.title), *level._text("hints", level.hints)]
+            for text in texts:
+                shown = fill_items(reskin_text(text, own, crab, lang), crab)
+                if re.search(MONKEY_WORDS[lang], shown, re.IGNORECASE):
+                    leaks.append(f"{level.id}: {shown}")
+    assert leaks == []
+
+
+def test_reskin_text_swaps_capitalized_names_and_code_item_names():
+    from mse_codezoo.game import reskin_text
+
+    monkey, crab = load_pack("monkey"), load_pack("crab")
+    assert reskin_text("Banán je hore.", monkey, crab, "sk") == "Mušľa je hore."
+    assert reskin_text('"Banana" a "banana"', monkey, crab, "sk") == '"Shell" a "shell"'
+    assert reskin_text("Bananas at both ends.", monkey, crab, "en") == "Shells at both ends."

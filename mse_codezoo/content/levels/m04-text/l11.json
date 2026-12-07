@@ -46,7 +46,7 @@
   ],
   "hints": [
     "Negative positions count from the end: word[-1] is the last letter.",
-    "word = \"jungle\", then say(word[-1])."
+    "word = \"apple\", then say(word[-1])."
   ],
   "mode": "both_editable",
   "i18n": {
@@ -54,7 +54,7 @@
       "title": "Úplne posledné písmeno",
       "hints": [
         "Záporné pozície sa počítajú od konca: word[-1] je posledné písmeno.",
-        "word = \"jungle\" a potom say(word[-1])."
+        "word = \"apple\" a potom say(word[-1])."
       ]
     }
   }

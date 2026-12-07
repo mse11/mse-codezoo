@@ -1,6 +1,6 @@
 {
   "id": "m01-l06",
-  "title": "Up the vine",
+  "title": "Up to the top",
   "module": "sequences",
   "concepts": [
     "call",
@@ -40,9 +40,9 @@
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Hore po liane",
+      "title": "Až hore",
       "hints": [
-        "Banán je hore. Najprv sa otoč doľava, aby sa opička pozerala hore.",
+        "{B} je hore. Najprv sa otoč doľava, nech sa zvieratko pozerá hore.",
         "turn_left(), step(3), grab()."
       ]
     }

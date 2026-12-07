@@ -54,7 +54,7 @@
     "text_method"
   ],
   "hints": [
-    "Three bananas shared by two monkeys. / gives a decimal number.",
+    "Three {B.many} shared by two friends. / gives a decimal number.",
     "Count the bananas, then say(count / 2)."
   ],
   "mode": "both_editable",
@@ -62,7 +62,7 @@
     "sk": {
       "title": "Polovica: {B}",
       "hints": [
-        "Tri banány pre dve opičky. / dá desatinné číslo.",
+        "Tri kúsky pre dvoch kamarátov. / dá desatinné číslo.",
         "Spočítaj banány a potom say(count / 2)."
       ]
     }

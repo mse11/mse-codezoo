@@ -42,7 +42,7 @@
       "title": "Za roh",
       "hints": [
         "Banán je vpravo a potom dole.",
-        "turn_right() otočí opičku dole, keď sa pozerala doprava."
+        "Keď sa zvieratko pozerá doprava, turn_right() ho otočí dole."
       ]
     }
   }

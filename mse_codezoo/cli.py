@@ -59,7 +59,7 @@ HELP_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Print and share", ("story", "cards", "graduate")),
     ("At home (grown-ups)", ("profile", "parent", "voices")),
     ("In the classroom", ("teacher", "class", "pilot")),
-    ("Make content", ("levels", "world", "blocks")),
+    ("Make content", ("levels", "world", "blocks", "translations")),
     ("For developers", ("schema", "build-web")),
 )
 
@@ -1583,6 +1583,82 @@ def class_serve(
         server.server_close()
     if hub.ended:
         click.echo("The workshop has ended and its data was deleted.")
+
+
+# --- translations: a file for a translator to review, and its review read back ---
+
+
+def _translation_format(path: Path, fmt: str | None) -> str:
+    if fmt:
+        return fmt
+    return "xliff" if path.suffix.lower() in (".xlf", ".xliff", ".xml") else "csv"
+
+
+@main.group()
+def translations() -> None:
+    """Every text and its translation, in a file for a translator to check."""
+
+
+@translations.command("export")
+@click.argument("file", type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--format", "fmt", type=click.Choice(["csv", "xliff"]), default=None,
+              help="csv: a spreadsheet, fill in the 'reviewed' column; xliff: for a "
+              "translator's CAT tool. Default: from the file's ending (.xlf/.xliff -> xliff).")
+@click.option("--lang", default="sk", show_default=True, help="The language to review.")
+@click.option("--area", "areas", multiple=True,
+              type=click.Choice(["engine", "web", "concept", "level", "animal", "game", "checks"]),
+              help="Only these kinds of text (repeat for several). Default: all.")
+def translations_export(file: Path, fmt: str | None, lang: str, areas: tuple[str, ...]) -> None:
+    """Write every English text with its translation to FILE."""
+    from collections import Counter
+
+    from mse_codezoo.translations import AREAS, collect, export_units
+
+    fmt = _translation_format(file, fmt)
+    units = collect(lang, areas or AREAS)
+    file.write_text(export_units(units, fmt, lang), encoding="utf-8", newline="\n")
+    counts = Counter(u.area for u in units)
+    missing = sum(1 for u in units if u.status == "missing")
+    same = sum(1 for u in units if u.status == "same as English")
+    click.echo(f"Wrote {len(units)} texts to {file} ({fmt}): "
+               + ", ".join(f"{area} {n}" for area, n in counts.items()))
+    click.echo(f"{missing} not translated, {same} the same as in English.")
+    if fmt == "csv":
+        click.echo("The translator writes a better text in the 'reviewed' column (empty: keep "
+                   "it) and anything to tell in 'comment'. Read it back with "
+                   f"`codezoo translations import {file.name}`.")
+
+
+@translations.command("import")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--format", "fmt", type=click.Choice(["csv", "xliff"]), default=None,
+              help="Default: from the file's ending.")
+@click.option("--lang", default="sk", show_default=True, help="The language reviewed.")
+@click.option("--dry-run", is_flag=True, help="Only show what would change.")
+def translations_import(file: Path, fmt: str | None, lang: str, dry_run: bool) -> None:
+    """Put the reviewed translations from FILE into the levels, packs and message files."""
+    from mse_codezoo.translations import import_review
+
+    fmt = _translation_format(file, fmt)
+    review = import_review(file.read_text(encoding="utf-8"), fmt, lang, write=not dry_run)
+    verb = "Would change" if dry_run else "Changed"
+    click.echo(f"{verb} {len(review.changed)} translation(s).")
+    for unit, new in review.changed:
+        click.echo(f"  {unit.id}: {unit.target or '(none)'!r} -> {new!r}")
+    for name in review.files:
+        click.echo(f"Wrote {name}")
+    for problem in review.problems:
+        click.echo(f"Skipped {problem}", err=True)
+    if review.unknown:
+        click.echo(f"{len(review.unknown)} id(s) not found (the text moved or is gone): "
+                   + ", ".join(review.unknown[:10]) + (" ..." if len(review.unknown) > 10 else ""),
+                   err=True)
+    if review.comments:
+        click.echo("The translator's comments:")
+        for key, comment in review.comments:
+            click.echo(f"  {key}: {comment}")
+    if review.problems:
+        raise SystemExit(1)
 
 
 # --- pilots (phase 6) ---------------------------------------------------------------------

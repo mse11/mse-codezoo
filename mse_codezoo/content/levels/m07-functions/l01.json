@@ -66,7 +66,7 @@
       "title": "Nauč sa otočku",
       "hints": [
         "`def turn_around():` naučí nový príkaz. Odsaď, čo má robiť.",
-        "turn_around() je dvakrát turn_left(). Použi ho po prvom banáne."
+        "turn_around() je dvakrát turn_left(). Použi ho po prvom kúsku."
       ]
     }
   }

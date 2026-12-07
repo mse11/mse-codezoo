@@ -1,6 +1,6 @@
 {
   "id": "m04-l01",
-  "title": "Hello, jungle",
+  "title": "Hello, world",
   "module": "text",
   "concepts": [
     "text"
@@ -18,7 +18,7 @@
   },
   "goal": {
     "type": "say",
-    "text": "Hello, jungle!"
+    "text": "Hello, world!"
   },
   "constraints": {
     "maxLines": 1
@@ -42,15 +42,15 @@
   ],
   "hints": [
     "Text goes between quotes: \"like this\".",
-    "say(\"Hello, jungle!\") with the comma and the !"
+    "say(\"Hello, world!\") with the comma and the !"
   ],
   "mode": "both_editable",
   "i18n": {
     "sk": {
-      "title": "Ahoj, džungľa",
+      "title": "Ahoj, svet",
       "hints": [
         "Text píšeme medzi úvodzovky: \"takto\".",
-        "say(\"Hello, jungle!\") aj s čiarkou a výkričníkom. Text píš po anglicky."
+        "say(\"Hello, world!\") aj s čiarkou a výkričníkom. Text píš po anglicky."
       ]
     }
   }

@@ -109,7 +109,7 @@
     "sk": {
       "title": "Počítaj cez návrat",
       "hints": [
-        "Žiadny banán vpredu? return 0.",
+        "Vpredu už nič nie je? return 0.",
         "Inak krok, chyť a return 1 + count()."
       ]
     }

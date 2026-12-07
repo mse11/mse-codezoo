@@ -102,7 +102,7 @@
     "sk": {
       "title": "Ovocná reč",
       "hints": [
-        "Na banáne povedz \"yum\", na kokose \"crack\", na prázdnom políčku \"hmm\".",
+        "Kde je {B}, povedz \"yum\"; kde je {C}, povedz \"crack\"; na prázdnom políčku \"hmm\".",
         "if ... elif item_here() == \"coconut\": ... else: say(\"hmm\")"
       ]
     }

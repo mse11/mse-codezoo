@@ -2271,11 +2271,13 @@ export class Stage3D {
     if (this.worldFx && this.worldFx.userData.kind === kind && this.worldFx.userData.level === level) return;
     if (this.worldFx) this.board.remove(this.worldFx);
     this.worldFx = null;
-    if (!kind) return;
-    const wet = (this.world.terrain || []).filter(([, , tile]) => tile === "~").map(([x, y]) => [x, y]);
-    this.worldFx = makeWorldFx(kind, this.width, this.height, { wet, level });
-    Object.assign(this.worldFx.userData, { kind, level });
-    this.board.add(this.worldFx);
+    if (kind) {
+      const wet = (this.world.terrain || []).filter(([, , tile]) => tile === "~").map(([x, y]) => [x, y]);
+      this.worldFx = makeWorldFx(kind, this.width, this.height, { wet, level });
+      Object.assign(this.worldFx.userData, { kind, level });
+      this.board.add(this.worldFx);
+    }
+    this.placeCamera(); // a world round the board is framed with it
   }
 
   makeTile(kind, color) {
@@ -2345,10 +2347,57 @@ export class Stage3D {
     const horizontal = Math.atan(Math.tan(vertical) * aspect);
     const fitWidth = (this.width + 2) / 2 / Math.tan(horizontal);
     const fitDepth = (this.height + 1.6) / 2 / Math.tan(vertical) / 1.15;
-    const distance = Math.max(fitWidth, fitDepth, 3.4);
+    let distance = Math.max(fitWidth, fitDepth, 3.4);
     const elevation = 0.95; // radians above the ground
-    this.camera.position.set(cx, distance * Math.sin(elevation) + 0.4, cz + distance * Math.cos(elevation));
-    this.camera.lookAt(cx, 0.25, cz);
+    const towards = new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation));
+    const target = new THREE.Vector3(cx, 0.25, cz);
+    // Seen at an angle, the near rows look bigger than the far ones, so aiming at the
+    // board's middle leaves it low in the picture (a tall board then runs off the bottom).
+    // Measure where the board's corners land on screen, then move the aim to their middle
+    // and the camera in or out until they fill the view with a margin all round.
+    // the board's rim round the squares (its base is 0.3 wider on each side); the cartoon
+    // look keeps a little more room round it
+    const pad = this.worldFx ? 0.35 : 0.65;
+    const board = [];
+    for (const x of [-0.5 - pad, this.width - 0.5 + pad])
+      for (const z of [-0.5 - pad, this.height - 0.5 + pad])
+        // 0.9: an animal standing on the back row reaches above the board's far edge; in front
+        // a raised point would only push the camera away (it is nearer, so looks wider)
+        for (const y of z < 0 ? [0, 0.9] : [0]) board.push(new THREE.Vector3(x, y, z));
+    // The board and the animal matter most: the camera fits the board, as big as it goes with
+    // a margin. In the movie look the margin is a little wider, and the world round the board
+    // (world-scenery.js) fills the rest of the stage, cut where the stage ends.
+    const margin = this.worldFx ? [0.88, 0.84] : [0.92, 0.9];
+    const seen = new THREE.Vector3();
+    const bounds = (corners) => {
+      let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+      for (const corner of corners) {
+        seen.copy(corner).project(this.camera);
+        left = Math.min(left, seen.x);
+        right = Math.max(right, seen.x);
+        bottom = Math.min(bottom, seen.y);
+        top = Math.max(top, seen.y);
+      }
+      return { left, right, bottom, top };
+    };
+    for (let i = 0; i < 8; i += 1) {
+      this.camera.position.copy(towards).multiplyScalar(distance).add(target);
+      this.camera.lookAt(target);
+      this.camera.updateMatrixWorld();
+      const b = bounds(board);
+      // aim where the ray through the board's screen middle meets the board's height
+      const ray = new THREE.Vector3((b.left + b.right) / 2, (b.bottom + b.top) / 2, 0.5)
+        .unproject(this.camera)
+        .sub(this.camera.position);
+      const along = (target.y - this.camera.position.y) / ray.y;
+      target.x = this.camera.position.x + ray.x * along;
+      target.z = this.camera.position.z + ray.z * along;
+      // the whole board in view with a margin, measured from the middle of the picture
+      const fill = Math.max(Math.max(-b.left, b.right) / margin[0], Math.max(-b.bottom, b.top) / margin[1]);
+      distance = Math.max(distance * fill, this.worldFx ? 2.2 : 3.4); // with a world round it, a small board may come closer
+    }
+    this.camera.position.copy(towards).multiplyScalar(distance).add(target);
+    this.camera.lookAt(target);
     this.sun.target.position.set(cx, 0, cz);
     const span = Math.max(this.width, this.height) + 2;
     const shadow = this.sun.shadow.camera;

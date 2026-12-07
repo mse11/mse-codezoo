@@ -37,7 +37,7 @@
     "sk": {
       "title": "Dva kusy: {B.few}",
       "hints": [
-        "Cestou k druhému banánu chyť aj prvý.",
+        "Cestou k druhému kúsku chyť aj prvý.",
         "step(2), grab() a potom ešte raz."
       ]
     }

@@ -2,5 +2,11 @@ CODE:
 step(4)
 grab()
 
-REVISIT-LEVELS:
-I check some exercises (module 1) but some of them  seems to be duplicates. Please revisit tasks in levels 
+Each blocks shoud have Icon which reflect its action
+
+Block's drag&drop areare are not correctly zoomed 
+
+
+
+
+git commit -m "improved worlds graphich + translations export/import"

@@ -43,7 +43,7 @@
       "title": "Sleduj, ako počíta",
       "hints": [
         "Chrobák 🐞 je zapnutý: stláčaj Krok (nie Spusti) a sleduj riadok so ▶ a číslo a pod konzolou.",
-        "a počíta kroky opičky. Keď dôjde na koniec, koľko hovorí a a koľko políčok je {B} ďaleko?",
+        "a počíta kroky zvieratka. Keď dôjde na koniec, koľko hovorí a a koľko políčok je {B} ďaleko?",
         "{B} je 5 políčok ďaleko, ale opička napočíta len do 4. Pridaj ešte jeden step(1) pred grab()."
       ]
     }

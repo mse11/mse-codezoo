@@ -48,8 +48,12 @@ def feeling(
     error_kind: str | None,
     debugging: bool = False,
     seed: int = 0,
+    wrong_way: bool = False,
 ) -> Feeling:
-    """The mood for a finished run. ``seed`` varies the wording between runs."""
+    """The mood for a finished run. ``seed`` varies the wording between runs.
+
+    ``wrong_way``: the bump came on the first square after a turn (or the very first
+    move), so the direction is wrong, not the number of steps."""
     if not parsed:
         return Feeling(
             "confused",
@@ -75,6 +79,14 @@ def feeling(
             "happy",
             t(
                 "The {animal} is happy! Can you get every star? Look at the list below.",
+                animal=animal,
+            ),
+        )
+    if error_kind == "bump" and wrong_way:
+        return Feeling(
+            "oops",
+            t(
+                "Bump! The very first step went the wrong way. Which way should the {animal} face?",
                 animal=animal,
             ),
         )

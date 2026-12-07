@@ -36,8 +36,8 @@
     "sk": {
       "title": "Zober jeden kus: {B}",
       "hints": [
-        "Spočítaj políčka medzi opičkou a banánom.",
-        "step(4) prejde štyri políčka; grab() zdvihne, čo je pod opičkou."
+        "Spočítaj políčka až k cieľu: {B}.",
+        "step(4) prejde štyri políčka; grab() zdvihne, čo leží na tom políčku."
       ]
     }
   }

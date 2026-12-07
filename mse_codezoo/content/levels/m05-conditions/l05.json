@@ -75,7 +75,7 @@
     "sk": {
       "title": "Hore alebo dole",
       "hints": [
-        "item_ahead() sa pozrie na políčko pred opičkou.",
+        "item_ahead() sa pozrie na políčko pred zvieratkom.",
         "if item_ahead(): step(1). else: otoč sa a step(1). Potom grab()."
       ]
     }

@@ -403,7 +403,7 @@ def check(
                 "A trick that takes time only happens with `await` in front, like `await reach(3)`."
             )
 
-    stars = [Star(solved, t("Solved the level"))]
+    stars = [Star(solved, t("Solve the level"))]
 
     max_lines = constraints.get("maxLines")
     if max_lines is None:

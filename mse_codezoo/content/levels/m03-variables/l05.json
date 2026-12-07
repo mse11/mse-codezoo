@@ -55,7 +55,7 @@
     "sk": {
       "title": "Špirála",
       "hints": [
-        "Choď 1, otoč sa doprava, choď 2, otoč sa, choď 3... a v každom rohu chyť banán.",
+        "Choď 1, otoč sa doprava, choď 2, otoč sa, choď 3... a v každom rohu chyť kúsok.",
         "n = 1; 4-krát: step(n), grab(), turn_right(), n += 1."
       ]
     }

@@ -1,1 +1,1 @@
-say("Hello, jungle!")
+say("Hello, world!")

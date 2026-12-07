@@ -1,6 +1,6 @@
 {
   "id": "m01-l12",
-  "title": "Jungle trail (boss)",
+  "title": "The long trail (boss)",
   "module": "sequences",
   "concepts": [
     "call",
@@ -38,10 +38,10 @@
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Cesta džungľou (boss)",
+      "title": "Dlhá cesta (boss)",
       "hints": [
         "Tri banány a skala. Najprv si cestu naplánuj na mriežke.",
-        "Chyť prvý banán, prejdi popod skalu a potom hore k poslednému."
+        "Chyť prvý kúsok, prejdi popod skalu a potom hore k poslednému."
       ]
     }
   }

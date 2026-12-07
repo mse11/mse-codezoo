@@ -1353,7 +1353,7 @@ function showResult(run) {
     parts.push(
       el("div", { class: "stars", "aria-label": t("{n} of 3 stars", { n: earned }) }, "★".repeat(earned) + "☆".repeat(3 - earned)),
       el("div", { class: `message ${run.check.solved ? "ok" : "err"}` }, prefix + run.check.message),
-      el("ul", {}, ...run.check.stars.map((s) => el("li", {}, `${s.earned ? "✓" : "–"} ${s.label}`))),
+      el("ul", {}, ...run.check.stars.map((s) => el("li", {}, `${s.earned ? "✓" : "✗"} ${s.label}`))),
     );
     let trace = run.error?.traceback || [];
     if (trace.length > 6) {

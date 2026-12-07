@@ -568,6 +568,7 @@ Moved to phase 1 with the web prototype: block editor spike (Blockly vs. own), t
 - [x] Grown-up report: new mistake kinds (endless loops, mixing up types) with try-at-home tips; concept names and statuses translated
 - [x] CI job imports the engine wheel in Pyodide 0.29.5 (Python 3.13) and solves every level there (`scripts/pyodide_smoke.mjs`)
 - [x] ~~Cub mode for modules 1–2: waits for the phase 1 gate decision (no pilot yet), so not built~~ Built in phase 7 as its own two cub modules
+- [x] Translator review (Dec 7, 2026): `codezoo translations export` writes every text and its Slovak translation (2,800 texts: engine, web, concepts, levels, animal names, games, concept checks) as CSV or XLIFF 1.2 with a note per text; `codezoo translations import` puts the reviewed texts back into their files and refuses ones that lost a placeholder
 - [ ] Slovak texts reviewed by a native speaker who teaches children; recorded narration (open point, does not block finishing phase 2)
 - [ ] Pilot against the MVP metrics; device and performance testing of the 3D stage on the cheapest target tablet and Chromebook
 - [x] Decide free or paid, open or closed before the pilot: free and open source, donations welcome (see [Future improvements](#3-free-or-paid-open-or-closed))

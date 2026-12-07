@@ -94,7 +94,7 @@
     "sk": {
       "title": "{B.few} a {C.few}",
       "hints": [
-        "Chyť banán alebo kokos, ale nikdy zhnitý banán.",
+        "Chytaj: {B} a {C}. Nikdy: {R}.",
         "if item_here() == \"banana\" or item_here() == \"coconut\": grab()"
       ]
     }

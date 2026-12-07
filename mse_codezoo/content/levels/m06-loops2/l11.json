@@ -1,6 +1,6 @@
 {
   "id": "m06-l11",
-  "title": "Snake through the jungle",
+  "title": "Snake through the maze",
   "module": "loops-2",
   "concepts": [
     "while",
@@ -65,7 +65,7 @@
   "mode": "blocks_with_preview",
   "i18n": {
     "sk": {
-      "title": "Hadíkom cez džungľu",
+      "title": "Hadíkom cez bludisko",
       "hints": [
         "Keď je cesta zatarasená, skús doprava. Stále? Otoč sa a skús doľava.",
         "Zatarasené všade znamená koniec: break."

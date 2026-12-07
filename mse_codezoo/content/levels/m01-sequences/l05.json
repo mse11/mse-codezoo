@@ -43,7 +43,7 @@
       "title": "Nechaj odkaz",
       "hints": [
         "Riadok, ktorý začína #, je poznámka pre ľudí; opička ju ignoruje.",
-        "# choď k banánu, potom step(3), grab() a say(\"Yum!\")."
+        "# choď po jedlo, potom step(3), grab() a say(\"Yum!\")."
       ]
     }
   }
