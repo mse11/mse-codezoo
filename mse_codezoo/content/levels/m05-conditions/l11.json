@@ -144,7 +144,7 @@
       "title": "Veľká triedička (boss)",
       "hints": [
         "Chytaj: {B.few} a {C.few}. Nechaj tak: {R.few}. Počítaj len: {B.few}.",
-        "if banán: grab() a bananas += 1. elif kokos: grab(). Na konci say(f\"{bananas} bananas\")."
+        "if banana: grab() a bananas += 1. elif coconut: grab(). Na konci say(f\"{bananas} bananas\")."
       ]
     }
   }

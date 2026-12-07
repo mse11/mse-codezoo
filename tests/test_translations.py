@@ -138,3 +138,27 @@ def test_cli_exports_and_imports(package, tmp_path):
     assert done.exit_code == 0 and "Wrote web/i18n.js" in done.output
     data = json.dumps([u.target for u in tr.collect("sk", ["concept"])], ensure_ascii=False)
     assert "povely" in data
+
+
+def test_a_translation_fixed_in_place_is_read_like_a_reviewed_one():
+    from mse_codezoo.translations import read_review
+
+    text = (
+        "id,area,status,context,english,translation,reviewed,comment\n"
+        "a,engine,,,Hello,Ahoj!,,\n"
+        "b,engine,,,Bye,Čau,Dovidenia,\n"
+        "c,engine,,,Yes,,,\n"
+    )
+    texts, _ = read_review(text, "csv")
+    assert texts == {"a": "Ahoj!", "b": "Dovidenia"}  # 'reviewed' wins; empty cells: nothing
+
+
+def test_concept_names_change_whether_their_key_is_quoted_or_not(package):
+    units = {u.id: u for u in tr.collect("sk")}
+    quoted, bare = units["concept/comprehension"], units["concept/call"]  # "comprehension": / call:
+    text = edited_csv({quoted.id: "zápisy", bare.id: "volania"})
+    review = tr.import_review(text, "csv")
+    assert review.problems == []
+    js = (package / "web" / "i18n.js").read_text(encoding="utf-8")
+    assert '"comprehension": "zápisy"' in js and 'call: "volania"' in js
+    assert '"comprehension": "comprehensions"' in js  # the English one stays

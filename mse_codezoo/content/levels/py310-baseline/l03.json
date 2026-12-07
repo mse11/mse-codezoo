@@ -89,7 +89,7 @@
       "title": "Váha na polená",
       "hints": [
         "`int | float` znamená: celé alebo desatinné číslo.",
-        "Typové nápovedy nič nekontrolujú; to robí `isinstance`."
+        "Typové anotácie nič nekontrolujú; to robí `isinstance`."
       ]
     }
   }

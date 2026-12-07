@@ -108,8 +108,8 @@
     "sk": {
       "title": "Boss: počítadlo rýb",
       "hints": [
-        "Štyri chápadlá chytia po 50 rýb, takže počet má byť 200. Spusti to v oboch svetoch: nie je.",
-        "Medzi `seen = fish` a `fish = seen + 1` sa môže vkradnúť iné chápadlo a jeho ryby sa stratia. Bez GIL (svet 2) bežia chápadlá naozaj naraz, takže sa ich stratí ešte viac.",
+        "Štyri ramená chytia po 50 rýb, takže počet má byť 200. Spusti to v oboch svetoch: nie je.",
+        "Medzi `seen = fish` a `fish = seen + 1` sa môže vkradnúť iné rameno a jeho ryby sa stratia. Bez GIL (svet 2) bežia ramená naozaj naraz, takže sa ich stratí ešte viac.",
         "Sprav z tých dvoch riadkov jeden krok, do ktorého nikto nevstúpi: `lock = threading.Lock()` a daj ich do `with lock:`."
       ]
     }

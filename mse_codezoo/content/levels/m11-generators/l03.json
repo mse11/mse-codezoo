@@ -87,7 +87,7 @@
       "title": "lambda zoradí polená",
       "hints": [
         "`key=lambda log: log[1]` zoradí podľa veľkosti.",
-        "Potom nechaj len mená pomocou komprehenzie."
+        "Potom nechaj len mená pomocou generátorového zápisu."
       ]
     }
   }

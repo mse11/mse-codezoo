@@ -2362,8 +2362,9 @@ export class Stage3D {
     for (const x of [-0.5 - pad, this.width - 0.5 + pad])
       for (const z of [-0.5 - pad, this.height - 0.5 + pad])
         // 0.9: an animal standing on the back row reaches above the board's far edge; in front
-        // a raised point would only push the camera away (it is nearer, so looks wider)
-        for (const y of z < 0 ? [0, 0.9] : [0]) board.push(new THREE.Vector3(x, y, z));
+        // a raised point would only push the camera away (it is nearer, so looks wider). The
+        // movie look keeps more room up there for the landmarks behind the board.
+        for (const y of z < 0 ? [0, this.worldFx ? 1.9 : 0.9] : [0]) board.push(new THREE.Vector3(x, y, z));
     // The board and the animal matter most: the camera fits the board, as big as it goes with
     // a margin. In the movie look the margin is a little wider, and the world round the board
     // (world-scenery.js) fills the rest of the stage, cut where the stage ends.

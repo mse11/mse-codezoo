@@ -244,7 +244,7 @@ When a PIN is set, `profile cub`, `profile remove`, `parent set`, `parent pin`, 
 - `codezoo world new ANIMAL`: Scaffolds `SPEC.md`, `pack.json` and a first level for a new animal. `--content DIR`
 - `codezoo blocks PROGRAM`: Block outline with each block's lines and node id
 - `codezoo translations export FILE`: Every English text with its Slovak translation (engine messages, web interface, concept names, level titles and hints, animal and item names with plural forms, games, concept checks), as CSV for a spreadsheet or XLIFF 1.2 for a translator's CAT tool (from the file ending `.xlf`/`.xliff`, or `--format`). Each row has a note on where the text appears and what must stay (placeholders like `{animal}` and `{B}`, Python words). `--lang`, `--area`
-- `codezoo translations import FILE`: Reads the translator's review back: the `reviewed` column of the CSV, or the changed targets of the XLIFF. Each change goes into its own file (level, pack, `locale/sk.json`, `web/i18n.js`, games, checks), touching nothing else; a text that lost a placeholder is refused. Prints the translator's comments. `--dry-run`
+- `codezoo translations import FILE`: Reads the translator's review back: in the CSV the `reviewed` column, or else a `translation` cell fixed in place, or the changed targets of the XLIFF. Each change goes into its own file (level, pack, `locale/sk.json`, `web/i18n.js`, games, checks), touching nothing else; a text that lost a placeholder is refused. Prints the translator's comments. `--dry-run`
 
 ### For developers
 

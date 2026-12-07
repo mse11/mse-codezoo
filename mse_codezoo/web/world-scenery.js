@@ -554,48 +554,130 @@ function vine(length, i = 0) {
   return v;
 }
 
-function waterfall(width = 0.9, height = 1.8) {
-  const cliff = new THREE.Group();
-  const stone = flat(0x6c6f5e);
-  for (let k = 0; k < 5; k++) {
-    const r = rock(0.55 + pick(k, 1) * 0.25, 0x6f7462, k + 20, k % 2 ? 0x4f7d2f : 0);
-    r.position.set((k - 2) * 0.48, height * (0.15 + pick(k, 2) * 0.55), -0.25 - pick(k, 3) * 0.2);
-    r.scale.multiplyScalar(1.3);
-    cliff.add(r);
-  }
-  cliff.add(mesh(new THREE.BoxGeometry(width + 1.4, height, 0.6), stone, 0, height / 2, -0.45));
-  const fallMat = new THREE.ShaderMaterial({
+// water that flows: streaks moving along the plane's v, white foam where it lands (`foamAt`
+// near v = 0), see-through at its sides
+function flowingWater(speed = 1.4, foamAt = 0.18) {
+  return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    side: THREE.DoubleSide,
     uniforms: { time: { value: 0 } },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
     fragmentShader: `uniform float time; varying vec2 vUv;
-      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float h(float x){ return fract(sin(x * 91.17) * 43758.5453); }
       void main(){
-        float streak = h(vec2(floor(vUv.x * 18.0), 0.0));
-        float flow = fract(vUv.y * 3.0 + time * (1.2 + streak) + streak * 7.0);
-        float foam = smoothstep(0.55, 1.0, flow) * 0.6 + smoothstep(0.15, 0.0, vUv.y) * 0.8;
-        vec3 col = mix(vec3(0.42, 0.78, 0.92), vec3(1.0), foam);
-        float edge = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
-        gl_FragColor = vec4(col, (0.78 + foam * 0.2) * edge);
+        float lane = floor(vUv.x * 22.0);
+        float rate = ${speed.toFixed(2)} * (0.8 + h(lane) * 0.6);
+        float flow = fract(vUv.y * 2.5 + time * rate + h(lane + 3.0) * 5.0);
+        float streak = smoothstep(0.6, 0.95, flow) * (0.5 + h(lane + 7.0) * 0.5);
+        float foam = smoothstep(${foamAt.toFixed(2)}, 0.0, vUv.y);
+        vec3 deep = vec3(0.22, 0.62, 0.86);
+        vec3 light = vec3(0.62, 0.9, 1.0);
+        vec3 col = mix(deep, light, 0.35 + 0.35 * sin(vUv.x * 30.0 + time));
+        col = mix(col, vec3(1.0), clamp(streak * 0.8 + foam, 0.0, 1.0));
+        float edge = smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.9, vUv.x);
+        gl_FragColor = vec4(col, (0.82 + streak * 0.15 + foam * 0.2) * edge);
       }`,
   });
-  const fall = new THREE.Mesh(new THREE.PlaneGeometry(width, height, 1, 1), fallMat);
-  fall.position.set(0, height / 2 - 0.02, -0.12);
-  const pool = mesh(new THREE.CircleGeometry(0.85, 28), mat(0x3d9fb8, { roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9 }), 0, 0.02, 0.25, false);
+}
+
+// A waterfall facing the board: a mossy cliff, a stream running over its top edge and down
+// in a wide sheet into a pool, with foam, spray and rings where it lands. Rocks stand at the
+// sides only, so nothing hides the water.
+function waterfall(width = 1.0, height = 1.7) {
+  const fall = new THREE.Group();
+  const stone = [0x6f6a5a, 0x7d7865, 0x625e50];
+  const moss = 0x4f8a2f;
+  // the cliff behind: a wall of big rocks, a grassy top
+  for (let k = 0; k < 5; k++) {
+    const r = rock(0.42 + pick(k, 1) * 0.1, stone[k % 3], k + 20, k % 2 ? moss : 0);
+    r.position.set((k - 2) * 0.45, height * (0.25 + (k % 2) * 0.35), -0.95);
+    r.scale.multiplyScalar(1.2);
+    fall.add(r);
+  }
+  fall.add(mesh(new THREE.BoxGeometry(width + 1.3, height, 0.5), flat(0x5f5b4d), 0, height / 2, -0.55));
+  const lip = mesh(new THREE.CylinderGeometry(1, 1, 0.14, 12), mat(0x3f8f35, { roughness: 0.9 }), 0, height + 0.05, -0.6);
+  lip.scale.set((width + 1.5) / 2, 1, 0.42);
+  fall.add(lip);
+  // the stream on top, flowing to the edge, and the sheet of water falling from it
+  const stream = flowingWater(1.0, 0.0);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.9, 0.6), stream);
+  top.rotation.x = -Math.PI / 2;
+  top.rotation.z = Math.PI; // its v runs towards the edge
+  top.position.set(0, height + 0.13, -0.42);
+  const sheet = flowingWater(1.6, 0.16);
+  const drop = new THREE.Mesh(new THREE.PlaneGeometry(width, height + 0.1, 1, 1), sheet);
+  drop.position.set(0, (height + 0.1) / 2, -0.12);
+  drop.rotation.x = 0.06; // leaning out a little at the top
+  fall.add(top, drop);
+  // rocks either side of the falling water, not in front of it
+  for (const side of [-1, 1]) {
+    const big = rock(0.42, stone[side > 0 ? 1 : 0], 30 + side, moss);
+    big.position.set(side * (width / 2 + 0.38), 0.25, 0.0);
+    const small = rock(0.24, stone[2], 33 + side, 0);
+    small.position.set(side * (width / 2 + 0.25), 0.05, 0.42);
+    fall.add(big, small);
+  }
+  // the pool, with foam where the water lands and rings spreading
+  const pool = mesh(new THREE.CircleGeometry(1, 32), mat(0x2f8fb0, { roughness: 0.05, metalness: 0.15 }), 0, 0.02, 0.35, false);
   pool.rotation.x = -Math.PI / 2;
-  pool.scale.y = 0.65;
-  const mist = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false }));
-  mist.position.set(0, 0.1, 0.05);
-  mist.scale.set(1.4, 0.45, 0.7);
-  cliff.add(fall, pool, mist);
-  cliff.userData.update = (s) => {
-    fallMat.uniforms.time.value = s;
-    mist.scale.x = 1.4 + Math.sin(s * 2.5) * 0.08;
-    mist.material.opacity = 0.22 + Math.sin(s * 3.1) * 0.05;
+  pool.scale.set(width * 0.85, 0.62, 1);
+  const shore = mesh(new THREE.RingGeometry(0.96, 1.12, 32), flat(0x7d7865), 0, 0.015, 0.35, false);
+  shore.rotation.x = -Math.PI / 2;
+  shore.scale.copy(pool.scale);
+  fall.add(pool, shore);
+  const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+  const foam = [];
+  for (let k = 0; k < 7; k++) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.09 + pick(k, 2) * 0.06, 10, 8), foamMat);
+    f.position.set((k / 6 - 0.5) * width * 0.9, 0.05, -0.02 + pick(k, 3) * 0.1);
+    f.scale.y = 0.55;
+    foam.push(f);
+    fall.add(f);
+  }
+  const rings = [];
+  for (let k = 0; k < 3; k++) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.25, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.035, 0.12);
+    rings.push(ring);
+    fall.add(ring);
+  }
+  // spray: little drops thrown up and falling back where the water lands
+  const drops = [];
+  const dropMat = new THREE.MeshBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.8, depthWrite: false });
+  for (let k = 0; k < 14; k++) {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), dropMat);
+    drops.push(d);
+    fall.add(d);
+  }
+  const mist = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false }));
+  mist.position.set(0, 0.15, 0.05);
+  mist.scale.set(width * 1.2, 0.45, 0.6);
+  fall.add(mist);
+  fall.userData.update = (s) => {
+    stream.uniforms.time.value = s;
+    sheet.uniforms.time.value = s;
+    foam.forEach((f, k) => {
+      const p = 1 + Math.sin(s * 6 + k * 1.9) * 0.18;
+      f.scale.set(p, 0.55 * p, p);
+    });
+    rings.forEach((ring, k) => {
+      const t = (s * 0.5 + k / rings.length) % 1;
+      ring.scale.set(1 + t * width * 2.2, 1 + t * 1.6, 1);
+      ring.material.opacity = (1 - t) * 0.55;
+    });
+    drops.forEach((d, k) => {
+      const t = (s * 0.9 + pick(k, 4)) % 1;
+      const x = (pick(k, 5) - 0.5) * width;
+      d.position.set(x + (pick(k, 6) - 0.5) * 0.3 * t, 0.05 + Math.sin(t * Math.PI) * (0.25 + pick(k, 7) * 0.25), 0.02 + t * 0.35);
+    });
+    mist.material.opacity = 0.2 + Math.sin(s * 2.3) * 0.05;
+    mist.scale.x = width * 1.2 + Math.sin(s * 1.7) * 0.08;
   };
-  return cliff;
+  return fall;
 }
 
 function bananaPlant(i = 0) {
@@ -920,9 +1002,12 @@ export function makeScenery(kind, width, height, few = 1) {
   const B = -1.15;
   const F = height - 0.5 + 0.65;
   const mid = (width - 1) / 2;
+  // the big landmarks stand together behind the board: a centrepiece, one either side of it
+  const yard = Math.max(1.25, Math.min(1.7, (R - L) / 2 - 0.3));
   const spot = {
-    backLeft: [L - 0.6, B - 0.6],
-    backRight: [R + 0.6, B - 0.6],
+    centre: [mid, B - 0.95],
+    besideLeft: [mid - yard, B - 0.75],
+    besideRight: [mid + yard, B - 0.75],
     back: (t) => [L + (R - L) * t, B - 0.8],
     left: (t) => [L - 0.65, B + (F - B) * t],
     right: (t) => [R + 0.65, B + (F - B) * t],
@@ -969,11 +1054,11 @@ export function makeScenery(kind, width, height, few = 1) {
   const n = (count) => Math.max(1, Math.round(count * few));
 
   if (kind === "sea") {
-    put(lighthouse(), spot.backLeft, { scale: 1.1 });
-    put(palmIslet(1), spot.backRight, { turn: 0.4 });
+    put(lighthouse(), spot.besideLeft, { scale: 1.1 });
+    put(palmIslet(1), spot.besideRight, { turn: 0.4 });
     put(sailboat(2), [R + 1.4, B + 0.5], { turn: -0.5, scale: 0.9 });
     put(buoy(3), [L - 0.85, (B + F) / 2]);
-    put(rock(0.35, 0x7d776f, 11, 0x4b7a3a), spot.back(0.55));
+    put(rock(0.35, 0x7d776f, 11, 0x4b7a3a), spot.centre);
     put(rock(0.22, 0x8a847b, 12), [L - 0.6, B + 0.3]);
     put(sandbank(4, [starfish(0xff7f50), shell(), starfish(0xf06292, 0.09)]), spot.frontLeft);
     put(sandbank(5, [shell(0xfff1e0), starfish(0xffa040, 0.1), shell(0xffc8b8)]), spot.frontRight);
@@ -984,10 +1069,10 @@ export function makeScenery(kind, width, height, few = 1) {
     for (let k = 0; k < n(3); k++) roam(bird(0xffffff, 0xe6ecef, 1.3), circle(mid, B - 0.5, width / 2 + 2, 1.6, 2.2 + k * 0.4, 0.35 + k * 0.08, k * 2, 0.15));
   } else if (kind === "pond") {
     put(jetty(1.7), [R + 0.2, (B + F) / 2 - 0.2], { turn: 0 });
-    put(log(1.2, 0.13, 0x6d5039), spot.back(0.3), { turn: 0.3 });
-    put(rock(0.3, 0x8b8f84, 21, 0x6a9a3c), spot.backRight);
+    put(log(1.2, 0.13, 0x6d5039), spot.centre, { turn: 0.3 });
+    put(rock(0.3, 0x8b8f84, 21, 0x6a9a3c), spot.besideRight);
     put(rock(0.2, 0x9a9e92, 22), [R + 0.5, B - 0.2]);
-    put(roundTree(2.2, [0x6aa84f, 0x7cbf5a, 0x5a9a42], 3), [L - 1.0, B - 0.85]);
+    put(roundTree(2.2, [0x6aa84f, 0x7cbf5a, 0x5a9a42], 3), spot.besideLeft);
     for (let k = 0; k < n(6); k++) {
       const where = [spot.left(0.1 + k * 0.16), spot.back(0.1 + k * 0.17), spot.right(0.75 + (k % 2) * 0.15)][k % 3];
       put(reeds(k, 8), where, { turn: k });
@@ -998,11 +1083,11 @@ export function makeScenery(kind, width, height, few = 1) {
     for (let k = 0; k < n(3); k++) roam(dragonfly(k), flutter(k % 2 ? R + 0.6 : L - 0.6, B + k * 0.8, 0.7, 0.5 + k * 0.15, k, true));
     put(leaper(fish(0xffb347), mid + 1.2, B - 1.1, 7, { period: 7, height: 0.45, length: 0.6 }), [0, 0], { y: 0 });
   } else if (kind === "ice") {
-    put(iceberg(0.9, 1), spot.backLeft, { scale: 1.2 });
+    put(iceberg(0.9, 1), spot.besideLeft, { scale: 1.2 });
     put(iceberg(0.6, 2), [R + 1.05, B - 0.2]);
-    put(iceberg(0.45, 3), spot.back(0.7));
+    put(iceberg(0.45, 3), spot.centre);
     put(igloo(), [L - 0.75, B + 0.7], { turn: 0.6 });
-    put(snowman(), spot.backRight);
+    put(snowman(), spot.besideRight);
     for (let k = 0; k < 4; k++) put(pine(1.4 + pick(k, 3) * 0.6, k, true), [R + 0.9 + (k % 2) * 0.35, B + 0.5 + k * 0.4]);
     const hole = mesh(new THREE.CircleGeometry(0.22, 20), mat(0x123c5a, { roughness: 0.1 }), 0, 0.01, 0, false);
     hole.rotation.x = -Math.PI / 2;
@@ -1012,9 +1097,9 @@ export function makeScenery(kind, width, height, few = 1) {
     put(rock(0.25, 0x7b8a96, 31, 0xffffff), spot.frontRight);
     put(leaper(fish(0x90caf9), L - 1.2, B - 0.5, 9, { period: 6, height: 0.5 }), [0, 0], { y: 0 });
   } else if (kind === "jungle") {
-    put(giantTree(3.2, 1), spot.backLeft);
-    put(giantTree(2.8, 2), spot.backRight);
-    put(waterfall(0.9, 1.9), spot.back(0.5));
+    put(giantTree(2.3, 1), spot.besideLeft);
+    put(giantTree(2.1, 2), spot.besideRight);
+    put(waterfall(1.1, 1.6), spot.centre, { scale: 1.15 });
     put(bananaPlant(1), spot.left(0.35));
     put(bananaPlant(2), spot.right(0.25), { scale: 1.1 });
     put(bigLeaves(1), spot.left(0.8));
@@ -1030,15 +1115,15 @@ export function makeScenery(kind, width, height, few = 1) {
     }
     for (let k = 0; k < n(3); k++) roam(butterfly(k % 2 ? 0x2f8fff : 0x4dd0e1, k), flutter(k % 2 ? R + 0.7 : L - 0.7, B + 0.8 + k * 0.6, 0.6, 0.7 + k * 0.2, k));
   } else if (kind === "forest") {
-    put(pine(2.6, 1), spot.backLeft);
+    put(pine(2.6, 1), spot.besideLeft);
     put(pine(2.1, 2), [L - 0.3, B - 1.1]);
-    put(roundTree(2.4, [0x4f8f35, 0x5fa040, 0x3f7f2c], 1), spot.backRight);
+    put(roundTree(2.4, [0x4f8f35, 0x5fa040, 0x3f7f2c], 1), spot.besideRight);
     put(roundTree(1.8, [0xd08a2c, 0xe5a43b, 0xc0702a], 2), [R + 1.05, B + 0.7]);
     put(pine(1.9, 3), spot.left(0.6));
     const stump = group(trunk(0.3, 0.2, 0x7b5a3c), mesh(new THREE.CircleGeometry(0.15, 14), mat(0xd9b98b), 0, 0.301, 0, false));
     stump.children[1].rotation.x = -Math.PI / 2;
-    put(stump, spot.back(0.35));
-    put(log(1.1, 0.12), spot.back(0.75), { turn: -0.25 });
+    put(stump, spot.centre);
+    put(log(1.1, 0.12), [mid + 0.6, B - 0.6], { turn: -0.25 });
     put(bush(0.3, 0x3f7f2c, 1, 0xd32f2f), [R + 0.6, B + 0.1]);
     put(bush(0.25, 0x4a8a33, 2, 0x3949ab), [L - 0.6, B + 0.1]);
     const small = toadstool(0.2, 0xd84a3a, 2);
@@ -1048,13 +1133,13 @@ export function makeScenery(kind, width, height, few = 1) {
     for (let k = 0; k < n(3); k++) roam(butterfly([0xffb74d, 0xfff176, 0xf06292][k], k), flutter(k % 2 ? R + 0.6 : L - 0.6, B + 0.6 + k * 0.7, 0.55, 0.6 + k * 0.15, k));
     roam(bird(0x8d6e63, 0xa1887f, 1.1), circle(mid, B - 1.2, width / 2 + 1.5, 1.1, 2.4, 0.45, 1, 0.1));
   } else if (kind === "savanna") {
-    put(acacia(2.0, 1), spot.backLeft, { scale: 1.2 });
+    put(acacia(2.0, 1), spot.besideLeft, { scale: 1.2 });
     put(acacia(1.6, 2), [R + 1.1, B + 0.5]);
-    const big = put(group(rock(0.9, 0xa38a6c, 51), rock(0.55, 0x9a8264, 52)), spot.backRight);
+    const big = put(group(rock(0.9, 0xa38a6c, 51), rock(0.55, 0x9a8264, 52)), spot.besideRight);
     big.children[1].position.set(-0.6, 0, 0.3);
-    put(termiteMound(1), spot.back(0.4));
+    put(termiteMound(1), spot.centre);
     put(waterHole(), [L - 0.85, (B + F) / 2 + 0.2]);
-    put(bush(0.22, 0x7f8f3a, 3), spot.back(0.8));
+    put(bush(0.22, 0x7f8f3a, 3), [mid + 0.6, B - 0.6]);
     put(bush(0.18, 0x8a9a45, 4), [L - 0.6, B - 0.1]);
     put(rock(0.18, 0xb09a7a, 53), spot.frontRight);
     put(rock(0.14, 0xa38a6c, 54), spot.frontLeft);
@@ -1069,10 +1154,8 @@ export function makeScenery(kind, width, height, few = 1) {
       });
     }
   } else if (kind === "farm") {
-    // the barn and the windmill stand close either side of the apple tree, behind the fence
-    const yard = Math.max(1.25, Math.min(1.7, (R - L) / 2 - 0.3));
-    put(barn(), [mid - yard, B - 1.15], { turn: 0.2 });
-    put(windmill(), [mid + yard, B - 1.1], { turn: -0.2 });
+    put(barn(), spot.besideLeft, { turn: 0.2 });
+    put(windmill(), spot.besideRight, { turn: -0.2 });
     put(roundTree(1.8, [0x4f9a35, 0x5fae40, 0x3f8a2c], 4, 0xe53935), [mid, B - 1.35]);
     put(hayBale(1), [mid + 0.7, B - 0.75]);
     put(hayBale(2), [mid + 1.0, B - 0.95], { scale: 0.85 });
@@ -1090,10 +1173,12 @@ export function makeScenery(kind, width, height, few = 1) {
     cloud.position.y = -0.1;
     const keep = put(group(cloud, castle()), [mid, B - 0.9], { y: -0.45, scale: 0.9 });
     movers.push(keep.children[1].userData.update);
-    const bow = put(rainbow((width / 2 + 1.2) / PROP), [mid, B - 1.3], { y: -0.7 });
-    bow.rotation.x = -0.75; // leaning back, so its arc shows over the castle
+    // a whole rainbow arching over the castle group, low enough to stay in the picture
+    const arc = Math.min(yard + 0.3, 2.0);
+    const bow = put(rainbow(arc / PROP), [mid, B - 1.2], { y: -0.65 });
+    bow.rotation.x = -0.2; // leaning back a little
     for (let k = 0; k < n(4); k++) {
-      const [x, z] = [spot.backLeft, spot.backRight, spot.left(0.7), spot.right(0.6)][k % 4];
+      const [x, z] = [spot.besideLeft, spot.besideRight, spot.left(0.7), spot.right(0.6)][k % 4];
       const out = k < 4 ? 0 : 0.9; // a second ring, further out, on high detail
       const isle = put(floatingIsle(k), [x + (x < mid ? -out : out), z - out], { y: 0.6 + pick(k, 4) * 0.6, scale: 0.9 + pick(k, 5) * 0.4 });
       const y0 = isle.position.y;

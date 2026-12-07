@@ -331,7 +331,7 @@ def test_language_from_query_and_body(base_url):
     status, data = get_json(
         base_url, "/api/run", {"level": "m01-l03", "source": "step(5)\n", "lang": "sk"}
     )
-    assert data["check"]["message"] == "Bum! Tu stojí skala, ďalej sa nedá."
+    assert data["check"]["message"] == "Bum! Zvieratko opička narazilo do múru."
     _, english = get_json(base_url, "/api/levels/m05-l02")
     assert english["title"] == "Banana or rotten banana?"
 

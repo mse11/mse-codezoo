@@ -119,7 +119,7 @@ def test_engine_messages_come_in_slovak():
     level = find_level("m01-l03")
     with use_lang("sk"):
         bump = run_level(level, "step(5)\n")
-        assert bump.check.message == "Bum! Tu stojí skala, ďalej sa nedá."
+        assert bump.check.message == "Bum! Zvieratko opička narazilo do múru."
         short = run_level(find_level("m02-l01"), "step(1)\ngrab()\n")
         assert short.check.message == "Ešte treba zozbierať: 4 banány."
         assert parse("step(\n").errors[0].message.startswith("Python nevie prečítať riadok 1")

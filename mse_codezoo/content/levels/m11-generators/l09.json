@@ -95,7 +95,7 @@
       "title": "Reťazec: {B.few}",
       "hints": [
         "Banány ležia na každom treťom políčku.",
-        "Generátorový výraz vo `for` dáva miesta po jednom."
+        "Generátorový zápis vo `for` dáva miesta po jednom."
       ]
     }
   }

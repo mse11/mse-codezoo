@@ -8,7 +8,7 @@
       {
         "id": "seq-1",
         "concept": "call",
-        "prompt": {"en": "The monkey starts on square 0 and walks to the right. Where does it stop?", "sk": "Opička začína na políčku 0 a ide doprava. Kde zastaví?"},
+        "prompt": {"en": "The monkey starts on square 0 and walks to the right. Where does it stop?", "sk": "Opička začína na políčku 0 a ide doprava. Kde zastane?"},
         "code": "step(3)",
         "choices": [{"en": "square 2", "sk": "políčko 2"}, {"en": "square 3", "sk": "políčko 3"}, {"en": "square 4", "sk": "políčko 4"}],
         "answer": 1
@@ -113,7 +113,7 @@
         "concept": "if",
         "prompt": {"en": "A rock is right in front of the monkey. What does it do?", "sk": "Priamo pred opičkou je kameň. Čo urobí?"},
         "code": "if is_blocked():\n    turn_left()\nelse:\n    step(1)",
-        "choices": [{"en": "turns left", "sk": "otočí sa doľava"}, {"en": "steps forward", "sk": "urobí krok dopredu"}, {"en": "both", "sk": "oboje"}],
+        "choices": [{"en": "turns left", "sk": "otočí sa doľava"}, {"en": "steps forward", "sk": "urobí krok dopredu"}, {"en": "both", "sk": "oba"}],
         "answer": 0
       },
       {

@@ -1602,7 +1602,7 @@ def translations() -> None:
 @translations.command("export")
 @click.argument("file", type=click.Path(dir_okay=False, path_type=Path))
 @click.option("--format", "fmt", type=click.Choice(["csv", "xliff"]), default=None,
-              help="csv: a spreadsheet, fill in the 'reviewed' column; xliff: for a "
+              help="csv: a spreadsheet, fix the 'translation' column or fill in 'reviewed'; xliff: for a "
               "translator's CAT tool. Default: from the file's ending (.xlf/.xliff -> xliff).")
 @click.option("--lang", default="sk", show_default=True, help="The language to review.")
 @click.option("--area", "areas", multiple=True,
@@ -1624,8 +1624,8 @@ def translations_export(file: Path, fmt: str | None, lang: str, areas: tuple[str
                + ", ".join(f"{area} {n}" for area, n in counts.items()))
     click.echo(f"{missing} not translated, {same} the same as in English.")
     if fmt == "csv":
-        click.echo("The translator writes a better text in the 'reviewed' column (empty: keep "
-                   "it) and anything to tell in 'comment'. Read it back with "
+        click.echo("The translator fixes the 'translation' column in place (or writes the new "
+                   "text in 'reviewed') and anything to tell in 'comment'. Read it back with "
                    f"`codezoo translations import {file.name}`.")
 
 

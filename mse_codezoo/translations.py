@@ -305,8 +305,12 @@ def read_review(text: str, fmt: str) -> tuple[dict[str, str], dict[str, str]]:
             key = (row.get("id") or "").strip()
             if not key:
                 continue
+            # the 'reviewed' column wins; a translator may also just fix the 'translation'
+            # column in place (an unchanged one changes nothing on import)
             if (row.get("reviewed") or "").strip():
                 texts[key] = row["reviewed"]
+            elif (row.get("translation") or "").strip():
+                texts[key] = row["translation"]
             if (row.get("comment") or "").strip():
                 comments[key] = row["comment"].strip()
         return texts, comments
@@ -412,12 +416,13 @@ def _replace(text: str, unit: Unit, new: str, lang: str) -> str | None:
         pattern = re.compile(rf"({re.escape(_lit(unit.where['key']))}\s*:\s*){re.escape(_lit(old))}")
     elif kind == "concept":
         key = unit.where["key"]
-        name = key if re.fullmatch(r"[A-Za-z_]\w*", key) else _lit(key)
+        # a key is written bare (`for:`) or quoted (`"comprehension":`), whatever it is
+        name = rf"(?:{re.escape(key)}|{re.escape(_lit(key))})" if re.fullmatch(r"[A-Za-z_]\w*", key) else re.escape(_lit(key))
         start, end = _js_block(text.splitlines(), "const CONCEPTS = {")
         lines = text.splitlines(keepends=True)
         inside = "".join(lines[start:end])
         head = inside.index(f"  {lang}: {{")
-        pattern = re.compile(rf"((?<![\w\"]){re.escape(name)}\s*:\s*){re.escape(_lit(old))}")
+        pattern = re.compile(rf"((?<![\w\"]){name}\s*:\s*){re.escape(_lit(old))}")
         part, count = pattern.subn(lambda m: m[1] + _lit(new), inside[head:], count=1)
         if not count:
             return None

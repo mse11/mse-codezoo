@@ -35,7 +35,7 @@
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Dva kusy: {B.few}",
+      "title": "Dva kúsky: {B.few}",
       "hints": [
         "Cestou k druhému kúsku chyť aj prvý.",
         "step(2), grab() a potom ešte raz."

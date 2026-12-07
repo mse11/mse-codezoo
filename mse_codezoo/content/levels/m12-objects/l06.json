@@ -85,7 +85,7 @@
     "sk": {
       "title": "Dátová trieda",
       "hints": [
-        "`@dataclass` napíše `__init__` aj pekný výpis podľa typových nápovied."
+        "`@dataclass` napíše `__init__` aj pekný výpis podľa typových anotácií."
       ]
     }
   }

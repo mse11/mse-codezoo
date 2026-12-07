@@ -34,7 +34,7 @@
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Zober jeden kus: {B}",
+      "title": "Jeden kúsok: {B}",
       "hints": [
         "Spočítaj políčka až k cieľu: {B}.",
         "step(4) prejde štyri políčka; grab() zdvihne, čo leží na tom políčku."

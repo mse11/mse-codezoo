@@ -43,7 +43,7 @@
     "sk": {
       "title": "Päť kúskov: {B.many}",
       "hints": [
-        "Spočítaj ich: toľkokrát opakuj.",
+        "Spočítaj kúsky ({B.many}): toľkokrát opakuj.",
         "Opakuj 5-krát: krok 1, chyť."
       ]
     }
