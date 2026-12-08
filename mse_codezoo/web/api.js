@@ -2,7 +2,7 @@
 // Every request carries the interface language, so titles, hints and messages match it.
 
 import { rememberArt } from "./art.js";
-import { lang } from "./i18n.js";
+import { lang, t } from "./i18n.js";
 
 // The Python release programs are written for (null: the newest the engine can read).
 let python = null;
@@ -76,7 +76,13 @@ async function call(method, path, body) {
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
   }
-  const response = await fetch(url, options);
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch (error) {
+    serverDown(); // no answer at all (not an error from the server): it stopped or is restarting
+    throw error;
+  }
   const data = await response.json();
   if (!response.ok) {
     const error = new Error(data.error || response.statusText);
@@ -84,6 +90,39 @@ async function call(method, path, body) {
     throw error;
   }
   return data;
+}
+
+// The server not answering: a dialog like the teacher's pause ("Eyes on the teacher!") says
+// so, and the page asks again every few seconds; once it answers, the dialog goes away.
+// Nothing is lost: the program stays in the page.
+let downDialog = null;
+let retry = null;
+function serverDown() {
+  if (!downDialog) {
+    downDialog = document.createElement("dialog");
+    downDialog.className = "dialog goodbye server-down";
+    downDialog.setAttribute("aria-labelledby", "server-down-title");
+    downDialog.innerHTML =
+      '<div class="goodbye-animal" aria-hidden="true">🔌</div><h2 id="server-down-title"></h2><p></p>';
+    downDialog.addEventListener("cancel", (event) => event.preventDefault()); // Esc doesn't hide it
+    document.body.append(downDialog);
+  }
+  downDialog.querySelector("h2").textContent = t("The zoo's computer isn't answering");
+  downDialog.querySelector("p").textContent = t(
+    "It may be restarting, or `codezoo serve` was stopped. Your program is safe here: we'll carry on as soon as it answers.",
+  );
+  if (!downDialog.open) downDialog.showModal();
+  retry ??= setInterval(async () => {
+    try {
+      const answer = await fetch(`/api/info?lang=${encodeURIComponent(lang())}`, { cache: "no-store" });
+      if (!answer.ok) return;
+    } catch {
+      return; // still down
+    }
+    clearInterval(retry);
+    retry = null;
+    downDialog.close();
+  }, 3000);
 }
 
 const gameRef = (game) => (typeof game === "string" ? { game } : game);

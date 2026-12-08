@@ -300,6 +300,8 @@ const SK = {
   "Actions": "Akcie",
   "The animal's commands": "Príkazy zvieratka",
   "Types": "Typy",
+  "The zoo's computer isn't answering": "Počítač zoo neodpovedá",
+  "It may be restarting, or `codezoo serve` was stopped. Your program is safe here: we'll carry on as soon as it answers.": "Možno sa reštartuje, alebo bol zastavený `codezoo serve`. Tvoj program je tu v bezpečí: pokračujeme hneď, ako odpovie.",
   "Not in the program: plug it into a block (like say or set … to).": "Nie je v programe: zapoj ho do bloku (napríklad povedz alebo nastav … na).",
   "Logical operators": "Logické operátory",
   "Branching (if, match)": "Vetvenie (if, match)",
