@@ -1,12 +1,3 @@
 CODE:
 step(4)
 grab()
-
-Each blocks shoud have Icon which reflect its action
-
-Block's drag&drop areare are not correctly zoomed 
-
-
-
-
-git commit -m "improved worlds graphich + translations export/import"

@@ -360,14 +360,17 @@ function setGuide(on) {
   }
 }
 
-export function setupSoundButton(button, { onSoundsOn = null } = {}) {
+// `music` (the game page): the game's music, {on(), set(on)}; it gets its own switch in the
+// panel and its own badge on the button, and like every sound it follows "Sounds".
+export function setupSoundButton(button, { onSoundsOn = null, music = null } = {}) {
   if (!button) return null;
   button.classList.add("sound-button");
-  // the button's picture: the note, then a badge for each voice that is on
+  // the button's picture: the note, then a badge for each voice that is on (and the music)
   const note = icon("note");
   const sayBadge = el("span", { class: "snd-say", "aria-hidden": "true" }, "say");
   const guideBadge = icon("guide");
-  button.replaceChildren(note, sayBadge, guideBadge);
+  const musicBadge = icon("music");
+  button.replaceChildren(note, ...(music ? [musicBadge] : []), sayBadge, guideBadge);
 
   const panel = el("div", { class: "voice-panel sound-panel", popover: "auto", role: "dialog" });
   document.body.append(panel);
@@ -385,6 +388,12 @@ export function setupSoundButton(button, { onSoundsOn = null } = {}) {
     save({ sounds: !look().sounds });
     if (look().sounds) onSoundsOn?.();
   });
+  const tune = music
+    ? toggle(icon("music"), () => {
+        music.set(!music.on());
+        show();
+      })
+    : null;
   const sayVoice = toggle(el("span", { class: "snd-say" }, "say"), () => save({ sayVoice: !look().sayVoice }));
   const guide = toggle(icon("guide"), () => setGuide(!guideOn()));
   const locked = el("p", { class: "hint" });
@@ -408,18 +417,21 @@ export function setupSoundButton(button, { onSoundsOn = null } = {}) {
   // the natural voice may still be loading on this device: wait for it, so the try is real
   tryIt.addEventListener("click", () => prepareNaturalVoice().finally(() => animalSay(t("Hello! I am your animal. Listen to me."))));
   const voices = el("div", { class: "snd-voices" }, name, el("div", { class: "voice-row" }, speedLabel, speed), el("div", { class: "voice-row" }, animalLabel, animal), tryIt);
-  panel.append(sounds.row, sayVoice.row, guide.row, locked, voices);
+  panel.append(sounds.row, ...(tune ? [tune.row] : []), sayVoice.row, guide.row, locked, voices);
 
   const show = () => {
     const on = Boolean(look().sounds);
     const say = on && look().sayVoice;
     const reads = on && guideOn();
+    const plays = Boolean(music && on && music.on());
     // the picture
     button.classList.toggle("is-off", !on);
+    musicBadge.hidden = !plays;
     sayBadge.hidden = !say;
     guideBadge.hidden = !reads;
     button.setAttribute("aria-pressed", String(on));
     const parts = [on ? t("Sounds on") : t("Sounds off")];
+    if (plays) parts.push(t("game music"));
     if (say) parts.push(t("the animal speaks"));
     if (reads) parts.push(t("the guide reads aloud"));
     const label = parts.join(" · ");
@@ -434,6 +446,7 @@ export function setupSoundButton(button, { onSoundsOn = null } = {}) {
       item.hint.textContent = hint;
     };
     set(sounds, on, t("Sounds"), t("steps, pops, a tune when you solve a level"), isLocked("sounds"));
+    if (tune) set(tune, music.on(), t("Game music"), t("a soft tune that follows the game"), !on);
     set(sayVoice, Boolean(look().sayVoice), t("Animal voice"), t("the animal says its say() lines"), !on);
     set(guide, guideOn(), t("Guide voice"), t("reads goals, hints and results"), !on);
     locked.textContent = isLocked("sounds") ? t("Sounds are set by the teacher.") : "";

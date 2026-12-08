@@ -59,6 +59,13 @@ export function fillLangSelect(select, onPick) {
 const SK = {
   // the top bar's groups (index.html) and the modes on every page
   "Run": "Spustenie",
+  "note": "poznámka",
+  "A note over several lines": "Poznámka na viac riadkov",
+  "A note over several lines, for people. The animal ignores it.": "Poznámka na viac riadkov pre ľudí. Zvieratko si ju nevšíma.",
+  "This level": "Tento level",
+  "By group": "Podľa skupín",
+  "Arrange the blocks": "Ako zoradiť bloky",
+  "Play": "Hranie",
   "You": "Ty",
   "Modes": "Režimy",
   "Learn": "Uč sa",
@@ -187,6 +194,9 @@ const SK = {
   "Play this game": "Hraj túto hru",
   // the fun pass (fun.js)
   "Sounds on": "Zvuky zapnuté",
+  "Game music": "Hudba v hre",
+  "a soft tune that follows the game": "tichá melódia, ktorá sleduje hru",
+  "game music": "hudba v hre",
   "Sounds off": "Zvuky vypnuté",
   "Sounds: steps, pops and a little tune when you solve a level": "Zvuky: kroky, pukanie a pesnička, keď vyriešiš level",
   "🔥 {n} levels solved! You're on fire!": "🔥 {n} vyriešené levely! Si v ohni!",
@@ -259,9 +269,7 @@ const SK = {
   "The game ends: you lost.": "Hra končí: prehral si.",
   "score + %1": "skóre + %1",
   "Add points to the score (or take some away with a minus).": "Pridaj body do skóre (alebo nejaké uber s mínusom).",
-  "Game music on": "Hudba v hre zapnutá",
   "Hear the animal": "Vypočuj si zvieratko",
-  "Game music off": "Hudba v hre vypnutá",
   "Worlds the children opened in Game mode to play together: who plays, how far they are. Close one if it gets out of hand.": "Svety, ktoré deti otvorili v hernom režime na spoločnú hru: kto hrá a ako ďaleko je. Ak sa to vymkne, svet zatvorte.",
   "No game worlds are open.": "Nie je otvorený žiadny herný svet.",
   "Tick": "Ťah",

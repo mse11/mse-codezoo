@@ -958,6 +958,11 @@ class _Printer:
                 self.body(body, depth + 1)
             case ir.If():
                 self.if_chain(stmt, depth, "if")
+            case ir.ExprStmt(value=ir.Const(value=str() as text)) if "\n" in text:
+                # a note over several lines ("""…"""): printed as written, not as "…\n…"
+                lines = (pad + _note_literal(text)).split("\n")
+                self.lines += lines[:-1]
+                self.emit(lines[-1], stmt)
             case _:
                 self.emit(pad + _simple_stmt_text(stmt), stmt)
         end = len(self.lines)
@@ -1288,6 +1293,14 @@ def _fstring(parts: list[ir.Expr]) -> str:
         text if is_field else text.replace(quote, "\\" + quote) for is_field, text in fields
     )
     return f"f{quote}{body}{quote}"
+
+
+def _note_literal(value: str) -> str:
+    """A text over several lines standing on its own (a note, a docstring) as triple-quoted."""
+    body = value.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
+    if body.endswith('"'):
+        body = body[:-1] + '\\"'
+    return f'"""{body}"""'
 
 
 def _str_literal(value: str) -> str:

@@ -28,6 +28,20 @@ const GROUP_NAMES = {
   error: "Errors",
   note: "Notes and more",
 };
+// how the list is arranged: "level" (this level's blocks, then the later ones by module) or
+// "groups" (every block by its group: questions, saying, loops…; the locked ones marked)
+const VIEW_KEY = "codezoo.galleryView";
+const VIEWS = [
+  ["level", "📍", "This level"],
+  ["groups", "🗂️", "By group"],
+];
+function savedView() {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "groups" ? "groups" : "level";
+  } catch {
+    return "level";
+  }
+}
 // an animal's own trick: shown only when the level's animal has it
 const TRICKS = new Set(["swing", "climb", "slide", "hide", "build", "inventory", "sniff", "guard_ahead", "fly", "stretch", "reach", "roar", "push", "peek", "gallop", "smash", "scout", "look_around", "sprint", "swim", "jump", "drink", "charge"]);
 
@@ -87,11 +101,19 @@ export class Gallery {
     // 🖨 a sheet of the cards shown (for a teacher: the blocks of a module, on paper)
     this.print = make("button", { type: "button", class: "gallery-print" }, "🖨");
     this.print.addEventListener("click", () => this.printSheet());
+    // 📍 this level / 🗂️ by group: how the list is arranged
+    this.view = savedView();
+    this.viewSwitch = make("span", { class: "detail-switch gallery-view", role: "radiogroup" });
+    for (const [value, picture] of VIEWS) {
+      const option = make("button", { type: "button", role: "radio", "data-view": value }, picture);
+      option.addEventListener("click", () => this.setView(value));
+      this.viewSwitch.append(option);
+    }
     this.list = make("nav", { class: "gallery-list" });
     this.card = make("section", { class: "gallery-card", "aria-live": "polite" });
     this.blockBox = make("div", { class: "gallery-block" });
     dialog.replaceChildren(
-      make("div", { class: "gallery-head" }, this.title, this.search, this.print, this.close),
+      make("div", { class: "gallery-head" }, this.title, this.search, this.viewSwitch, this.print, this.close),
       make("div", { class: "gallery-body" }, this.list, this.card),
     );
     dialog.setAttribute("aria-labelledby", "gallery-title");
@@ -103,14 +125,39 @@ export class Gallery {
     this.search.addEventListener("input", () => this.renderList());
   }
 
+  setView(view) {
+    this.view = view === "groups" ? "groups" : "level";
+    try {
+      localStorage.setItem(VIEW_KEY, this.view);
+    } catch {
+      // storage blocked: the choice lasts while the page is open
+    }
+    this.showView();
+    this.renderList();
+    this.list.querySelector(".gallery-item.selected")?.scrollIntoView({ block: "nearest" });
+  }
+
+  // the switch's words and which one is on (a cub sees only this level's blocks)
+  showView() {
+    if (this.cub) this.view = "level";
+    this.viewSwitch.setAttribute("aria-label", t("Arrange the blocks"));
+    for (const option of this.viewSwitch.children) {
+      const [, picture, words] = VIEWS.find(([value]) => value === option.dataset.view);
+      option.replaceChildren(`${picture} ${t(words)}`);
+      option.setAttribute("aria-checked", String(option.dataset.view === this.view));
+    }
+  }
+
   async open({ from = "blocks", key = null, word = null } = {}) {
     this.from = from;
     const { names, unlocked, modules = {} } = this.context();
     const open = new Set(unlocked || []);
     const everything = galleryEntries(names);
+    // the note over several lines comes with the # comment (blocks.js setPalette)
+    const keyOf = (entry) => (entry.key === "note" ? "comment" : entry.key);
     for (const entry of everything) {
-      entry.unlocked = !open.size || open.has(entry.key);
-      entry.module = modules[entry.key] || null; // the module that unlocks it
+      entry.unlocked = !open.size || open.has(keyOf(entry));
+      entry.module = modules[keyOf(entry)] || null; // the module that unlocks it
     }
     // other animals' tricks are not this level's business; a cub sees only their own blocks
     this.cub = document.documentElement.dataset.cub === "true";
@@ -123,6 +170,7 @@ export class Gallery {
     this.close.title = t("Close");
     this.close.setAttribute("aria-label", t("Close"));
     this.search.value = "";
+    this.showView();
     if (!this.dialog.open) this.dialog.showModal();
     this.list.replaceChildren(make("p", { class: "gallery-wait" }, t("Loading...")));
     await printEntries(this.entries);
@@ -169,6 +217,25 @@ export class Gallery {
       );
     };
     const shown = this.entries.filter((e) => this.matches(e, query));
+    if (this.view === "groups") {
+      // every group, its blocks open in this level first, then the later ones by module
+      const order = (e) => (e.unlocked ? 0 : e.module || 99);
+      const groups = GALLERY_GROUPS.map((family) => [family, shown.filter((e) => e.family === family).sort((a, b) => order(a) - order(b))])
+        .filter(([, list]) => list.length);
+      this.list.replaceChildren(
+        ...(groups.length
+          ? groups.map(([family, list]) =>
+              make(
+                "div",
+                { class: "gallery-group gallery-by-group" },
+                make("h3", { style: `--c:${list[0].colour}` }, t(GROUP_NAMES[family] || family)),
+                ...list.map((entry) => this.item(entry)),
+              ),
+            )
+          : [make("p", { class: "gallery-wait" }, t("Nothing found."))]),
+      );
+      return;
+    }
     // later ones by the module that unlocks them ("Module 6"), in order; unknown ones last
     const later = shown.filter((e) => !e.unlocked);
     const modules = [...new Set(later.map((e) => e.module))].sort((a, b) => (a ?? 99) - (b ?? 99));
@@ -187,6 +254,11 @@ export class Gallery {
       make("span", { class: "gallery-chip" }, entry.words || entry.key),
       make("code", { class: "gallery-code" }, first),
     );
+    // arranged by group, a block that isn't open yet says when it opens
+    if (!entry.unlocked && this.view === "groups") {
+      button.classList.add("locked");
+      button.append(make("span", { class: "gallery-lock" }, entry.module ? `🔒 ${entry.module}` : "🔒"));
+    }
     if (!entry.unlocked) button.title = entry.module ? t("This one unlocks in module {n}.", { n: entry.module }) : t("This one unlocks in a later level.");
     button.addEventListener("click", () => {
       this.select(entry.key);

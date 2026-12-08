@@ -547,6 +547,6 @@ export function setupAnimalVoiceButton(button, select) {
 // the 🎵 button in the header: sounds on or off (the same switch as in Look and feel)
 // the top bar's sound button: sounds, the animal's voice and the guide's voice in one
 // (look.js); switching sounds back on plays a little pop
-export function setupSoundButton(button) {
-  return setupSoundPanel(button, { onSoundsOn: () => sfx.poke() });
+export function setupSoundButton(button, { music = null } = {}) {
+  return setupSoundPanel(button, { onSoundsOn: () => sfx.poke(), music });
 }

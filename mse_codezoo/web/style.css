@@ -717,11 +717,11 @@ html[data-contrast="true"] {
 .user-group > .flag-select { padding-left: 2.3em; } /* room for the drawn flag (it ends at 2.1em) */
 /* two rows: logo, modes and the player's group on top; the level and its run buttons below */
 .bar-break { flex-basis: 100%; height: 0; }
-.run-group #level-select { min-width: 0; max-width: min(28rem, 100%); }
+.run-group #level-select, .run-group #game-select { min-width: 0; max-width: min(28rem, 100%); }
 @media (max-width: 800px) {
   /* a phone: the level takes the group's whole first line, the buttons go below it */
   .run-group { width: 100%; box-sizing: border-box; }
-  .run-group #level-select { flex: 1 1 100%; width: 100%; max-width: 100%; }
+  .run-group #level-select, .run-group #game-select { flex: 1 1 100%; width: 100%; max-width: 100%; }
 }
 /* the modes after the logo (Learn, Levels, Game): a switch like 2D/3D, three equal parts,
    the green knob under the mode this page is */
@@ -850,6 +850,8 @@ html[data-cub="true"] .pane-toggles { display: none; }
 .player-pick { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 0.6rem; overflow: hidden; }
 .player-pick > .player, .player-pick > .animal-select { border: 0; border-radius: 0; margin: 0; }
 .player-pick > .animal-select { border-left: 1px solid var(--border); font-size: 1rem; }
+/* the Game page has no player button: the animal comes first in its frame */
+.player-pick > .animal-select:first-child { border-left: 0; }
 .player-pick > .animal-voice { border: 0; border-left: 1px solid var(--border); border-radius: 0; margin: 0; padding: 0 0.45rem; }
 .player-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .advanced-button { margin-right: auto; color: var(--muted); } /* ⚙️ settings: the grown-ups' area, at the left */
@@ -876,6 +878,14 @@ html[data-cub="true"] .pane-toggles { display: none; }
 .gallery-list { overflow: auto; padding-right: 4px; }
 .gallery-list h3 { margin: 0.3rem 0; font-size: 0.95rem; }
 .gallery-section.later { opacity: 0.75; }
+/* 📍 this level / 🗂️ by group, in the gallery's head */
+.gallery-view { flex: none; }
+.gallery-view button { width: auto; padding: 0 0.6rem; white-space: nowrap; }
+/* arranged by group: a block not open yet is paler and says its module */
+.gallery-by-group { margin-bottom: 0.8rem; }
+.gallery-by-group > h3 { margin: 0.4rem 0 0.3rem; font-size: 1rem; border-left: 4px solid var(--c); padding-left: 0.4rem; }
+.gallery-item.locked { opacity: 0.7; }
+.gallery-lock { margin-left: auto; font-size: 0.8em; color: var(--muted); white-space: nowrap; }
 .gallery-group h4 { margin: 0.6rem 0 0.25rem; font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 0.4em; }
 .gallery-group h4::before { content: ""; width: 0.8em; height: 0.8em; border-radius: 3px; background: var(--c); }
 .gallery-item {
@@ -1516,3 +1526,11 @@ html[data-motion="reduce"] .stage-svg .body.poked, html[data-motion="reduce"] .s
 .task-badge.task-finish { background: rgba(255, 193, 7, 0.22); }
 .task-badge.task-predict { background: rgba(149, 117, 205, 0.25); }
 .task-badge.task-build { background: rgba(102, 187, 106, 0.2); }
+
+/* the box to write a note over several lines (blocks.js editNote), right under its block */
+.note-editor {
+  position: fixed; z-index: 60; min-width: 16rem; max-width: min(32rem, 90vw);
+  font: 0.95rem/1.4 var(--code-font); padding: 0.4rem 0.5rem; resize: both;
+  color: #111; background: #fff; border: 2px solid var(--accent); border-radius: 0.5rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+}

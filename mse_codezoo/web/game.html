@@ -20,21 +20,27 @@
       <a class="mode" href="editor.html"><span aria-hidden="true">🛠️</span> <span data-i18n>Levels</span></a>
       <a class="mode" href="game.html" aria-current="page"><span aria-hidden="true">🎮</span> <span data-i18n>Game</span></a>
     </nav>
-    <select id="game-select" data-i18n-label="Choose a game"></select>
-    <select id="animal-select" class="animal-select" data-i18n-label="Choose an animal"></select>
-    <!-- hear the chosen animal's voice (fun.js setupAnimalVoiceButton) -->
-    <button id="animal-voice" type="button" class="look-button sound-button animal-voice"></button>
-    <div class="controls">
+    <!-- first row, as on the Learn page: the player's choices in one group -->
+    <div class="who bar-group user-group" role="group" aria-label="You" data-i18n-label="You">
+      <span class="player-pick">
+        <select id="animal-select" class="animal-select" data-i18n-label="Choose an animal"></select>
+        <!-- hear the chosen animal's voice (fun.js setupAnimalVoiceButton) -->
+        <button id="animal-voice" type="button" class="look-button sound-button animal-voice"></button>
+      </span>
+      <select id="lang" class="lang-select" data-i18n-label="Language"></select>
+      <!-- sounds, the game music, the animal's voice and the guide's voice, with the voice settings (look.js) -->
+      <button id="sounds" type="button" class="look-button sound-button" aria-pressed="true"></button>
+      <!-- the stage: 2D or 3D, and the 3D detail (look.js setupStageButton) -->
+      <button id="stage-view" type="button" class="look-button">3D</button>
+    </div>
+    <span class="bar-break" aria-hidden="true"></span>
+    <!-- second row: the game and what plays it, together in one group -->
+    <div class="controls bar-group run-group" role="group" aria-label="Play" data-i18n-label="Play">
+      <select id="game-select" data-i18n-label="Choose a game"></select>
       <button id="play" class="primary" type="button" data-i18n>▶ Play</button>
       <button id="stop" type="button" disabled><span class="icon" aria-hidden="true">■</span> <span data-i18n>Stop</span></button>
       <button id="restart" type="button"><span class="icon" aria-hidden="true">↺</span> <span data-i18n>Start code again</span></button>
     </div>
-    <!-- sounds, the animal's voice and the guide's voice, with the voice settings (look.js) -->
-    <button id="sounds" type="button" class="look-button sound-button" aria-pressed="true"></button>
-    <button id="music" type="button" class="look-button sound-button" aria-pressed="true"></button>
-    <!-- the stage: 2D or 3D, and the 3D detail (look.js setupStageButton) -->
-    <button id="stage-view" type="button" class="look-button">3D</button>
-    <select id="lang" class="lang-select" data-i18n-label="Language"></select>
   </header>
   <main class="game-main">
     <section class="game-stage-pane">

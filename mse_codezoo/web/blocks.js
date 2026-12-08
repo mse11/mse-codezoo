@@ -74,6 +74,7 @@ const PALETTE = {
   str: { type: "cz_str", inputs: { VALUE: num(3) } },
   text_method: { type: "cz_text_method", inputs: { VALUE: txt("yum") } },
   comment: { type: "cz_comment" },
+  note: { type: "cz_note", fields: { TEXT: "A note\nover two lines" } },
   break: { type: "cz_break" },
   continue: { type: "cz_continue" },
   def: { type: "cz_def" },
@@ -151,10 +152,82 @@ export const GAME_PALETTE = [
   "var", "text", "number", "set", "change", "math", "for_range", "while", "def", "call", "class", "comment",
 ];
 
-// Cub mode (phase 7): pictures instead of words on the first blocks, for children who can't
-// read yet. Same block types, so the IR mapping and the code don't change.
+// Every block shows a picture of what it does before its words, so blocks are easy to tell
+// apart at a glance: the picture on a small white disc (like the white fields for numbers
+// and text), readable on every block colour, in light and dark. Cub mode (phase 7): on the
+// first blocks the picture alone, for children who can't read yet. Same block types either
+// way, so the IR mapping and the code don't change.
 let cubIcons = false;
-const label = (words, icon) => (cubIcons ? icon : t(words));
+// A message that starts with ICON_MARK, a picture and ICON_MARK again gets the picture as an
+// image in front (withIcons, when the blocks are defined).
+const ICON_MARK = "\uE000";
+// `icon` and the words, in this language; a sign the words hold too goes into the disc only
+// ("turn left ↺": ↺ on the disc, "turn left" in words)
+const pic = (icon, words) => {
+  const text = t(words);
+  if (!icon) return text;
+  return `${ICON_MARK}${icon}${ICON_MARK}${text.replace(icon, "").replace(/\s{2,}/g, " ").trim()}`;
+};
+// a first block: in Cub mode its picture alone (the cub form "👣 %1": picture, then the
+// inputs), else its picture and words
+const label = (words, cub) => {
+  const icon = cub.split(" ")[0];
+  return cubIcons ? `${ICON_MARK}${icon}${ICON_MARK}${cub.slice(icon.length).trim()}` : pic(icon, words);
+};
+// the picture on a white disc, as an SVG image (made once per picture)
+const ICON_SIZE = 26;
+const iconImages = new Map();
+function iconImage(icon) {
+  if (!iconImages.has(icon)) {
+    const svg =
+      // one colour: the picture's shape in black (its own colours dropped), on the white disc
+      `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">` +
+      `<filter id="ink"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>` +
+      `<circle cx="22" cy="22" r="21" fill="#ffffff"/>` +
+      `<text x="22" y="24" font-size="34" text-anchor="middle" dominant-baseline="central" fill="#000" filter="url(#ink)" ` +
+      `font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji','Segoe UI Symbol',sans-serif">${icon}</text></svg>`;
+    iconImages.set(icon, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+  }
+  return iconImages.get(icon);
+}
+const iconField = (icon, name) => ({
+  type: "field_image", src: iconImage(icon), width: ICON_SIZE, height: ICON_SIZE, alt: icon, ...(name ? { name } : {}),
+});
+// the block definitions with their pictures: "⟨👣⟩step %1" -> "%1 step %2", the image first
+function withIcons(defs) {
+  return defs.map((def) => {
+    const found = typeof def.message0 === "string" && def.message0.match(/^\uE000(.+?)\uE000(.*)$/su);
+    if (!found) return def;
+    const rest = found[2].replace(/%(\d+)/g, (_, n) => `%${Number(n) + 1}`);
+    return { ...def, message0: `%1 ${rest}`.trim(), args0: [iconField(found[1]), ...(def.args0 || [])] };
+  });
+}
+// the animals' tricks and the sensors, each with its picture: a menu block's disc follows
+// the option picked (cz_menu_icon)
+const TRICK_ICONS = {
+  swing: "🌿", climb: "🧗", slide: "🛷", hide: "🙈", roar: "📢", push: "💪", smash: "🔨", sprint: "💨",
+  jump: "🦘", drink: "💧", charge: "🦏", fly: "🪽", stretch: "🤸", gallop: "🐎", swim: "🏊",
+  sniff: "👃", inventory: "🎒", guard_ahead: "👮", peek: "🔭", scout: "🔎", look_around: "✳",
+};
+const SENSOR_ICONS = { is_blocked: "▦", item_here: "📍", item_ahead: "👉" };
+const MENU_ICONS = { TRICK: TRICK_ICONS, SENSOR: SENSOR_ICONS };
+const trickOptions = (names) => names.map((name) => [name, name]);
+if (!Blockly.Extensions.isRegistered("cz_menu_icon")) {
+  Blockly.Extensions.register("cz_menu_icon", function menuIcon() {
+    const name = this.getField("SENSOR") ? "SENSOR" : "TRICK";
+    const menu = this.getField(name);
+    const image = this.getField("ICON");
+    if (!menu || !image) return;
+    const show = (value) => image.setValue(iconImage(MENU_ICONS[name][value] || "✨"));
+    show(menu.getValue());
+    menu.setValidator((value) => {
+      show(value);
+      return value;
+    });
+    // a cub's sensor already says it in pictures
+    if (cubIcons && name === "SENSOR") image.setVisible(false);
+  });
+}
 // the colour family of a block, for the colour-linked code pane (each also has a pattern)
 const FAMILY = {
   cz_step: "motion", cz_turn_left: "motion", cz_turn_right: "motion", cz_grab: "action",
@@ -168,15 +241,75 @@ if (!Blockly.Extensions.isRegistered("cz_cub_var")) {
   });
 }
 
+// A note over several lines ("""…"""): the text shows one row per line; ✎ opens a box to
+// write it (Ctrl+Enter or a click outside keeps it, Esc leaves it as it was). Its text is a
+// hidden field, so it saves and loads like any field; each change draws the rows again.
+const NOTE_ROWS = 12; // more lines are cut on the block (the code keeps them all)
+class FieldNoteText extends Blockly.FieldLabelSerializable {
+  doValueUpdate_(value) {
+    super.doValueUpdate_(value);
+    this.getSourceBlock()?.showLines?.();
+  }
+}
+function editNote(block) {
+  if (!block || block.isInFlyout || !block.workspace || block.workspace.options.readOnly) return;
+  const box = block.getSvgRoot().getBoundingClientRect();
+  const area = document.createElement("textarea");
+  area.className = "note-editor";
+  area.value = block.getFieldValue("TEXT") || "";
+  area.rows = Math.min(12, Math.max(3, area.value.split("\n").length + 1));
+  area.setAttribute("aria-label", t("A note over several lines"));
+  Object.assign(area.style, { left: `${box.left}px`, top: `${box.bottom + 4}px` });
+  document.body.append(area);
+  area.focus();
+  let open = true;
+  const close = (keep) => {
+    if (!open) return;
+    open = false;
+    if (keep && area.value !== block.getFieldValue("TEXT")) block.setFieldValue(area.value.replace(/\r/g, ""), "TEXT");
+    area.remove();
+  };
+  area.addEventListener("blur", () => close(true));
+  area.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close(false);
+    else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) close(true);
+    event.stopPropagation(); // the workspace's own keys (Delete, arrows) stay out of it
+  });
+}
+Blockly.Blocks.cz_note = {
+  init() {
+    this.appendDummyInput("HEAD")
+      .appendField(new Blockly.FieldImage(iconImage("✎"), ICON_SIZE, ICON_SIZE, "✎", () => editNote(this)))
+      .appendField(new Blockly.FieldLabel(t("note")), "LABEL")
+      .appendField(new FieldNoteText(""), "TEXT");
+    this.getField("TEXT").setVisible(false);
+    this.setPreviousStatement(true);
+    this.setNextStatement(true);
+    this.setColour(COLOURS.note);
+    this.setTooltip(`""" """ · ${t("A note over several lines, for people. The animal ignores it.")}`);
+    this.showLines();
+  },
+  // one row for each line of the note (the head row holds its first line)
+  showLines() {
+    if (!this.getField?.("TEXT")) return;
+    for (const input of [...this.inputList]) if (input.name.startsWith("LINE")) this.removeInput(input.name);
+    const lines = String(this.getFieldValue("TEXT") ?? "").split("\n");
+    const shown = lines.slice(0, NOTE_ROWS);
+    if (lines.length > NOTE_ROWS) shown.push("…");
+    this.getField("LABEL").setValue(shown[0] || t("note"));
+    shown.slice(1).forEach((line, i) => this.appendDummyInput(`LINE${i}`).appendField(new Blockly.FieldLabel(line || " ")));
+  },
+};
+
 const statement = { previousStatement: null, nextStatement: null };
 const value = { output: null };
 const dropdown = (name, options) => ({ type: "field_dropdown", name, options: options.map((o) => [o, o]) });
 
 export function defineBlocks() {
-  Blockly.common.defineBlocksWithJsonArray([
+  Blockly.common.defineBlocksWithJsonArray(withIcons([
     {
       type: "cz_handler",
-      message0: t("when %1"),
+      message0: pic("⚡", "when %1"),
       args0: [
         {
           type: "field_dropdown",
@@ -199,7 +332,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_lambda",
-      message0: t("function of %1 → %2"),
+      message0: pic("λ", "function of %1 → %2"),
       args0: [{ type: "field_input", name: "PARAMS", text: "x" }, { type: "input_value", name: "BODY" }],
       inputsInline: true,
       colour: COLOURS.func,
@@ -208,7 +341,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_with",
-      message0: t("with %1 as %2"),
+      message0: pic("📂", "with %1 as %2"),
       args0: [{ type: "input_value", name: "CTX" }, { type: "field_input", name: "AS", text: "" }],
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
@@ -218,7 +351,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_match",
-      message0: t("match %1"),
+      message0: pic("⇄", "match %1"),
       args0: [{ type: "input_value", name: "SUBJECT" }],
       message1: "%1",
       args1: [{ type: "input_statement", name: "CASES", check: "case" }],
@@ -228,7 +361,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_case",
-      message0: t("case %1"),
+      message0: pic("▸", "case %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
@@ -239,7 +372,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_case_else",
-      message0: t("case anything else (_)"),
+      message0: pic("▹", "case anything else (_)"),
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
       colour: COLOURS.logic,
@@ -261,7 +394,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_go",
-      message0: t("go %1"),
+      message0: pic("➜", "go %1"),
       args0: [{ type: "input_value", name: "DIR" }],
       inputsInline: true,
       colour: COLOURS.motion,
@@ -269,10 +402,10 @@ export function defineBlocks() {
       ...statement,
     },
     { type: "cz_win", message0: t("win 🏁"), colour: COLOURS.logic, tooltip: `win() · ${t("The game ends: you won!")}`, ...statement },
-    { type: "cz_lose", message0: t("lose"), colour: COLOURS.logic, tooltip: `lose() · ${t("The game ends: you lost.")}`, ...statement },
+    { type: "cz_lose", message0: pic("💥", "lose"), colour: COLOURS.logic, tooltip: `lose() · ${t("The game ends: you lost.")}`, ...statement },
     {
       type: "cz_score_add",
-      message0: t("score + %1"),
+      message0: pic("⭐", "score + %1"),
       args0: [{ type: "input_value", name: "N" }],
       inputsInline: true,
       colour: COLOURS.math,
@@ -302,7 +435,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_print",
-      message0: t("print %1"),
+      message0: pic("🖨️", "print %1"),
       args0: [{ type: "input_value", name: "TEXT" }],
       inputsInline: true,
       colour: COLOURS.say,
@@ -311,7 +444,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_repeat",
-      message0: label("repeat %1 times (count with %2)", "🔁 %1 × %2"),
+      message0: label("repeat %1 times (count with %2)", "⟳ %1 × %2"),
       args0: [
         { type: "input_value", name: "COUNT" },
         { type: "field_input", name: "VAR", text: "i" },
@@ -326,7 +459,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_while",
-      message0: t("repeat while %1"),
+      message0: pic("∞", "repeat while %1"),
       args0: [{ type: "input_value", name: "COND" }],
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
@@ -346,7 +479,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_if_else",
-      message0: t("if %1"),
+      message0: label("if %1", "❓ %1"),
       args0: [{ type: "input_value", name: "COND" }],
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
@@ -359,7 +492,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_set",
-      message0: t("set %1 to %2"),
+      message0: pic("🏷️", "set %1 to %2"),
       args0: [
         { type: "field_input", name: "VAR", text: "count" },
         { type: "input_value", name: "VALUE" },
@@ -371,7 +504,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_change",
-      message0: t("change %1 %2 %3"),
+      message0: pic("±", "change %1 %2 %3"),
       args0: [
         { type: "field_input", name: "VAR", text: "count" },
         dropdown("OP", CHANGE_OPS),
@@ -401,7 +534,7 @@ export function defineBlocks() {
     // --- phase 4: generators, classes, async, outlines ---
     {
       type: "cz_yield",
-      message0: t("hand out %1"),
+      message0: pic("🎁", "hand out %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
       inputsInline: true,
       colour: COLOURS.func,
@@ -410,7 +543,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_await",
-      message0: t("wait for %1"),
+      message0: pic("⏳", "wait for %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
       inputsInline: true,
       colour: COLOURS.loop,
@@ -419,7 +552,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_reach",
-      message0: t("await reach with arm %1"),
+      message0: pic("🐙", "await reach with arm %1"),
       args0: [{ type: "input_value", name: "N" }],
       inputsInline: true,
       output: null,
@@ -428,8 +561,8 @@ export function defineBlocks() {
     },
     {
       type: "cz_trick_number",
-      message0: "%1 %2",
-      args0: [dropdown("TRICK", TRICK_NUMBER), { type: "input_value", name: "N" }],
+      message0: "%1 %2 %3",
+      args0: [iconField("✨", "ICON"), { type: "field_dropdown", name: "TRICK", options: trickOptions(TRICK_NUMBER) }, { type: "input_value", name: "N" }],
       inputsInline: true,
       colour: COLOURS.trick,
       tooltip: t("The animal's own trick."),
@@ -437,7 +570,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_class",
-      message0: t("class %1 built on %2"),
+      message0: pic("🏛️", "class %1 built on %2"),
       args0: [
         { type: "field_input", name: "NAME", text: "Bee" },
         { type: "field_input", name: "BASES", text: "" },
@@ -450,7 +583,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_async_def",
-      message0: t("teach async %1 with inputs %2"),
+      message0: pic("⏱️", "teach async %1 with inputs %2"),
       args0: [
         { type: "field_input", name: "NAME", text: "arm" },
         { type: "field_input", name: "PARAMS", text: "" },
@@ -474,11 +607,11 @@ export function defineBlocks() {
       ...statement,
     },
     // --- phase 3: loops II, functions, errors, collections, tricks ---
-    { type: "cz_break", message0: t("stop the loop"), colour: COLOURS.loop, tooltip: `break · ${t("Leave the loop right now.")}`, previousStatement: null },
-    { type: "cz_continue", message0: t("skip to the next turn"), colour: COLOURS.loop, tooltip: `continue · ${t("Jump to the next turn of the loop.")}`, previousStatement: null },
+    { type: "cz_break", message0: pic("🛑", "stop the loop"), colour: COLOURS.loop, tooltip: `break · ${t("Leave the loop right now.")}`, previousStatement: null },
+    { type: "cz_continue", message0: pic("⇥", "skip to the next turn"), colour: COLOURS.loop, tooltip: `continue · ${t("Jump to the next turn of the loop.")}`, previousStatement: null },
     {
       type: "cz_def",
-      message0: t("teach %1 with inputs %2"),
+      message0: pic("🎓", "teach %1 with inputs %2"),
       args0: [
         { type: "field_input", name: "NAME", text: "my_trick" },
         { type: "field_input", name: "PARAMS", text: "" },
@@ -491,7 +624,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_call",
-      message0: t("do %1 %2 %3"),
+      message0: pic("▶", "do %1 %2 %3"),
       args0: [{ type: "field_input", name: "NAME", text: "my_trick" }, { type: "input_value", name: "A" }, { type: "input_value", name: "B" }],
       inputsInline: true,
       colour: COLOURS.func,
@@ -500,7 +633,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_call_value",
-      message0: t("answer of %1 %2 %3"),
+      message0: pic("💡", "answer of %1 %2 %3"),
       args0: [{ type: "field_input", name: "NAME", text: "my_trick" }, { type: "input_value", name: "A" }, { type: "input_value", name: "B" }],
       inputsInline: true,
       colour: COLOURS.func,
@@ -509,7 +642,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_return",
-      message0: t("give back %1"),
+      message0: pic("⏎", "give back %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
       inputsInline: true,
       colour: COLOURS.func,
@@ -518,7 +651,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_try",
-      message0: t("try"),
+      message0: pic("🛡️", "try"),
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
       message2: t("if %1 happens (call it %2)"),
@@ -531,7 +664,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_raise",
-      message0: t("raise %1 %2"),
+      message0: pic("🚨", "raise %1 %2"),
       args0: [{ type: "field_input", name: "KIND", text: "ValueError" }, { type: "input_value", name: "MSG" }],
       inputsInline: true,
       colour: COLOURS.error,
@@ -540,7 +673,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_for_each",
-      message0: t("for each %1 in %2"),
+      message0: pic("📋", "for each %1 in %2"),
       args0: [{ type: "field_input", name: "VAR", text: "item" }, { type: "input_value", name: "LIST" }],
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
@@ -551,7 +684,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_append",
-      message0: t("add %1 to the list %2"),
+      message0: pic("📥", "add %1 to the list %2"),
       args0: [{ type: "input_value", name: "VALUE" }, { type: "field_input", name: "VAR", text: "found" }],
       inputsInline: true,
       colour: COLOURS.list,
@@ -560,7 +693,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_import",
-      message0: t("from %1 bring %2"),
+      message0: pic("📚", "from %1 bring %2"),
       args0: [{ type: "field_input", name: "MODULE", text: "tricks" }, { type: "field_input", name: "NAMES", text: "hop" }],
       colour: COLOURS.func,
       tooltip: `from … import · ${t("Bring commands from a helper file.")}`,
@@ -568,7 +701,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_global",
-      message0: t("change the outside %1"),
+      message0: pic("↗", "change the outside %1"),
       args0: [{ type: "field_input", name: "NAMES", text: "score" }],
       colour: COLOURS.variable,
       tooltip: `global · ${t("Let this command change a variable from outside it.")}`,
@@ -576,15 +709,16 @@ export function defineBlocks() {
     },
     {
       type: "cz_trick",
-      message0: "%1",
-      args0: [{ type: "field_dropdown", name: "TRICK", options: TRICK_STATEMENTS.map((name) => [name, name]) }],
+      message0: "%1 %2",
+      args0: [iconField("✨", "ICON"), { type: "field_dropdown", name: "TRICK", options: trickOptions(TRICK_STATEMENTS) }],
       colour: COLOURS.trick,
       tooltip: t("The animal's own trick."),
+      extensions: ["cz_menu_icon"],
       ...statement,
     },
     {
       type: "cz_build",
-      message0: t("build %1"),
+      message0: pic("🪵", "build %1"),
       args0: [{ type: "input_value", name: "LOG" }],
       inputsInline: true,
       colour: COLOURS.trick,
@@ -593,10 +727,11 @@ export function defineBlocks() {
     },
     {
       type: "cz_trick_value",
-      message0: "%1",
-      args0: [{ type: "field_dropdown", name: "TRICK", options: TRICK_VALUES.map((name) => [name, name]) }],
+      message0: "%1 %2",
+      args0: [iconField("✨", "ICON"), { type: "field_dropdown", name: "TRICK", options: trickOptions(TRICK_VALUES) }],
       colour: COLOURS.trick,
       tooltip: t("The animal's own trick."),
+      extensions: ["cz_menu_icon"],
       ...value,
     },
     {
@@ -610,7 +745,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_len",
-      message0: t("how many in %1"),
+      message0: pic("📏", "how many in %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
       inputsInline: true,
       colour: COLOURS.list,
@@ -628,7 +763,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_get",
-      message0: t("%1 get %2 or %3"),
+      message0: pic("🔑", "%1 get %2 or %3"),
       args0: [{ type: "input_value", name: "VALUE" }, { type: "input_value", name: "KEY" }, { type: "input_value", name: "DEFAULT" }],
       inputsInline: true,
       colour: COLOURS.list,
@@ -637,7 +772,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_items",
-      message0: t("pairs in %1"),
+      message0: pic("👥", "pairs in %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
       inputsInline: true,
       colour: COLOURS.list,
@@ -710,7 +845,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_not",
-      message0: t("not %1"),
+      message0: pic("✗", "not %1"),
       args0: [{ type: "input_value", name: "A" }],
       inputsInline: true,
       colour: COLOURS.logic,
@@ -719,21 +854,28 @@ export function defineBlocks() {
     },
     {
       type: "cz_sensor",
-      message0: "%1",
+      message0: "%1 %2",
       args0: [
+        iconField("▦", "ICON"),
         {
           type: "field_dropdown",
           name: "SENSOR",
-          options: [[label("is blocked?", "🧱?"), "is_blocked"], [label("item here", "👀⬇"), "item_here"], [label("item ahead", "👀➡"), "item_ahead"]],
+          // a cub sees pictures, everyone else the words (the disc in front shows the picture)
+          options: [
+            [cubIcons ? "🧱?" : t("is blocked?"), "is_blocked"],
+            [cubIcons ? "👀⬇" : t("item here"), "item_here"],
+            [cubIcons ? "👀➡" : t("item ahead"), "item_ahead"],
+          ],
         },
       ],
       colour: COLOURS.sensor,
       tooltip: `is_blocked() · item_here() · item_ahead() · ${t("Ask the world a question.")}`,
+      extensions: ["cz_menu_icon"],
       ...value,
     },
     {
       type: "cz_str",
-      message0: t("text of %1"),
+      message0: pic("Aa", "text of %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
       inputsInline: true,
       colour: COLOURS.text,
@@ -757,7 +899,7 @@ export function defineBlocks() {
       tooltip: t("Code that has no block yet. It is kept exactly as typed."),
       ...value,
     },
-  ]);
+  ]));
 }
 
 const DARK = Blockly.Theme.defineTheme("codezoo-dark", {
@@ -888,6 +1030,32 @@ function stepMarks(workspace, container) {
     }
     layer.replaceChildren(callArrows(box, left), ...tags);
     layer.classList.toggle("numbered", tags.some((tag) => tag.lastChild.textContent));
+    clearGutter(box, left);
+  }
+
+  // The column of line numbers is drawn over the workspace's left edge: a block under it
+  // would be half hidden. While it shows, blocks that start under it move right of it, all
+  // together so the program keeps its shape. Not while a block is dragged (it may pass
+  // over the column), and without telling the program it changed (only places move).
+  function clearGutter(box, left) {
+    if (layer.hidden || getComputedStyle(layer, "::before").display === "none") return;
+    const gutter = parseFloat(getComputedStyle(layer, "::before").width) || 0;
+    const edge = box.left + left + gutter + 8; // the column's right edge, and a little air
+    let leftmost = Infinity;
+    const tops = workspace.getTopBlocks(false).filter((b) => !b.isInFlyout && !b.isInsertionMarker?.());
+    for (const top of tops) {
+      const rect = top.getSvgRoot()?.getBoundingClientRect();
+      if (rect?.width) leftmost = Math.min(leftmost, rect.left);
+    }
+    if (!(leftmost < edge)) return;
+    const dx = (edge - leftmost) / workspace.scale;
+    Blockly.Events.disable();
+    try {
+      for (const top of tops) top.moveBy(dx, 0);
+    } finally {
+      Blockly.Events.enable();
+    }
+    schedule();
   }
 
   // ▶ (and the line number under the program's last line) half a row under the main
@@ -1067,7 +1235,9 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
     workspace,
     setPalette(names) {
       unlocked = names;
+      // a level that opens the # comment opens the note over several lines with it
       const contents = names
+        .flatMap((name) => (name === "comment" ? ["comment", "note"] : [name]))
         .map((name) => PALETTE[name])
         .filter(Boolean)
         .map((entry) => ({ kind: "block", ...structuredClone(entry) }));
@@ -1261,7 +1431,8 @@ export function galleryEntries(names = {}, { game = false } = {}) {
         statement,
         colour: block.getColour(),
         family: FAMILY_OF_COLOUR[String(block.getColour()).toLowerCase()] || "note",
-        words: block.toString(undefined, "…").replace(/\s+/g, " ").trim(), // "…": an empty socket
+        // "…": an empty socket; a note shows its own words (its text is in a hidden field too)
+        words: block.type === "cz_note" ? `✎ ${t("A note over several lines")}` : block.toString(undefined, "…").replace(/\s+/g, " ").trim(),
         python,
         meaning,
         stmts,
@@ -1759,6 +1930,10 @@ function blockState(stmt, context) {
     };
   }
   if (stmt.type === "Comment") return { ...base, type: "cz_comment", fields: { TEXT: stmt.text } };
+  // a text standing alone on its lines ("""…"""): a note for people
+  if (stmt.type === "ExprStmt" && stmt.value?.type === "Const" && typeof stmt.value.value === "string") {
+    return { ...base, type: "cz_note", fields: { TEXT: stmt.value.value } };
+  }
 
   return {
     id: stmt.id,
@@ -2007,6 +2182,9 @@ function blockToStmt(block, names) {
       break;
     case "cz_comment":
       stmt = { type: "Comment", id, text: block.getFieldValue("TEXT") };
+      break;
+    case "cz_note":
+      stmt = { type: "ExprStmt", id, value: constant(`${id}.text`, String(block.getFieldValue("TEXT") ?? "")) };
       break;
     case "cz_break":
       stmt = { type: "Break", id };

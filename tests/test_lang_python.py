@@ -159,3 +159,22 @@ def test_block_labels_and_outline():
         (0, "set fish to 0"),
         (0, "change fish by +1"),
     ]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        '"""A note\nover two lines"""\nstep(1)\n',
+        'def walk():\n    """Walk on.\n\n    Then stop."""\n    step(1)\n',
+    ],
+)
+def test_a_note_over_several_lines_prints_back_as_written(source):
+    assert print_program(parse(source).program).text == source
+
+
+def test_a_note_with_quotes_and_backslashes_keeps_its_text():
+    text = 'quotes "inside", a \\ backslash and """three"""\nend "'
+    note = ir.Program(id="p", body=[ir.ExprStmt(id="n", value=ir.Const(id="c", value=text))])
+    printed = print_program(note).text
+    assert printed.startswith('"""')
+    assert parse(printed).program.body[0].value.value == text

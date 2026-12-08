@@ -19,7 +19,6 @@ import { reducedMotion, setupStageButton } from "./look.js";
 import { fillLangSelect, initialLang, setLang, t, translatePage } from "./i18n.js";
 import { music, setupAnimalVoiceButton, sfx, setupSoundButton } from "./fun.js";
 import { setupRecordingPill } from "./anim-export.js";
-import { icon } from "./icons.js";
 import { decodeShare, encodeShare } from "./share.js";
 import { colourTextarea, setCommandNames } from "./syntax.js";
 import { ART } from "./art.js";
@@ -322,7 +321,6 @@ function danger(game) {
   return nearest === Infinity ? 0 : Math.max(0, Math.min(1, 1 - (nearest - 1) / 5));
 }
 
-// 🎶: the game music on or off (it also follows 🎵, like every sound)
 // a game opens with its starter; a bug hunt ("bug-…") opens with its broken program, the
 // one its rounds start from (the starter is the fixed game, for the playtest bot)
 function firstCode(game) {
@@ -373,24 +371,6 @@ async function blocksChanged() {
   } catch (error) {
     $("blocks-msg").textContent = error.message;
   }
-}
-
-function setupMusicButton() {
-  const button = $("music");
-  if (!button) return;
-  button.replaceChildren(icon("music"));
-  const show = () => {
-    const on = music.on();
-    button.classList.toggle("is-off", !on); // crossed out, like the sound button
-    button.setAttribute("aria-pressed", String(on));
-    button.title = on ? t("Game music on") : t("Game music off");
-    button.setAttribute("aria-label", button.title);
-  };
-  button.addEventListener("click", () => {
-    music.set(!music.on());
-    show();
-  });
-  show();
 }
 
 function drawState(game) {
@@ -1385,9 +1365,9 @@ async function start() {
 }
 
 function wire() {
-  setupSoundButton($("sounds"));
+  // the game music is a switch in the sound panel, beside the sounds and voices
+  setupSoundButton($("sounds"), { music });
   setupRecordingPill();
-  setupMusicButton();
   setupAnimalVoiceButton($("animal-voice"), $("animal-select"));
   $("lanes-box").addEventListener("toggle", () => $("lanes-box").open && drawLanes());
   $("play").addEventListener("click", play);
