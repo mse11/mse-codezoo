@@ -15,7 +15,13 @@
   }
   if (locked.theme) settings.theme = locked.theme;
   var root = document.documentElement;
-  if (settings.theme === "light" || settings.theme === "dark") root.dataset.theme = settings.theme;
+  // a theme is dark or light mode with its own colours (look.js DARK_THEMES, LIGHT_THEMES)
+  var palettes = ["night-safari", "cozy-campfire", "deep-ocean", "cosmic-space"];
+  var lightPalettes = ["sunny-meadow", "morning-sky", "peach-sorbet", "botanical-mint"];
+  if (palettes.indexOf(settings.theme) >= 0 || lightPalettes.indexOf(settings.theme) >= 0) {
+    root.dataset.theme = palettes.indexOf(settings.theme) >= 0 ? "dark" : "light";
+    root.dataset.palette = settings.theme;
+  } else if (settings.theme === "light" || settings.theme === "dark") root.dataset.theme = settings.theme;
   root.dataset.text = settings.text || "normal";
   root.dataset.easy = String(Boolean(settings.easy));
   root.dataset.contrast = String(Boolean(settings.contrast));

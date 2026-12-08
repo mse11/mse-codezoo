@@ -226,15 +226,21 @@ def test_the_code_panes_colour_python_in_the_colours_of_the_blocks():
         "trick",
         "note",
     ):
-        assert f".syn-{family} {{ color: var(--blk-{family});" in css, family
+        # the animal's own commands wear one colour (its blocks' colour, the moving one)
+        own = "motion" if family in ("action", "say", "sensor", "trick") else family
+        # and so do variables and the values they hold (numbers, text, lists)
+        own = "variable" if family in ("math", "text", "list") else own
+        assert f".syn-{family} {{ color: var(--blk-{own});" in css, family
         # the dark theme uses the very colours of the blocks
         assert f"--blk-{family}: {colours[family]};" in dark, family
+    assert ".syn-print { color: var(--blk-say); }" in css  # print isn't the animal's: purple
     for word, family in (
         ("step", "motion"),
         ("grab", "action"),
         ("for", "loop"),
         ("if", "logic"),
-        ("print", "say"),
+        ("print", "print"),
+        ("say", "say"),
     ):
         assert re.search(rf'{family}: \[[^\]]*"{word}"', syntax), word
     code = (WEB / "code.js").read_text(encoding="utf-8")

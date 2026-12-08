@@ -1,17 +1,23 @@
 """The block icons, for a designer to review and redraw, and their work read back.
 
-The icons live in ``web/block-icons.js`` (generated): black line drawings on a 24×24 grid,
-each shown on a small white disc on its block. ``export_icons(folder)`` writes:
+The icons live in ``web/block-icons.js`` (generated): drawings on a 24×24 grid, each with a
+``colour``. On its block an icon sits on a pale disc of that colour with a dark ring; its lines
+are a dark shade of the colour ("ink") and its solid parts (``fill="#000"`` in the data) the
+colour itself, unless the designer gave a shape a colour of its own.
+``export_icons(folder)`` writes:
 
 - one ``<name>.svg`` per icon, ready to open in Figma, Illustrator or Inkscape
 - ``preview.html``: every icon on the block colours, at the size it has on a block and large
-- ``icons.json``: each file's icon, what it stands for, and whether it is a drawing or a sign
+- ``icons.json``: each file's icon, what it stands for, its colour (the designer may change
+  it there) and whether it is a drawing or a sign
 - ``README.txt``: how to draw them so they fit
 
-``import_icons(folder)`` reads the SVG files back. Only plain shapes are kept (``path``,
-``circle``, ``ellipse``, ``rect``, ``line``, ``polyline``, ``polygon``, ``g``) with their
-geometry; everything else a design tool adds (styles, metadata, editor attributes) is left
-out, and so is anything that could run or load something (scripts, images, links). A file
+``import_icons(folder)`` reads the SVG files and the colours in icons.json back. Only plain
+shapes are kept (``path``, ``circle``, ``ellipse``, ``rect``, ``line``, ``polyline``,
+``polygon``, ``g``) with their geometry and flat colours (given as attributes, in a
+``style`` attribute or as simple ``.class`` rules in a ``<style>`` block, as Illustrator
+writes them); everything else a design tool adds (metadata, editor attributes, gradients) is
+left out, and so is anything that could run or load something (scripts, images, links). A file
 with a DOCTYPE or entities is refused. Standard library only.
 """
 
@@ -29,19 +35,33 @@ ICONS_FILE = PACKAGE / "web" / "block-icons.js"
 EXPORT_KEY = "export const BLOCK_ICONS = "
 SVG_NS = "http://www.w3.org/2000/svg"
 GRID = 24
-# the look every drawing shares (blocks.js iconImage draws them the same way)
-STROKE = (
-    'fill="none" stroke="#000" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"'
-)
-# block colours, for the preview sheet
-COLOURS = {
-    "motion": "#4C97FF",
-    "action": "#FFAB19",
-    "say": "#CF63CF",
-    "loop": "#59C059",
-    "logic": "#5CB1D6",
-    "var": "#FF8C1A",
-}
+DEFAULT_COLOUR = "#555555"
+
+
+def _mix(colour: str, other: str, amount: float) -> str:
+    a = [int(colour[i : i + 2], 16) for i in (1, 3, 5)]
+    b = [int(other[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * amount):02x}" for x, y in zip(a, b, strict=True))
+
+
+def icon_colours(icon: dict) -> tuple[str, str, str]:
+    """(colour, ink, pale): as blocks.js iconColours makes them."""
+    colour = icon.get("colour") or DEFAULT_COLOUR
+    return colour, _mix(colour, "#000000", 0.5), _mix(colour, "#ffffff", 0.82)
+
+
+def _stroke(ink: str, width: float = 2.1) -> str:
+    """The look every drawing shares (blocks.js iconImage draws them the same way)."""
+    return (
+        f'fill="none" stroke="{ink}" stroke-width="{width:g}" '
+        'stroke-linecap="round" stroke-linejoin="round"'
+    )
+
+
+def _inked(icon: dict) -> str:
+    """The drawing with its solid parts in the icon's colour."""
+    return icon["draw"].replace('fill="#000"', f'fill="{icon_colours(icon)[0]}"')
+
 
 SHAPES = {"path", "circle", "ellipse", "rect", "line", "polyline", "polygon", "g"}
 GEOMETRY = {
@@ -60,7 +80,21 @@ POINTS = re.compile(r"^[0-9eE.,+\-\s]*$")
 TRANSFORM = re.compile(
     r"^(\s*(matrix|translate|scale|rotate|skewX|skewY)\s*\([0-9eE.,+\-\s]*\)\s*,?)*\s*$"
 )
-BLACK = {"#000", "#000000", "black", "currentcolor", "#000000ff"}
+HEX = re.compile(r"^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$")
+COLOUR_FUNCTION = re.compile(r"^(rgba?|hsla?)\(\s*[0-9.%,\s/+\-deg]*\)$")
+NAMED_COLOUR = re.compile(r"^[a-z]{3,20}$")
+CLASS_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+# how a shape is painted: kept when the value is plain
+PAINT = {"fill", "stroke"}
+LINE_STYLE = {
+    "stroke-linecap": {"round", "butt", "square"},
+    "stroke-linejoin": {"round", "miter", "bevel"},
+    "fill-rule": {"evenodd", "nonzero"},
+    "clip-rule": {"evenodd", "nonzero"},
+}
+OPACITY = {"opacity", "fill-opacity", "stroke-opacity"}
+QUIET = {"stroke-miterlimit", "vector-effect", "isolation", "mix-blend-mode", "enable-background"}
+LOOKS = PAINT | set(LINE_STYLE) | OPACITY | QUIET | {"stroke-width"}
 
 
 def load_icons(path: Path | None = None) -> dict[str, dict]:
@@ -84,14 +118,15 @@ def save_icons(icons: dict[str, dict], path: Path | None = None) -> None:
 def icon_svg(icon: dict, size: int = 96) -> str:
     """One icon as a standalone SVG file (the designer's working copy)."""
     title = f"<title>{html.escape(icon['name'])}: {html.escape(icon['about'])}</title>"
+    _, ink, _ = icon_colours(icon)
     if "draw" in icon:
-        inner = icon["draw"]
-        attrs = STROKE
+        inner = _inked(icon)
+        attrs = _stroke(ink)
     else:  # a sign set in bold: replace it with a drawing if you like
         inner = (
             f'<text x="12" y="12.5" font-size="{11 if len(icon["text"]) > 1 else 14}" '
             'font-weight="700" '
-            f'text-anchor="middle" dominant-baseline="central" fill="#000" '
+            f'text-anchor="middle" dominant-baseline="central" fill="{ink}" '
             f'font-family="system-ui, Segoe UI, sans-serif">{html.escape(icon["text"])}</text>'
         )
         attrs = 'fill="none"'
@@ -102,20 +137,46 @@ def icon_svg(icon: dict, size: int = 96) -> str:
     )
 
 
+BLOCKS_FILE = PACKAGE / "web" / "blocks.js"
+FIT_START = "// --- icon fit (start)"
+FIT_END = "// --- icon fit (end)"
+
+
+def fit_script() -> str:
+    """The preview sheet's script: blocks.js's own fit (each drawing centred on its disc and
+    scaled to fill it), run on every drawing of the sheet."""
+    text = BLOCKS_FILE.read_text(encoding="utf-8")
+    code = text[text.index(FIT_START) : text.index(FIT_END)].replace("export function", "function")
+    return code + (
+        'for (const g of document.querySelectorAll("g.fit")) {\n'
+        "  const fit = fitOf(g);\n"
+        "  if (!fit) continue;\n"
+        '  g.setAttribute("transform", `translate(${fit.x} ${fit.y}) scale(${fit.scale})`);\n'
+        '  g.setAttribute("stroke-width", LINE / fit.scale);\n'
+        "}\n"
+    )
+
+
 def disc_svg(icon: dict, px: int) -> str:
-    """The icon as it shows on a block: on a white disc."""
+    """The icon as it shows on a block: on its pale disc with a dark ring."""
+    _, ink, pale = icon_colours(icon)
     if "draw" in icon:
-        inner = f'<g transform="translate(8 8) scale(1.1667)" {STROKE}>{icon["draw"]}</g>'
+        inner = (
+            # placed by fit_script(), centred and scaled to fill the disc, as blocks.js iconFit does
+            f'<g class="fit" transform="translate(3.5 3.5) scale(1.5417)" {_stroke(ink, 1.9)}>'
+            f"{_inked(icon)}</g>"
+        )
     else:
         inner = (
-            f'<text x="22" y="23" font-size="{19 if len(icon["text"]) > 1 else 24}" '
+            f'<text x="22" y="23" font-size="{23 if len(icon["text"]) > 1 else 30}" '
             'font-weight="700" '
-            f'text-anchor="middle" dominant-baseline="central" fill="#000" '
+            f'text-anchor="middle" dominant-baseline="central" fill="{ink}" '
             f'font-family="system-ui, Segoe UI, sans-serif">{html.escape(icon["text"])}</text>'
         )
     return (
         f'<svg xmlns="{SVG_NS}" width="{px}" height="{px}" viewBox="0 0 44 44">'
-        f'<circle cx="22" cy="22" r="21" fill="#fff"/>{inner}</svg>'
+        f'<circle cx="22" cy="22" r="21" fill="{pale}" stroke="{ink}" stroke-width="1.5"/>'
+        f"{inner}</svg>"
     )
 
 
@@ -123,16 +184,25 @@ README = """Block icons for CodeZoo
 =======================
 
 Each .svg file here is the icon of one block (icons.json says which; preview.html shows them
-all on the block colours, at their real size and large). On a block the icon sits on a
-small white disc, about 26 pixels wide, so it must read at that size.
+all on their block colours, at their real size and large). On a block the icon sits on a
+small disc, about 32 pixels wide, so it must read at that size.
+
+Colours
+- Every icon has a colour (in icons.json; change it there if you like). The disc is a pale
+  tint of it with a dark ring, lines are a dark shade of it ("ink"), and solid parts are the
+  colour itself. The .svg files are drawn in those colours, so a shape you leave alone
+  keeps following the icon's colour.
+- Any other flat colour you give a shape stays as you set it (#4C97FF, rgb(...); as
+  attributes, in style="..." or as .class rules in a <style> block, the way Illustrator and
+  Figma save them). Gradients are dropped.
 
 How to draw them
 - Keep the 24 × 24 grid (viewBox 0 0 24 24), with about 2 units of air at the edges.
-- Black lines, 2 units wide, round ends and corners: the file's <svg> already says so, so
-  shapes need no colour of their own. Fill a small shape black (fill="#000") where a solid
-  dot or triangle reads better.
+- Lines are 2 units wide, with round ends and corners unless you say otherwise (stroke-width
+  0.5 to 4, opacity as you like).
 - Use only plain shapes: path, circle, ellipse, rect, line, polyline, polygon (groups are
-  fine). No text, images, gradients, masks, filters or styles: those are dropped.
+  fine). No text, images, masks or filters: those are dropped.
+- The disc is pale, so keep white parts on a coloured shape.
 - Keep the file names: the name says which block the icon belongs to.
 - An icon that is a sign set in bold (λ, ±, Aa) can be replaced by a drawing, or left as it is.
 
@@ -146,8 +216,7 @@ def export_icons(folder: Path) -> int:
     icons = load_icons()
     listing = []
     cells = []
-    colours = list(COLOURS.values())
-    for i, (key, icon) in enumerate(icons.items()):
+    for key, icon in icons.items():
         name = icon["name"]
         (folder / f"{name}.svg").write_text(icon_svg(icon), encoding="utf-8", newline="\n")
         listing.append(
@@ -155,13 +224,14 @@ def export_icons(folder: Path) -> int:
                 "file": f"{name}.svg",
                 "icon": key,
                 "about": icon["about"],
+                "colour": icon_colours(icon)[0],
                 "kind": "drawing" if "draw" in icon else "sign",
             }
         )
-        colour = colours[i % len(colours)]
+        colour = icon_colours(icon)[0]
         cells.append(
             f'<div class="cell" style="background:{colour}">'
-            f"{disc_svg(icon, 64)}{disc_svg(icon, 26)}"
+            f"{disc_svg(icon, 64)}{disc_svg(icon, 32)}"
             f"<div><b>{html.escape(name)}</b><br><small>{html.escape(icon['about'])}</small></div></div>"
         )
     (folder / "icons.json").write_text(
@@ -174,9 +244,11 @@ def export_icons(folder: Path) -> int:
         ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}"
         ".cell{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px}"
         "small{opacity:.85}</style><h1>CodeZoo block icons</h1>"
-        f"<p>{len(icons)} icons, each on its white disc: large, "
-        "then at its real size on a block.</p>"
+        f"<p>{len(icons)} icons, each on its disc: large, then at its real size on a block. "
+        "On a block a drawing is centred and scaled to fill its disc, with the same line width "
+        "on every icon, so the air you leave around it doesn't matter.</p>"
         f'<div class="grid">{"".join(cells)}</div>'
+        f"<script>{fit_script()}</script>"
     )
     (folder / "preview.html").write_text(preview, encoding="utf-8", newline="\n")
     return len(icons)
@@ -202,24 +274,85 @@ def _number(value: str) -> float:
     return float(value.lower().removesuffix("px"))
 
 
-def _paint(value: str | None) -> str | None:
-    """fill/stroke kept as black or none; any other colour becomes black (one colour)."""
-    if value is None:
-        return None
+def _paint(value: str) -> str | None:
+    """A flat colour for fill/stroke, or None (a gradient, a pattern, anything odd)."""
     value = value.strip().lower()
     if value in ("none", "transparent"):
         return "none"
-    return "#000"
+    if value in ("currentcolor", "black"):
+        return "#000"
+    if HEX.fullmatch(value) or COLOUR_FUNCTION.fullmatch(value) or NAMED_COLOUR.fullmatch(value):
+        return value
+    return None
 
 
-def _clean(element: ET.Element, notes: list[str], name: str) -> str:
-    """The element and its children as safe SVG text, or "" when nothing is left."""
+def _declarations(text: str) -> dict[str, str]:
+    """A style's text as properties: fill:#f00; stroke-width:2 -> {fill: #f00, ...}."""
+    found = {}
+    for part in text.split(";"):
+        key, _, value = part.partition(":")
+        if key.strip() and value.strip():
+            found[key.strip().lower()] = value.strip().removesuffix("!important").strip()
+    return found
+
+
+def class_rules(root: ET.Element) -> dict[str, dict[str, str]]:
+    """The simple ``.name { ... }`` rules of the file's <style> blocks."""
+    rules: dict[str, dict[str, str]] = {}
+    css = "".join("".join(el.itertext()) for el in root.iter() if _local(el.tag) == "style")
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    for selectors, body in CLASS_RULE.findall(css):
+        for selector in selectors.split(","):
+            selector = selector.strip()
+            if re.fullmatch(r"\.[\w-]+", selector):
+                rules.setdefault(selector[1:], {}).update(_declarations(body))
+    return rules
+
+
+def _look(key: str, value: str, notes: list[str], name: str) -> str | None:
+    """A presentation property as an attribute, or None (with a note when it mattered)."""
+    if key in PAINT:
+        paint = _paint(value)
+        if paint is None:
+            notes.append(f"{name}: left out {key}={value[:30]!r} (use a flat colour)")
+        return None if paint is None else f'{key}="{html.escape(paint)}"'
+    if key == "stroke-width":
+        if NUMBER.fullmatch(value) and 0.5 <= _number(value) <= 4:
+            return f'stroke-width="{_number(value):g}"'
+        notes.append(f"{name}: left out stroke-width={value[:30]!r} (0.5 to 4)")
+        return None
+    if key in LINE_STYLE:
+        return f'{key}="{value}"' if value in LINE_STYLE[key] else None
+    if key in OPACITY:
+        try:
+            amount = float(value.removesuffix("%")) / (100 if value.endswith("%") else 1)
+        except ValueError:
+            return None
+        return f'{key}="{min(max(amount, 0), 1):g}"'
+    if key not in QUIET:
+        notes.append(f"{name}: left out {key}")
+    return None
+
+
+def _clean(
+    element: ET.Element,
+    notes: list[str],
+    name: str,
+    rules: dict[str, dict[str, str]],
+    own: tuple[set[str], set[str]] = (set(), set()),
+) -> str:
+    """The element and its children as safe SVG text, or "" when nothing is left. own: the
+    icon's colours and inks (as exported, and new), which stand for its solid parts and its
+    lines."""
     tag = _local(element.tag)
     if tag not in SHAPES:
-        if tag not in ("title", "desc", "metadata", "defs", "namedview"):
+        if tag not in ("title", "desc", "metadata", "defs", "namedview", "style"):
             notes.append(f"{name}: left out <{tag}>")
         return ""
     attrs: list[str] = []
+    looks: dict[str, str] = {}  # class rules, then attributes, then the style attribute
+    for class_name in element.get("class", "").split():
+        looks.update(rules.get(class_name, {}))
     for raw_key, value in element.attrib.items():
         key = _local(raw_key)
         if "}" in raw_key and not raw_key.startswith(f"{{{SVG_NS}}}"):
@@ -239,20 +372,21 @@ def _clean(element: ET.Element, notes: list[str], name: str) -> str:
                 attrs.append(f'transform="{html.escape(value)}"')
             else:
                 notes.append(f"{name}: left out transform={value[:30]!r}")
-        elif key in ("fill", "stroke"):
-            paint = _paint(value)
-            if (key, paint) not in (("stroke", "#000"),):  # black strokes are the default
-                attrs.append(f'{key}="{paint}"')
-        elif key == "stroke-width" and NUMBER.fullmatch(value) and 0.5 <= _number(value) <= 4:
-            attrs.append(f'stroke-width="{_number(value):g}"')
-        elif key in ("style", "class", "id", "data-name", "clip-rule", "fill-rule", "opacity"):
-            if key in ("fill-rule", "clip-rule") and value in ("evenodd", "nonzero"):
-                attrs.append(f'{key}="{value}"')
-            elif key == "style":
-                notes.append(f"{name}: left out a style (use plain fill/stroke)")
-        elif key not in ("stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "vector-effect"):
+        elif key in LOOKS:
+            looks[key] = value
+        elif key not in ("style", "class", "id", "data-name"):
             notes.append(f"{name}: left out {key}")
-    children = "".join(_clean(child, notes, name) for child in element)
+    looks.update(_declarations(element.get("style", "")))
+    for key, value in looks.items():
+        paint = _paint(value) if key in PAINT else None
+        if key == "stroke" and (paint == "#000" or paint in own[1]):
+            continue  # lines in the icon's ink are the default
+        if key == "fill" and paint in own[0]:
+            value = "#000"  # the icon's colour: its solid parts
+        attr = _look(key, value, notes, name)
+        if attr:
+            attrs.append(attr)
+    children = "".join(_clean(child, notes, name, rules, own) for child in element)
     if tag == "g":
         if not children:
             return ""
@@ -262,7 +396,7 @@ def _clean(element: ET.Element, notes: list[str], name: str) -> str:
     return f"<{tag} {' '.join(attrs)}/>"
 
 
-def read_icon(text: str, name: str, notes: list[str]) -> dict:
+def read_icon(text: str, name: str, notes: list[str], *icons: dict) -> dict:
     """{"draw": svg} or {"text": sign} from an icon's SVG file; ValueError when it can't be read."""
     if re.search(r"<!(DOCTYPE|ENTITY)", text, re.I):
         raise ValueError("has a DOCTYPE or entities (not allowed)")
@@ -285,7 +419,11 @@ def read_icon(text: str, name: str, notes: list[str]) -> dict:
         x0, y0, width, height = (_number(v) for v in box)
     except ValueError:
         raise ValueError("has an odd viewBox") from None
-    drawing = "".join(_clean(child, notes, name) for child in root)
+    rules = class_rules(root)
+    # the icon's colours, as exported and as now: shapes in them follow the icon's colour
+    shades = [icon_colours(icon) for icon in icons]
+    own = ({c for c, _, _ in shades}, {ink for _, ink, _ in shades})
+    drawing = "".join(_clean(child, notes, name, rules, own) for child in root)
     if not drawing:
         raise ValueError("has no shapes left to draw")
     if (x0, y0, width, height) != (0, 0, GRID, GRID):  # another grid: scale it onto 24×24
@@ -299,13 +437,36 @@ def import_icons(folder: Path, *, write: bool = True) -> IconImport:
     icons = load_icons()
     by_name = {icon["name"]: key for key, icon in icons.items()}
     report = IconImport()
+    exported = {key: dict(icon) for key, icon in icons.items()}  # the colours the files have
+    listing = folder / "icons.json"
+    if listing.exists():  # the colours, which the designer may change there
+        try:
+            entries = json.loads(listing.read_text(encoding="utf-8"))
+        except (ValueError, UnicodeDecodeError) as error:
+            entries = []
+            report.problems.append(f"icons.json: {error}")
+        for entry in entries if isinstance(entries, list) else []:
+            if not isinstance(entry, dict):
+                continue
+            key = by_name.get(str(entry.get("file", "")).removesuffix(".svg"))
+            colour = str(entry.get("colour", "")).strip().lower()
+            if key is None or not colour:
+                continue
+            if not re.fullmatch(r"#[0-9a-f]{6}", colour):
+                report.problems.append(f"icons.json: {entry['file']} colour {colour!r} (#rrggbb)")
+                continue
+            old = icon_colours(icons[key])[0]
+            if colour != old.lower():
+                report.changed.append((f"{icons[key]['name']} colour", old, colour))
+                icons[key]["colour"] = colour
     for file in sorted(folder.glob("*.svg")):
         key = by_name.get(file.stem)
         if key is None:
             report.unknown.append(file.name)
             continue
         try:
-            new = read_icon(file.read_text(encoding="utf-8"), file.stem, report.notes)
+            text = file.read_text(encoding="utf-8")
+            new = read_icon(text, file.stem, report.notes, exported[key], icons[key])
         except (ValueError, UnicodeDecodeError) as error:
             report.problems.append(f"{file.name}: {error}")
             continue

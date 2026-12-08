@@ -11,11 +11,17 @@ import { resetAllZoom } from "./zoom.js";
 
 const KEY = "codezoo.look";
 const LOCK_KEY = "codezoo.look.locked"; // the teacher's colours (early-look.js)
+// the colour themes (style.css :root[data-palette]): dark ones are dark mode with their own
+// colours, light ones light mode; early-look.js knows them too
+const DARK_THEMES = ["night-safari", "cozy-campfire", "deep-ocean", "cosmic-space"];
+const LIGHT_THEMES = ["sunny-meadow", "morning-sky", "peach-sorbet", "botanical-mint"];
 const DEFAULTS = {
   text: "normal", easy: false, contrast: false, motion: "system", targets: false, read: false, sounds: true,
-  theme: "system", // colours: "system" (as the device), "light" or "dark"
+  theme: "system", // colours: "system" (as the device), "light", "dark" or a theme (DARK_THEMES, LIGHT_THEMES)
   layout: "auto", // goal and result: "above" the stage, "side" (beside it) or "auto" (by window width)
   art: "cartoon", // how the 3D animals are drawn: "cartoon" or "movie" (stage3d.js)
+  blocks: "bright", // the blocks' colours: "bright" (filled), "quiet" (a tint, a coloured edge),
+  // "outline" (grey, a coloured edge) or "words" (grey, the words coloured)
   graphics: "auto", // 3D detail: "high", "medium", "low" or "auto" (guessed, lowered when it runs slowly)
   sayVoice: true, // the animals speak their say("...") lines aloud (with Sounds on)
   voiceSpeed: "normal", // how fast reading aloud and say() speak: "slow", "normal", "quick"
@@ -115,12 +121,19 @@ export function applyLook() {
   root.dataset.layout = layout(); // style.css places the goal and result
   root.dataset.graphics = graphics(); // stage3d.js picks its detail
   root.dataset.art = ["cartoon", "movie"].includes(settings.art) ? settings.art : "cartoon";
+  root.dataset.blocks = ["quiet", "outline", "words"].includes(settings.blocks) ? settings.blocks : "bright"; // style.css
   root.dataset.voiceSpeed = settings.voiceSpeed; // speech.js reads both voice settings
   root.dataset.animalVoice = settings.animalVoice;
   // colours: style.css and the blocks follow data-theme; without it, the device's own
+  // a theme (Night safari, Sunny meadow…) is dark or light mode with its own colours (data-palette)
   const theme = look().theme;
-  if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+  const palette = DARK_THEMES.includes(theme) || LIGHT_THEMES.includes(theme) ? theme : null;
+  if (theme === "light" || theme === "dark" || palette) {
+    root.dataset.theme = palette ? (DARK_THEMES.includes(palette) ? "dark" : "light") : theme;
+  }
   else delete root.dataset.theme;
+  if (palette) root.dataset.palette = palette;
+  else delete root.dataset.palette;
   window.dispatchEvent(new CustomEvent("codezoo-look", { detail: settings }));
 }
 
@@ -165,6 +178,58 @@ function select(key, label, options) {
   return el("label", {}, el("span", {}, label), box, note);
 }
 
+// "Colours": a row of picks, each a small round picture in its theme's colours (a sun for
+// light, a moon for the dark ones), its name below; a native <select> can't show pictures
+const THEME_SWATCHES = [
+  // value, name, circle, picture colour, picture, ring (the picture's colour if not given)
+  ["system", "as this device is set", "#f6f4ee", "#20231e", "half"],
+  // light: plain light, then the light themes
+  ["light", "light", "#fff4cc", "#e0a800", "sun"],
+  ["sunny-meadow", "sunny meadow", "#C9EFC4", "#F59E0B", "sun", "#16A34A"], // a golden sun over a meadow
+  ["morning-sky", "morning sky", "#E0F2FE", "#0284C7", "sun"],
+  ["peach-sorbet", "peach sorbet", "#FFEDD5", "#EA580C", "sun"],
+  ["botanical-mint", "botanical mint", "#CCFBF1", "#0D9488", "sun"],
+  // dark: plain dark, then the dark themes
+  ["dark", "dark", "#20231e", "#e6e8e1", "moon"],
+  ["night-safari", "night safari", "#1C2033", "#60A5FA", "moon"],
+  ["cozy-campfire", "cozy campfire", "#231E1B", "#FBBF24", "moon"],
+  ["deep-ocean", "deep ocean", "#15222B", "#38BDF8", "moon"],
+  ["cosmic-space", "cosmic space", "#1A1829", "#C084FC", "moon"],
+];
+// the colours menu's groups: a heading before plain light and plain dark
+const THEME_GROUP_BEFORE = { light: "Light", dark: "Dark" };
+const SWATCH_PICTURES = {
+  moon: (c) => `<path d="M24.5 21.5A9 9 0 0 1 14.5 9.6 9 9 0 1 0 24.5 21.5z" fill="${c}"/>`,
+  sun: (c) => `<circle cx="18" cy="18" r="5" fill="${c}"/><g stroke="${c}" stroke-width="2.2" stroke-linecap="round">` +
+    [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M18 9.5v-2" transform="rotate(${a} 18 18)"/>`).join("") + "</g>",
+  half: (c) => `<path d="M18 4a14 14 0 0 1 0 28z" fill="${c}"/>`,
+};
+function themeSwatch(circle, colour, picture, ring = colour) {
+  const span = el("span", { class: "theme-swatch", "aria-hidden": "true" });
+  span.innerHTML = `<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5" fill="${circle}" stroke="${ring}" stroke-width="2"/>${SWATCH_PICTURES[picture](colour)}</svg>`;
+  return span;
+}
+function themePicker() {
+  const locked = isLocked("theme");
+  const group = el("div", { class: "theme-picker", role: "radiogroup", "aria-label": t("Colours") });
+  const pick = (value) => {
+    for (const row of group.children) row.setAttribute("aria-checked", String(row.dataset.value === value));
+  };
+  for (const [value, name, circle, colour, picture, ring] of THEME_SWATCHES) {
+    const row = el("button", { type: "button", role: "radio", class: "theme-pick", "data-value": value, title: t(name) },
+      themeSwatch(circle, colour, picture, ring), el("span", { class: "theme-pick-name" }, t(name)));
+    row.disabled = locked;
+    row.addEventListener("click", () => {
+      save({ theme: value });
+      pick(value);
+    });
+    group.append(row);
+  }
+  pick(look().theme);
+  const note = locked ? el("span", { class: "note" }, ` (${t("set by the teacher")})`) : null;
+  return el("div", { class: "theme-field" }, el("span", {}, t("Colours")), group, note);
+}
+
 // Read aloud uses the device's own voices; say so when there is none for this language
 function voiceNote() {
   if (!("speechSynthesis" in window)) {
@@ -193,11 +258,7 @@ export function openLook({ advanced = null } = {}) {
       ["large", t("large")],
       ["larger", t("larger")],
     ]),
-    select("theme", t("Colours"), [
-      ["system", t("as this device is set")],
-      ["light", t("☀️ light")],
-      ["dark", t("🌙 dark")],
-    ]),
+    themePicker(),
     select("layout", t("Goal and result"), [
       ["auto", t("automatic: beside the stage on a wide screen")],
       ["above", t("above the stage")],
@@ -265,29 +326,83 @@ export function openLook({ advanced = null } = {}) {
   dialog.showModal();
 }
 
-// the ☀️/🌙 button in a page's header: switch between light and dark (the same setting as
-// "Colours" above); hidden when a classroom's teacher picked the colours for everyone
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 export function isDark() {
   const theme = look().theme;
-  return theme === "dark" || (theme !== "light" && systemDark.matches);
+  if (theme === "light" || LIGHT_THEMES.includes(theme)) return false;
+  return theme === "dark" || DARK_THEMES.includes(theme) || systemDark.matches;
 }
 
+// The colours button in a page's top bar, like the sound and stage buttons: it shows the
+// picked theme's picture (its moon, or the light sun) and opens a panel with every theme to
+// pick, the same picks as "Colours" in Look and feel. Hidden when a classroom's teacher
+// picked the colours for everyone.
 export function setupThemeButton(button) {
   if (!button) return;
+  button.classList.add("theme-button");
+  const panel = el("div", { class: "voice-panel stage-panel theme-panel", popover: "auto", role: "dialog" });
+  document.body.append(panel);
+  const heading = el("p", { class: "stage-panel-heading" });
+  const rows = THEME_SWATCHES.map(([value, , circle, colour, picture, ring]) => {
+    const row = el("button", { type: "button", role: "radio", class: "snd-toggle pick-row", "data-value": value });
+    const name = el("span", { class: "snd-toggle-name" });
+    row.append(
+      el("span", { class: "snd-toggle-icon", "aria-hidden": "true" }, themeSwatch(circle, colour, picture, ring)),
+      el("span", { class: "snd-toggle-text" }, name),
+      el("span", { class: "pick-dot", "aria-hidden": "true" }),
+    );
+    row.addEventListener("click", () => {
+      if (!isLocked("theme")) save({ theme: value });
+    });
+    return { value, row, name };
+  });
+  const groupHeadings = {};
+  const group = el(
+    "div",
+    { role: "radiogroup" },
+    heading,
+    ...rows.flatMap((r) => {
+      if (!THEME_GROUP_BEFORE[r.value]) return [r.row];
+      groupHeadings[r.value] = el("p", { class: "theme-group-heading" });
+      return [groupHeadings[r.value], r.row];
+    }),
+  );
+  panel.append(group);
+  const themeName = (value) => t(THEME_SWATCHES.find(([v]) => v === value)?.[1] ?? "as this device is set");
   const show = () => {
-    const dark = isDark();
-    button.textContent = dark ? "🌙" : "☀️";
+    const theme = look().theme;
+    // the picture: the theme's own; "as this device is set" shows what the device uses now
+    const shown = DARK_THEMES.includes(theme) || LIGHT_THEMES.includes(theme) ? theme : isDark() ? "dark" : "light";
+    const [, , circle, colour, picture, ring] = THEME_SWATCHES.find(([value]) => value === shown);
+    button.replaceChildren(themeSwatch(circle, colour, picture, ring));
     button.hidden = isLocked("theme");
-    const label = dark ? t("Dark colours: switch to light") : t("Light colours: switch to dark");
+    const label = `${t("Colours")}: ${themeName(theme)}`;
     button.title = label;
     button.setAttribute("aria-label", label);
+    heading.textContent = t("Colours");
+    panel.setAttribute("aria-label", t("Colours"));
+    group.setAttribute("aria-label", t("Colours"));
+    for (const [value, words] of Object.entries(THEME_GROUP_BEFORE)) groupHeadings[value].textContent = t(words);
+    for (const { value, row, name } of rows) {
+      row.setAttribute("aria-checked", String(theme === value));
+      name.textContent = themeName(value);
+    }
   };
-  button.addEventListener("click", () => {
-    if (!isLocked("theme")) save({ theme: isDark() ? "light" : "dark" });
+  button.popoverTargetElement = panel;
+  panel.addEventListener("toggle", (event) => button.classList.toggle("menu-open", event.newState === "open"));
+  panel.addEventListener("beforetoggle", (event) => {
+    if (event.newState !== "open") return;
+    show();
+    const box = button.getBoundingClientRect();
+    panel.style.top = `${box.bottom + 6}px`;
+    panel.style.left = `${box.left}px`;
+    requestAnimationFrame(() => {
+      panel.style.left = `${Math.max(8, Math.min(box.left, innerWidth - panel.offsetWidth - 8))}px`;
+    });
   });
   window.addEventListener("codezoo-look", show);
   systemDark.addEventListener("change", show);
+  new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   show();
 }
 
@@ -468,6 +583,7 @@ export function setupSoundButton(button, { onSoundsOn = null, music = null } = {
   };
   // the button opens and closes the panel itself (a click outside closes it too)
   button.popoverTargetElement = panel;
+  panel.addEventListener("toggle", (event) => button.classList.toggle("menu-open", event.newState === "open"));
   panel.addEventListener("beforetoggle", (event) => {
     if (event.newState !== "open") return;
     prepareNaturalVoice(); // a grown-up looking at the voices: get the natural one ready
@@ -496,13 +612,22 @@ const ART_STYLES = [
   ["cartoon", "Cartoon", "bright and simple"],
   ["movie", "Movie", "shiny, warm light, like a film"],
 ];
+// how the blocks are coloured (style.css html[data-blocks])
+const BLOCK_STYLES = [
+  ["bright", "Bright", "each block filled with its colour"],
+  ["quiet", "Calm", "calm blocks, the colour on the edge and the picture"],
+  ["outline", "Outline", "grey blocks, the colour only on the edge and the picture"],
+  ["words", "Coloured words", "grey blocks, the words in the colour"],
+];
 export function setupStageButton(button, { onPick }) {
   if (!button) return null;
   const now = { view: "2d", can3d: true, locked: null };
   button.classList.add("stage-button");
   const viewIcon = el("span", { class: "stage-view-icon" });
   const styleBadge = el("span", { class: "stage-style-badge" });
-  button.replaceChildren(viewIcon, styleBadge);
+  // the picked block colours, as a second small badge (always: blocks are there in 2D too)
+  const blockBadge = el("span", { class: "stage-style-badge stage-blocks-badge" });
+  button.replaceChildren(viewIcon, styleBadge, blockBadge);
 
   const panel = el("div", { class: "voice-panel stage-panel", popover: "auto", role: "dialog" });
   document.body.append(panel);
@@ -522,6 +647,9 @@ export function setupStageButton(button, { onPick }) {
   const styleRows = Object.fromEntries(
     ART_STYLES.map(([value]) => [value, pickRow(icon(value), () => save({ art: value }))]),
   );
+  const blockRows = Object.fromEntries(
+    BLOCK_STYLES.map(([value]) => [value, pickRow(icon(`blocks-${value}`), () => save({ blocks: value }))]),
+  );
   const heading = () => el("p", { class: "stage-panel-heading" });
   const viewHeading = heading();
   const styleHeading = heading();
@@ -532,7 +660,9 @@ export function setupStageButton(button, { onPick }) {
   setupGraphicsSwitch(detail, { name: false }); // the heading already says "3D detail"
   const detailGroup = el("div", { class: "stage-panel-part" }, detailHeading, detail);
   const note = el("p", { class: "hint" });
-  panel.append(viewGroup, styleGroup, detailGroup, note);
+  const blockHeading = heading();
+  const blockGroup = el("div", { role: "radiogroup", class: "stage-panel-part" }, blockHeading, ...Object.values(blockRows).map((r) => r.row));
+  panel.append(viewGroup, styleGroup, detailGroup, note, blockGroup);
 
   const artName = (value) => t(ART_STYLES.find(([v]) => v === value)?.[1] ?? "Cartoon");
   const show = () => {
@@ -543,7 +673,10 @@ export function setupStageButton(button, { onPick }) {
     viewIcon.replaceChildren(icon(in3d ? "cube" : "flat"));
     styleBadge.replaceChildren(icon(art));
     styleBadge.hidden = !in3d;
-    const label = in3d ? `3D · ${artName(art)}` : "2D";
+    const blockStyle = document.documentElement.dataset.blocks || "bright";
+    blockBadge.replaceChildren(icon(`blocks-${blockStyle}`));
+    const blockName = t(BLOCK_STYLES.find(([v]) => v === blockStyle)?.[1] ?? "Bright");
+    const label = `${in3d ? `3D · ${artName(art)}` : "2D"} · ${t("Block colours")}: ${blockName}`;
     button.title = in3d ? `${name}: ${label}\n${detailLabel(look().graphics)}` : `${name}: ${label}`;
     button.setAttribute("aria-label", `${name}: ${label}`);
     // the panel
@@ -562,6 +695,10 @@ export function setupStageButton(button, { onPick }) {
     set(viewRows["2d"], !in3d, "2D", t("a flat picture, quick on every computer"));
     set(viewRows["3d"], in3d, "3D", t("a little world to look into"), !now.can3d);
     for (const [value, title, hint] of ART_STYLES) set(styleRows[value], art === value, t(title), t(hint));
+    const blocks = document.documentElement.dataset.blocks || "bright";
+    blockHeading.textContent = t("Block colours");
+    blockGroup.setAttribute("aria-label", t("Block colours"));
+    for (const [value, title, hint] of BLOCK_STYLES) set(blockRows[value], blocks === value, t(title), t(hint));
     viewGroup.hidden = Boolean(now.locked); // the teacher picked the view for the class
     styleGroup.hidden = !in3d; // the styles change only the 3D animals
     detailGroup.hidden = !in3d;
@@ -573,10 +710,10 @@ export function setupStageButton(button, { onPick }) {
           ? t("Pick 3D to choose how the animals look.")
           : "";
     note.hidden = !note.textContent;
-    // nothing to choose (one view set by the teacher and no 3D settings to pick): no button
-    button.hidden = Boolean(now.locked) && !in3d;
+    // the block colours can always be picked, so the button stays even with the view locked
   };
   button.popoverTargetElement = panel;
+  panel.addEventListener("toggle", (event) => button.classList.toggle("menu-open", event.newState === "open"));
   panel.addEventListener("beforetoggle", (event) => {
     if (event.newState !== "open") return;
     show();

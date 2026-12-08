@@ -5,7 +5,7 @@
 // block's IR, never written by hand. Opened from Blocks the block leads; from Python the code.
 
 import { api } from "./api.js";
-import { GALLERY_GROUPS, createPreview, galleryEntries, iconImage } from "./blocks.js";
+import { GALLERY_GROUPS, GALLERY_PARENT, createPreview, galleryEntries, iconImage } from "./blocks.js";
 import { Watch } from "./debug.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
@@ -13,10 +13,13 @@ import { speak, voiceLabel } from "./speech.js";
 import { highlightPython } from "./syntax.js";
 
 const GROUP_NAMES = {
+  animal: "The animal's commands",
+  data: "Variables and values",
   motion: "Moving",
   action: "Actions",
-  trick: "The animal's tricks",
-  say: "Saying and printing",
+  trick: "Tricks",
+  say: "Saying",
+  print: "Printing",
   loop: "Loops",
   logic: "Questions and choices",
   sensor: "Looking around",
@@ -200,7 +203,8 @@ export class Gallery {
 
   matches(entry, query) {
     if (!query) return true;
-    const hay = `${entry.words} ${entry.code} ${entry.meaning} ${entry.key} ${t(GROUP_NAMES[entry.family] || "")}`.toLowerCase();
+    const parent = GROUP_NAMES[GALLERY_PARENT[entry.family]] || "";
+    const hay = `${entry.words} ${entry.code} ${entry.meaning} ${entry.key} ${t(GROUP_NAMES[entry.family] || "")} ${parent && t(parent)}`.toLowerCase();
     return query.toLowerCase().split(/\s+/).every((part) => hay.includes(part));
   }
 
@@ -229,18 +233,34 @@ export class Gallery {
       const order = (e) => (e.unlocked ? 0 : e.module || 99);
       const groups = GALLERY_GROUPS.map((family) => [family, shown.filter((e) => e.family === family).sort((a, b) => order(a) - order(b))])
         .filter(([, list]) => list.length);
-      this.list.replaceChildren(
-        ...(groups.length
-          ? groups.map(([family, list]) =>
-              make(
-                "div",
-                { class: "gallery-group gallery-by-group" },
-                make("h3", { style: `--c:${list[0].colour}` }, t(GROUP_NAMES[family] || family)),
-                ...list.map((entry) => this.item(entry)),
-              ),
-            )
-          : [make("p", { class: "gallery-wait" }, t("Nothing found."))]),
-      );
+      // the animal's own commands: one group (its colour), their families as subgroups
+      const parts = [];
+      for (const [family, list] of groups) {
+        const parent = GALLERY_PARENT[family];
+        const subgroup = make("h4", { style: `--c:${list[0].colour}` }, t(GROUP_NAMES[family] || family));
+        if (parent) {
+          let box = parts.find((part) => part.dataset.parent === parent);
+          if (!box) {
+            box = make(
+              "div",
+              { class: "gallery-group gallery-by-group", "data-parent": parent },
+              make("h3", { style: `--c:${list[0].colour}` }, t(GROUP_NAMES[parent] || parent)),
+            );
+            parts.push(box);
+          }
+          box.append(subgroup, ...list.map((entry) => this.item(entry)));
+          continue;
+        }
+        parts.push(
+          make(
+            "div",
+            { class: "gallery-group gallery-by-group" },
+            make("h3", { style: `--c:${list[0].colour}` }, t(GROUP_NAMES[family] || family)),
+            ...list.map((entry) => this.item(entry)),
+          ),
+        );
+      }
+      this.list.replaceChildren(...(parts.length ? parts : [make("p", { class: "gallery-wait" }, t("Nothing found."))]));
       return;
     }
     // later ones by the module that unlocks them ("Module 6"), in order; unknown ones last

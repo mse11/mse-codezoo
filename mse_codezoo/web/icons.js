@@ -27,6 +27,11 @@ const SHAPES = {
   cartoon: `<circle cx="12" cy="12" r="8.8"/><circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/><path d="M8 13.8a4.6 4.6 0 0 0 8 0"/><path d="M16.8 5.6a5 5 0 0 1 2 2.3" opacity="0.6"/>`,
   // an animal's voice: a paw print calling out, with two sound waves
   "animal-voice": `<ellipse cx="8" cy="16" rx="3.6" ry="3" fill="currentColor" stroke="none"/><ellipse cx="3.6" cy="11.4" rx="1.4" ry="1.8" fill="currentColor" stroke="none"/><ellipse cx="6.4" cy="8" rx="1.4" ry="1.9" fill="currentColor" stroke="none"/><ellipse cx="9.8" cy="8" rx="1.4" ry="1.9" fill="currentColor" stroke="none"/><ellipse cx="12.5" cy="11.4" rx="1.4" ry="1.8" fill="currentColor" stroke="none"/><path d="M16 9.5a4 4 0 0 1 0 5M19 6.8a8 8 0 0 1 0 10.4"/>`,
+  // the block colours: a block filled with colour, or a calm one with a coloured edge
+  "blocks-bright": `<path d="M3 7.5a2 2 0 0 1 2-2h3l1.5 1.5h5L16 5.5h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor"/>`,
+  "blocks-quiet": `<path d="M3 7.5a2 2 0 0 1 2-2h3l1.5 1.5h5L16 5.5h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 12h10" opacity="0.6"/>`,
+  "blocks-outline": `<path d="M3 7.5a2 2 0 0 1 2-2h3l1.5 1.5h5L16 5.5h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke-width="2.6"/>`,
+  "blocks-words": `<path d="M3 7.5a2 2 0 0 1 2-2h3l1.5 1.5h5L16 5.5h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke-width="1.2" opacity="0.6"/><path d="M7 12h10" stroke-width="2.6"/>`,
   movie: `<rect x="3" y="9.5" width="18" height="11" rx="2"/><path d="M3.4 9.5L2.9 6.8 19.6 3.6l.6 2.8z"/><path d="M7.2 6l2.6 2.6M11.7 5.1l2.6 2.6M16.2 4.3l2.6 2.6"/><path d="M10 13v4.5l4-2.25z" fill="currentColor"/>`,
 };
 

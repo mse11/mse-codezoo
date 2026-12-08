@@ -26,7 +26,34 @@ const COLOURS = {
   error: "#D65C5C",
   list: "#745BA5",
   trick: "#E6732E",
+  // the animal's own commands (moving, grabbing, saying, looking around, its tricks) all
+  // wear this one colour: they are what the animal itself can do; the families above still
+  // sort them into subgroups (animalColour); print, not the animal's, keeps its own
+  animal: "#4C97FF",
+  print: "#CF63CF",
+  // variables and the values they hold (numbers, text, lists) wear one colour too
+  data: "#FF8C1A",
 };
+// families that share their group's colour, the gallery showing them as its subgroups
+const SHARED_COLOURS = {
+  animal: ["motion", "action", "say", "sensor", "trick"],
+  data: ["variable", "math", "text", "list"],
+};
+// block type -> its family, for a block in a shared colour
+const FAMILY_OF_TYPE = {};
+function animalColour(defs) {
+  return defs.map((def) => {
+    // print has say's purple but isn't the animal's: it writes under the stage
+    if (def.type === "cz_print") return def;
+    for (const [group, families] of Object.entries(SHARED_COLOURS)) {
+      const family = families.find((f) => def.colour === COLOURS[f]);
+      if (!family) continue;
+      FAMILY_OF_TYPE[def.type] = family;
+      return { ...def, colour: COLOURS[group] };
+    }
+    return def;
+  });
+}
 
 const MATH_OPS = ["+", "-", "*", "/", "//", "%", "**"];
 const COMPARE_OPS = ["==", "!=", "<", "<=", ">", ">="];
@@ -175,28 +202,120 @@ const label = (words, cub) => {
   const icon = cub.split(" ")[0];
   return cubIcons ? `${ICON_MARK}${icon}${ICON_MARK}${cub.slice(icon.length).trim()}` : pic(icon, words);
 };
-// The picture on a block: a line drawing in black on a small white disc, readable on every
-// block colour and in light and dark (like the white fields for numbers and text). The
-// drawings live in block-icons.js (a designer edits them: `codezoo icons export`/`import`);
-// a key without a drawing is set as text.
-const LINE_ICONS = Object.fromEntries(
-  Object.entries(BLOCK_ICONS).map(([key, icon]) => [key, icon.draw ?? { text: icon.text ?? key }]),
-);
-// the picture on a white disc, as an SVG image (made once per picture)
-const ICON_SIZE = 26;
+// The picture on a block: a line drawing on a small pale disc of the icon's colour, with a
+// dark ring, readable on every block colour and in light and dark (like the white fields for
+// numbers and text). Lines are a dark shade of the colour and solid parts (fill="#000" in the
+// drawing) the colour itself; colours the designer gave a shape stay. The drawings live in
+// block-icons.js (a designer edits them: `codezoo icons export`/`import`); a key without a
+// drawing is set as text.
+const mixColour = (hex, other, amount) => {
+  const parts = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [a, b] = [parts(hex), parts(other)];
+  return `#${a.map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, "0")).join("")}`;
+};
+export const iconColours = (colour = "#000000") => ({
+  colour,
+  ink: mixColour(colour, "#000000", 0.5),
+  pale: mixColour(colour, "#ffffff", 0.82),
+});
+// --- icon fit (start): block_icons.py copies this part into the designer's preview sheet
+// Each drawing is measured, then centred on its disc and scaled to fill it (designers don't
+// all leave the same air around a drawing), with the same line width on every icon (LINE
+// units of the 44-unit disc). The disc is round, so the fit goes by the drawing's outline:
+// its points (sampled along every shape) all stay inside the ring, with a little air.
+const LINE = 2.9;
+// a round drawing (a ring of its own, an octagon) stays smaller, so it doesn't read as a
+// second ring
+const FIT = { radius: 17.2, round: 14.6, most: 2.4 };
+// the smallest circle around some points (Welzl, incrementally): {x, y, r}
+function enclosingCircle(points) {
+  const inside = (c, p) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + 1e-7;
+  const two = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.hypot(a.x - b.x, a.y - b.y) / 2 });
+  const three = (a, b, c) => {
+    const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    if (Math.abs(d) < 1e-12) return [two(a, b), two(a, c), two(b, c)].sort((m, n) => n.r - m.r)[0];
+    const sq = (p) => p.x * p.x + p.y * p.y;
+    const x = (sq(a) * (b.y - c.y) + sq(b) * (c.y - a.y) + sq(c) * (a.y - b.y)) / d;
+    const y = (sq(a) * (c.x - b.x) + sq(b) * (a.x - c.x) + sq(c) * (b.x - a.x)) / d;
+    return { x, y, r: Math.hypot(a.x - x, a.y - y) };
+  };
+  // a fixed shuffle, so an icon always comes out the same
+  const pts = points.map((p, i) => [((i * 2654435761) >>> 0) % 4096, p]).sort((m, n) => m[0] - n[0]).map(([, p]) => p);
+  let c = { x: pts[0].x, y: pts[0].y, r: 0 };
+  for (let i = 1; i < pts.length; i++) {
+    if (inside(c, pts[i])) continue;
+    c = { x: pts[i].x, y: pts[i].y, r: 0 };
+    for (let j = 0; j < i; j++) {
+      if (inside(c, pts[j])) continue;
+      c = two(pts[i], pts[j]);
+      for (let k = 0; k < j; k++) if (!inside(c, pts[k])) c = three(pts[i], pts[j], pts[k]);
+    }
+  }
+  return c;
+}
+// the scale and offset that centre a drawing on the disc: the smallest circle around its
+// outline (points sampled along every shape) goes in the middle, as big as the ring allows.
+export function fitOf(group) {
+  const toGroup = group.getCTM().inverse();
+  const points = [];
+  for (const shape of group.querySelectorAll("path, circle, ellipse, rect, line, polyline, polygon")) {
+    const matrix = toGroup.multiply(shape.getCTM());
+    const length = shape.getTotalLength();
+    const steps = Math.max(16, Math.min(120, Math.ceil(length * 3)));
+    for (let i = 0; i <= steps; i++) {
+      const point = shape.getPointAtLength((length * i) / steps);
+      points.push(new DOMPoint(point.x, point.y).matrixTransform(matrix));
+    }
+  }
+  if (!points.length) return null;
+  const circle = enclosingCircle(points);
+  if (!(circle.r > 0)) return null;
+  const rim = points.filter((p) => Math.hypot(p.x - circle.x, p.y - circle.y) > circle.r * 0.88).length;
+  const radius = rim > points.length * 0.3 ? FIT.round : FIT.radius;
+  const scale = Math.min((radius - LINE / 2) / circle.r, FIT.most);
+  return { scale, x: 22 - circle.x * scale, y: 22 - circle.y * scale };
+}
+// --- icon fit (end)
+export function iconFit(draw) {
+  let fit = null;
+  try {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("style", "position:absolute;left:-9999px;top:0;width:24px;height:24px;visibility:hidden");
+    const group = document.createElementNS(NS, "g");
+    group.innerHTML = draw;
+    svg.appendChild(group);
+    document.body.appendChild(svg);
+    fit = fitOf(group);
+    svg.remove();
+  } catch {
+    fit = null; // no page to measure on: the drawing as it is on its grid
+  }
+  return fit ?? { scale: 1.5417, x: 3.5, y: 3.5 };
+}
+// the picture on its disc, as an SVG image (made once per picture)
+const ICON_SIZE = 32;
 const iconImages = new Map();
 export function iconImage(icon) {
   if (!iconImages.has(icon)) {
-    const drawing = LINE_ICONS[icon] ?? { text: icon };
-    const inner =
-      typeof drawing === "string"
-        ? `<g transform="translate(8 8) scale(1.1667)" fill="none" stroke="#000" stroke-width="2.1" ` +
-          `stroke-linecap="round" stroke-linejoin="round">${drawing}</g>`
-        : `<text x="22" y="23" font-size="${drawing.text.length > 1 ? 19 : 24}" font-weight="700" text-anchor="middle" ` +
-          `dominant-baseline="central" fill="#000" font-family="system-ui,'Segoe UI',sans-serif">${drawing.text}</text>`;
+    const data = BLOCK_ICONS[icon] ?? { text: icon };
+    const { colour, ink, pale } = iconColours(data.colour ?? "#555555");
+    let inner;
+    if (data.draw) {
+      const { scale, x, y } = iconFit(data.draw);
+      const r = (n) => Math.round(n * 1000) / 1000;
+      inner =
+        `<g transform="translate(${r(x)} ${r(y)}) scale(${r(scale)})" fill="none" stroke="${ink}" ` +
+        `stroke-width="${r(LINE / scale)}" stroke-linecap="round" stroke-linejoin="round">` +
+        `${data.draw.replaceAll('fill="#000"', `fill="${colour}"`)}</g>`;
+    } else {
+      inner =
+        `<text x="22" y="23" font-size="${data.text.length > 1 ? 23 : 30}" font-weight="700" text-anchor="middle" ` +
+        `dominant-baseline="central" fill="${ink}" font-family="system-ui,'Segoe UI',sans-serif">${data.text}</text>`;
+    }
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">` +
-      `<circle cx="22" cy="22" r="21" fill="#ffffff"/>${inner}</svg>`;
+      `<circle cx="22" cy="22" r="21" fill="${pale}" stroke="${ink}" stroke-width="1.5"/>${inner}</svg>`;
     iconImages.set(icon, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   }
   return iconImages.get(icon);
@@ -214,10 +333,10 @@ function withIcons(defs) {
   });
 }
 // the animals' tricks and the sensors, each with its picture: a menu block's disc follows
-// the option picked (cz_menu_icon); "trick-swing", "sensor-is_blocked" in LINE_ICONS
+// the option picked (cz_menu_icon); "trick-swing", "sensor-is_blocked" in BLOCK_ICONS
 const menuPicture = (menu, value) => {
   const key = `${menu === "SENSOR" ? "sensor" : "trick"}-${value}`;
-  return key in LINE_ICONS ? key : menu === "SENSOR" ? "sensor-is_blocked" : "trick";
+  return key in BLOCK_ICONS ? key : menu === "SENSOR" ? "sensor-is_blocked" : "trick";
 };
 const trickOptions = (names) => names.map((name) => [name, name]);
 if (!Blockly.Extensions.isRegistered("cz_menu_icon")) {
@@ -243,7 +362,7 @@ if (!Blockly.Extensions.isRegistered("cz_menu_icon")) {
 // the colour family of a block, for the colour-linked code pane (each also has a pattern)
 const FAMILY = {
   cz_step: "motion", cz_turn_left: "motion", cz_turn_right: "motion", cz_grab: "action",
-  cz_say: "say", cz_print: "say", cz_repeat: "loop", cz_while: "loop", cz_for_each: "loop",
+  cz_say: "say", cz_print: "print", cz_repeat: "loop", cz_while: "loop", cz_for_each: "loop",
   cz_if: "logic", cz_if_else: "logic",
 };
 if (!Blockly.Extensions.isRegistered("cz_cub_var")) {
@@ -317,8 +436,23 @@ const statement = { previousStatement: null, nextStatement: null };
 const value = { output: null };
 const dropdown = (name, options) => ({ type: "field_dropdown", name, options: options.map((o) => [o, o]) });
 
+// "Quiet" block colours (Stage view panel, look.js): each block carries its colour as
+// --blk on its own SVG group, and style.css then draws a calm tint inside a coloured edge
+// (html[data-blocks="quiet"]); "Bright" ignores it. A shadow block (a value in a socket)
+// carries its own too: a filled one (a text pill, "Yum!") is calmed like a block, a white
+// one (a number oval) stays white.
+const BlockSvg = Blockly.BlockSvg?.prototype;
+if (BlockSvg && !BlockSvg.czQuiet) {
+  const applyColour = BlockSvg.applyColour;
+  BlockSvg.applyColour = function czApplyColour(...args) {
+    const result = applyColour.apply(this, args);
+    this.getSvgRoot()?.style.setProperty("--blk", this.getColour());
+    return result;
+  };
+  BlockSvg.czQuiet = true;
+}
 export function defineBlocks() {
-  Blockly.common.defineBlocksWithJsonArray(withIcons([
+  Blockly.common.defineBlocksWithJsonArray(withIcons(animalColour([
     {
       type: "cz_handler",
       message0: pic("⚡", "when %1"),
@@ -450,7 +584,7 @@ export function defineBlocks() {
       message0: pic("🖨️", "print %1"),
       args0: [{ type: "input_value", name: "TEXT" }],
       inputsInline: true,
-      colour: COLOURS.say,
+      colour: COLOURS.print,
       tooltip: `print() · ${t("Write a line under the stage.")}`,
       ...statement,
     },
@@ -911,7 +1045,7 @@ export function defineBlocks() {
       tooltip: t("Code that has no block yet. It is kept exactly as typed."),
       ...value,
     },
-  ]));
+  ])));
 }
 
 const DARK = Blockly.Theme.defineTheme("codezoo-dark", {
@@ -1406,7 +1540,12 @@ const GALLERY_EXAMPLES = {
 };
 const galleryState = (key) => structuredClone(GALLERY_EXAMPLES[key] || PALETTE[key]);
 
-export const GALLERY_GROUPS = ["motion", "action", "trick", "say", "loop", "logic", "sensor", "variable", "math", "text", "list", "func", "error", "note"];
+// the gallery's groups, in order; the animal's own commands, and variables with their
+// values, are each one group with subgroups
+export const GALLERY_GROUPS = ["motion", "action", "say", "sensor", "trick", "print", "loop", "logic", "variable", "math", "text", "list", "func", "error", "note"];
+export const GALLERY_PARENT = Object.fromEntries(
+  Object.entries(SHARED_COLOURS).flatMap(([group, families]) => families.map((family) => [family, group])),
+);
 
 // Every palette entry as the gallery shows it: built in an invisible workspace from the very
 // toolbox entry the palette uses, so its words, colour and tooltip are the palette's, and its
@@ -1460,7 +1599,7 @@ export function galleryEntries(names = {}, { game = false } = {}) {
         type: block.type,
         statement,
         colour: block.getColour(),
-        family: FAMILY_OF_COLOUR[String(block.getColour()).toLowerCase()] || "note",
+        family: FAMILY_OF_TYPE[block.type] || FAMILY_OF_COLOUR[String(block.getColour()).toLowerCase()] || "note",
         icon: ownPicture(block),
         // "…": an empty socket; a note shows its own words (its text is in a hidden field too)
         words: block.type === "cz_note" ? t("A note over several lines") : wordsOnly(block),

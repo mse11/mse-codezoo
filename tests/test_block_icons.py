@@ -1,6 +1,8 @@
 """The block icons for a designer (mse_codezoo/block_icons.py): exported as SVG files, the
 designer's files read back, only plain shapes kept."""
 
+import json
+import re
 import shutil
 
 import pytest
@@ -25,6 +27,28 @@ def test_every_icon_has_a_unique_name_and_a_drawing_or_a_sign():
     assert len(names) == len(set(names)) and len(icons) > 40
     assert all(("draw" in icon) != ("text" in icon) for icon in icons.values())
     assert all(icon["about"] for icon in icons.values())
+    assert all(re.fullmatch(r"#[0-9a-f]{6}", icon["colour"]) for icon in icons.values())
+
+
+def test_the_files_are_drawn_in_the_icons_colours_and_a_new_colour_is_read_back(
+    icons_file, tmp_path
+):
+    folder = tmp_path / "out"
+    bi.export_icons(folder)
+    step = next(icon for icon in bi.load_icons().values() if icon["name"] == "step")
+    colour, ink, _ = bi.icon_colours(step)
+    text = (folder / "step.svg").read_text(encoding="utf-8")
+    assert f'stroke="{ink}"' in text and f'fill="{colour}"' in text and '"#000"' not in text
+    listing = json.loads((folder / "icons.json").read_text(encoding="utf-8"))
+    entry = next(e for e in listing if e["file"] == "step.svg")
+    assert entry["colour"] == colour
+    entry["colour"] = "#E53935"
+    (folder / "icons.json").write_text(json.dumps(listing), encoding="utf-8")
+    report = bi.import_icons(folder)
+    # only the colour changed: the drawing, still in the old colours, reads back as it was
+    assert report.changed == [("step colour", colour, "#e53935")]
+    now = next(icon for icon in bi.load_icons().values() if icon["name"] == "step")
+    assert now["colour"] == "#e53935" and now["draw"] == step["draw"]
 
 
 def test_an_untouched_export_reads_back_without_changes(icons_file, tmp_path):
@@ -57,13 +81,41 @@ def test_a_redrawn_icon_is_read_back_and_only_shapes_are_kept(icons_file, tmp_pa
     report = bi.import_icons(folder)
     assert [name for name, _, _ in report.changed] == ["step"]
     drawn = next(icon for icon in bi.load_icons().values() if icon["name"] == "step")["draw"]
-    assert drawn == '<g><path d="M12 21V4M5 11l7-7 7 7"/></g>'
+    # its colours stay (from the class rule, the attribute and the style attribute)
+    assert drawn == (
+        '<g><path d="M12 21V4M5 11l7-7 7 7" fill="red" stroke="#ff0000" opacity="0.5"/></g>'
+    )
     assert not any(
         word in drawn for word in ("script", "style", "onclick", "image", "href", "inkscape")
     )
     assert any("<script>" in note for note in report.notes) and any(
         "<image>" in note for note in report.notes
     )
+
+
+def test_a_coloured_icon_keeps_its_flat_colours_but_not_a_gradient(icons_file, tmp_path):
+    folder = tmp_path / "out"
+    folder.mkdir()
+    # as Illustrator saves it: class rules in a <style> block; a gradient fill
+    (folder / "say.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+        "<defs><style>.cls-1{fill:#4dd0e1;stroke:#00838f;stroke-width:1.5px}"
+        ".cls-2, .cls-3 { fill: #FFF }</style>"
+        '<linearGradient id="g"><stop offset="0"/></linearGradient></defs>'
+        '<path class="cls-1" d="M3 5h12l6 7-6 7H3z"/>'
+        '<circle class="cls-2" cx="8" cy="12" r="2"/>'
+        '<rect x="1" y="1" width="2" height="2" fill="url(#g)"/>'
+        "</svg>",
+        encoding="utf-8",
+    )
+    report = bi.import_icons(folder)
+    drawn = next(icon for icon in bi.load_icons().values() if icon["name"] == "say")["draw"]
+    assert drawn == (
+        '<path d="M3 5h12l6 7-6 7H3z" fill="#4dd0e1" stroke="#00838f" stroke-width="1.5"/>'
+        '<circle cx="8" cy="12" r="2" fill="#fff"/>'
+        '<rect x="1" y="1" width="2" height="2"/>'
+    )
+    assert any("flat colour" in note for note in report.notes)
 
 
 def test_a_drawing_on_another_grid_is_scaled_onto_24(icons_file, tmp_path):
@@ -108,3 +160,14 @@ def test_cli_exports_and_imports(icons_file, tmp_path):
     assert exported.exit_code == 0 and "icons" in exported.output
     dry = runner.invoke(main, ["icons", "import", str(folder), "--dry-run"])
     assert dry.exit_code == 0 and "Would change 0 icon(s)" in dry.output
+
+
+def test_the_preview_sheet_fits_drawings_with_the_apps_own_code(tmp_path):
+    # blocks.js's fit (centred on the disc, as big as the ring allows) is copied into the sheet
+    bi.export_icons(tmp_path)
+    sheet = (tmp_path / "preview.html").read_text(encoding="utf-8")
+    assert "function fitOf(group)" in sheet and "function enclosingCircle" in sheet
+    assert "export " not in sheet.split("<script>", 1)[1]
+    assert sheet.count('<g class="fit"') == 2 * sum(
+        "draw" in icon for icon in bi.load_icons().values()
+    )

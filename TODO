@@ -1,3 +1,11 @@
 CODE:
 step(4)
 grab()
+
+
+Blocks and Commands are groupped. I think blocks should share some icons picture and maybe enhance it . For examples 
+* 'steps' have feet.icon 
+* 'turmn_left' has feet with arrow to left
+* 'turmn_right' has feet with arrow to right
+
+ 

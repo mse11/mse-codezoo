@@ -62,6 +62,60 @@
   color-scheme: dark;
 }
 
+
+/* The dark colour themes (Look and feel, Colours): each is dark mode (data-theme="dark", so
+   every dark rule applies) with its own colours on top (data-palette). A darker frame behind
+   lighter panels keeps the stage, blocks, Python and console apart. */
+:root[data-palette="night-safari"] {
+  --bg: #131624; --panel: #1C2033; --panel-head: #22273D; --text: #F8FAFC; --muted: #94A3B8;
+  --border: #313854; --border-subtle: #262C42; --accent: #22C55E; --accent-text: #052E16;
+  --link: #60A5FA; --tile: #2B3E32; --tile-alt: #233329; --tile-line: #385242; --stage-bg: #18241E;
+}
+:root[data-palette="cozy-campfire"] {
+  --bg: #181412; --panel: #231E1B; --panel-head: #2B2420; --text: #FAF5F0; --muted: #A89F96;
+  --border: #3D352E; --border-subtle: #2E2722; --accent: #F59E0B; --accent-text: #271702;
+  --link: #FBBF24; --tile: #332E24; --tile-alt: #2A261E; --tile-line: #474032; --stage-bg: #211E17;
+}
+:root[data-palette="deep-ocean"] {
+  --bg: #0E171D; --panel: #15222B; --panel-head: #1A2A36; --text: #F0F9FF; --muted: #8FAAB8;
+  --border: #27414F; --border-subtle: #1D313D; --accent: #10B981; --accent-text: #022C22;
+  --link: #38BDF8; --tile: #203844; --tile-alt: #1A2E38; --tile-line: #2C4D5E; --stage-bg: #12222A;
+}
+:root[data-palette="cosmic-space"] {
+  --bg: #0F0E17; --panel: #1A1829; --panel-head: #211E33; --text: #FFFFFE; --muted: #A7A9BE;
+  --border: #3E395E; --border-subtle: #2B2742; --accent: #A855F7; --accent-text: #FFFFFF;
+  --link: #C084FC; --tile: #2C2844; --tile-alt: #242138; --tile-line: #433D66; --stage-bg: #161424;
+}
+/* the stage and the block workspace take the theme's colours too */
+:root[data-theme="dark"][data-palette] .stage.stage-3d { background: linear-gradient(color-mix(in srgb, var(--link) 18%, var(--stage-bg)), var(--stage-bg)); }
+:root[data-theme="dark"][data-palette] .blocklyMainBackground { fill: color-mix(in srgb, #000 18%, var(--panel)) !important; }
+:root[data-theme="dark"][data-palette] .blocklyFlyoutBackground { fill: var(--panel) !important; }
+:root[data-theme="dark"][data-palette] .blocklyToolboxDiv { background: var(--panel) !important; }
+/* The light colour themes: light mode with their own colours. A lightly tinted frame
+   around pure white panels with a 1px coloured edge keeps the panes apart without shadows;
+   the theme's accent colours the Run button, the picked mode and the shown panes. */
+:root[data-palette="sunny-meadow"] {
+  --bg: #FBF9F4; --panel: #ffffff; --text: #1E2421; --muted: #5A655E; --border: #DCE5D8;
+  --accent: #16A34A; --accent-text: #ffffff; --link: #16A34A; --pill: #E6F4EA;
+}
+:root[data-palette="morning-sky"] {
+  --bg: #F2F7FB; --panel: #ffffff; --text: #16222E; --muted: #53667A; --border: #D3E2F0;
+  --accent: #0284C7; --accent-text: #ffffff; --link: #0284C7; --pill: #E0F2FE;
+}
+:root[data-palette="peach-sorbet"] {
+  --bg: #FFF8F2; --panel: #ffffff; --text: #291D18; --muted: #6E584E; --border: #F2D8C4;
+  --accent: #EA580C; --accent-text: #ffffff; --link: #EA580C; --pill: #FFEDD5;
+}
+:root[data-palette="botanical-mint"] {
+  --bg: #F3F9F6; --panel: #ffffff; --text: #15241E; --muted: #4F665C; --border: #CEE3D8;
+  --accent: #0D9488; --accent-text: #ffffff; --link: #0D9488; --pill: #CCFBF1;
+}
+/* the page: the theme's soft tint, a touch of its accent towards one corner */
+:root[data-theme="light"][data-palette] body {
+  background: linear-gradient(135deg, var(--bg) 40%, color-mix(in srgb, var(--link) 9%, var(--bg))) fixed;
+}
+:root[data-theme="light"][data-palette] .pane-toggles button[aria-pressed="true"] { background: var(--pill); }
+
 * { box-sizing: border-box; }
 
 html, body { height: 100%; }
@@ -617,18 +671,21 @@ html[data-cub="true"] .block-line { display: none; }
 /* each word in the colour of its block (blocks.js COLOURS): on the dark theme the very
    block colours, on the light one darker shades of them, so the text stays easy to read */
 .syn-motion { color: var(--blk-motion); }
-.syn-action { color: var(--blk-action); }
-.syn-say { color: var(--blk-say); }
-.syn-sensor { color: var(--blk-sensor); }
+/* the animal's own commands share one colour, like their blocks; print keeps its own */
+.syn-action { color: var(--blk-motion); }
+.syn-say { color: var(--blk-motion); }
+.syn-print { color: var(--blk-say); }
+.syn-sensor { color: var(--blk-motion); }
 .syn-loop { color: var(--blk-loop); }
 .syn-logic { color: var(--blk-logic); }
 .syn-func { color: var(--blk-func); }
 .syn-error { color: var(--blk-error); }
-.syn-list { color: var(--blk-list); }
+/* variables and the values they hold share one colour, like their blocks */
+.syn-list { color: var(--blk-variable); }
 .syn-variable { color: var(--blk-variable); }
-.syn-math { color: var(--blk-math); }
-.syn-text { color: var(--blk-text); }
-.syn-trick { color: var(--blk-trick); }
+.syn-math { color: var(--blk-variable); }
+.syn-text { color: var(--blk-variable); }
+.syn-trick { color: var(--blk-motion); }
 .syn-note { color: var(--blk-note); font-style: italic; }
 .syn-keyword, .syn-strong { font-weight: 700; }
 :root {
@@ -812,6 +869,23 @@ html[data-targets="true"] .detail-switch button { height: 2.4rem; min-width: 2.4
 html[data-cub="true"] .detail-switch { display: none; }
 
 /* the 🗣️ voice panel under its top-bar button (look.js setupVoiceButton) */
+/* Look and feel, Colours (look.js themePicker): a round picture per theme, its name below */
+.theme-field { display: flex; flex-direction: column; gap: 0.35rem; }
+.theme-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.theme-pick {
+  display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 5.2rem; min-height: 0;
+  padding: 0.35rem 0.2rem; border: 2px solid transparent; border-radius: 0.7rem; background: transparent;
+  color: var(--text); font-size: 0.8em; line-height: 1.15; text-align: center;
+}
+.theme-pick:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.theme-pick[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 700; }
+.theme-swatch svg { width: 2.4rem; height: 2.4rem; display: block; }
+/* the colours menu and its top bar button show the same pictures, at the size of their neighbours */
+.theme-panel .theme-swatch svg { width: 1.6em; height: 1.6em; }
+.theme-panel { max-height: calc(100vh - 5rem); overflow-y: auto; }
+.theme-group-heading { margin: 0.5rem 0 0.1rem; padding-top: 0.4rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85em; font-weight: 700; }
+.theme-button .theme-swatch svg { width: 1.45em; height: 1.45em; }
+.theme-button { display: inline-flex; align-items: center; justify-content: center; }
 .voice-panel {
   position: fixed;
   inset: auto;
@@ -820,12 +894,18 @@ html[data-cub="true"] .detail-switch { display: none; }
   width: 15rem;
   max-width: calc(100vw - 16px);
   padding: 0.7rem 0.8rem;
-  border: 1px solid var(--border);
+  /* a shade apart from the page and a clear edge, so it reads as its button's menu */
+  border: 1px solid color-mix(in srgb, var(--text) 28%, var(--panel));
   border-radius: 0.8rem;
-  background: var(--panel);
+  background: color-mix(in srgb, var(--text) 7%, var(--panel));
   color: var(--text);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   font-size: 0.85rem;
+}
+/* the button whose menu is open stays lit while it is */
+button.menu-open {
+  background: color-mix(in srgb, var(--text) 12%, var(--panel));
+  border-color: color-mix(in srgb, var(--text) 28%, var(--panel));
 }
 .voice-panel .voice-name { margin: 0 0 0.5rem; font-weight: 700; }
 .voice-panel .voice-row { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; margin: 0.5rem 0; }
@@ -1266,8 +1346,9 @@ html[data-cub="true"] button, html[data-cub="true"] select { min-height: 3rem; m
 .code-tints { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .code-tint { position: absolute; left: 0; right: 0; border-left: 6px solid var(--tint); background: color-mix(in srgb, var(--tint) 16%, transparent); }
 .code-tint.family-motion { --tint: #4C97FF; }
-.code-tint.family-action { --tint: #FFAB19; border-left-style: dashed; }
-.code-tint.family-say { --tint: #CF63CF; border-left-style: double; }
+.code-tint.family-action { --tint: #4C97FF; border-left-style: dashed; }
+.code-tint.family-say { --tint: #4C97FF; border-left-style: double; }
+.code-tint.family-print { --tint: #CF63CF; }
 .code-tint.family-loop {
   --tint: #59C059; border-left: 0; padding-left: 6px;
   background:
@@ -1281,6 +1362,57 @@ html[data-cub="true"] button, html[data-cub="true"] select { min-height: 3rem; m
 }
 /* a tapped code line: its block glows */
 .cz-wiggle .blocklyPath { animation: cz-glow 0.7s ease-in-out; }
+/* "Quiet" block colours (Stage view panel): a calm tint of the block's colour inside an
+   edge of the colour itself, fewer loud colours on the screen; the icon keeps its colour */
+html[data-blocks="quiet"] .blocklyDraggable:not(.blocklyShadow) > .blocklyPath {
+  fill: color-mix(in srgb, var(--blk) 22%, var(--panel)) !important;
+  stroke: var(--blk) !important;
+  stroke-width: 2px;
+}
+/* the block's own words only: a field's words stay as they are in its white box */
+html[data-blocks="quiet"] .blocklyDraggable:not(.blocklyShadow) > .blocklyLabelField > .blocklyText { fill: var(--text) !important; }
+/* a filled value in a socket (a text pill, "Yum!"): calm like the blocks in every quiet style;
+   a white one (a number oval) stays as it is */
+html[data-blocks="quiet"] .blocklyShadow > .blocklyPath:not([fill="#fff"]) {
+  fill: color-mix(in srgb, var(--blk) 22%, var(--panel)) !important; stroke: var(--blk) !important; stroke-width: 1.5px;
+}
+html[data-blocks="outline"] .blocklyShadow > .blocklyPath:not([fill="#fff"]) {
+  fill: color-mix(in srgb, var(--text) 9%, var(--panel)) !important; stroke: var(--blk) !important; stroke-width: 1.5px;
+}
+html[data-blocks="words"] .blocklyShadow > .blocklyPath:not([fill="#fff"]) {
+  fill: color-mix(in srgb, var(--text) 9%, var(--panel)) !important; stroke: var(--border) !important; stroke-width: 1px;
+}
+html[data-blocks="quiet"] .blocklyShadow > .blocklyLabelField > .blocklyText,
+html[data-blocks="outline"] .blocklyShadow > .blocklyLabelField > .blocklyText { fill: var(--text) !important; }
+html[data-blocks="words"] .blocklyShadow > .blocklyLabelField > .blocklyText { fill: var(--blk) !important; }
+html[data-blocks="quiet"] .gallery-chip {
+  background: color-mix(in srgb, var(--c) 22%, var(--panel)); color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+/* "Outline": every block the same neutral fill, its colour only on the edge and the picture */
+html[data-blocks="outline"] .blocklyDraggable:not(.blocklyShadow) > .blocklyPath {
+  fill: color-mix(in srgb, var(--text) 9%, var(--panel)) !important;
+  stroke: var(--blk) !important;
+  stroke-width: 2.5px;
+}
+/* the block's own words only: a field's words stay as they are in its white box */
+html[data-blocks="outline"] .blocklyDraggable:not(.blocklyShadow) > .blocklyLabelField > .blocklyText { fill: var(--text) !important; }
+html[data-blocks="outline"] .gallery-chip {
+  background: color-mix(in srgb, var(--text) 9%, var(--panel)); color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+/* "Coloured words": a neutral block with a plain edge, the words in the block's colour */
+html[data-blocks="words"] .blocklyDraggable:not(.blocklyShadow) > .blocklyPath {
+  fill: color-mix(in srgb, var(--text) 9%, var(--panel)) !important;
+  stroke: var(--border) !important;
+  stroke-width: 1.5px;
+}
+/* the block's own words only: a field's words stay as they are in its white box */
+html[data-blocks="words"] .blocklyDraggable:not(.blocklyShadow) > .blocklyLabelField > .blocklyText { fill: var(--blk) !important; }
+html[data-blocks="words"] .gallery-chip {
+  background: color-mix(in srgb, var(--text) 9%, var(--panel)); color: var(--c);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
 @keyframes cz-glow {
   50% { filter: drop-shadow(0 0 6px #ffd400) drop-shadow(0 0 2px #ffd400); }
 }
@@ -1537,6 +1669,6 @@ html[data-motion="reduce"] .stage-svg .body.poked, html[data-motion="reduce"] .s
 
 /* a block's picture in the gallery: the white disc of the block itself (blocks.js iconImage) */
 .gallery-chip { display: inline-flex; align-items: center; gap: 0.3em; }
-.chip-icon { width: 1.35em; height: 1.35em; flex: none; }
-.gallery-card h3 .chip-icon { width: 1.5em; height: 1.5em; margin-right: 0.3em; vertical-align: middle; }
+.chip-icon { width: 1.8em; height: 1.8em; flex: none; }
+.gallery-card h3 .chip-icon { width: 1.9em; height: 1.9em; margin-right: 0.3em; vertical-align: middle; }
 .chip-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

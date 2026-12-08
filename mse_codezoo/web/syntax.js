@@ -11,7 +11,8 @@
 const FAMILY_WORDS = {
   motion: ["step", "turn_left", "turn_right"],
   action: ["grab"],
-  say: ["print", "say"],
+  say: ["say"],
+  print: ["print"],
   sensor: ["is_blocked", "item_here", "item_ahead"],
   loop: ["for", "while", "break", "continue", "in", "range", "async", "await"],
   logic: ["if", "elif", "else", "and", "or", "not", "is", "True", "False", "None", "bool"],

@@ -1677,8 +1677,8 @@ def icons_export(folder: Path) -> None:
     from mse_codezoo.block_icons import export_icons
 
     count = export_icons(folder)
-    click.echo(f"Wrote {count} icons to {folder}: an .svg each, preview.html and README.txt.")
-    click.echo(f"The designer edits the .svg files; then `codezoo icons import {folder}`.")
+    click.echo(f"Wrote {count} icons to {folder}: .svg files, icons.json, preview.html, README")
+    click.echo(f"The designer edits the .svg files and colours: `codezoo icons import {folder}`")
 
 
 @icons.command("import")
