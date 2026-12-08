@@ -17,7 +17,7 @@ from typing import Any
 from mse_codezoo import qr
 from mse_codezoo.game import reskin_source, world_to_json
 from mse_codezoo.i18n import current, t
-from mse_codezoo.levels import Level, animal_names, core_animals, load_pack, solution_path
+from mse_codezoo.levels import Level, animal_names, load_pack, solution_path
 from mse_codezoo.profiles import module_name
 from mse_codezoo.story import picture
 
@@ -94,9 +94,12 @@ def normalize_code(text: str) -> str:
 
 
 def _chosen(animal: str, levels: list[Level]) -> dict[str, Level]:
+    # the animals a level can be played with, as core_animals gives them; the animal packs
+    # are listed once here, not once per level (that read the disk thousands of times)
+    everyone = animal_names()
     by_module: dict[str, Level] = {}
     for level in levels:
-        if animal not in core_animals(level):
+        if animal not in ([level.animal] if level.signature else everyone):
             continue
         chosen = by_module.get(level.module)
         if chosen is None or (level.signature and not chosen.signature):

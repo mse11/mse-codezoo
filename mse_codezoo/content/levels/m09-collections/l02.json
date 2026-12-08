@@ -77,7 +77,8 @@
     "dict",
     "get",
     "items",
-    "set_of"
+    "set_of",
+    "tuple_of"
   ],
   "hints": [
     "found = [] makes an empty list; found.append(x) adds to it.",

@@ -71,7 +71,8 @@
     "dict",
     "get",
     "items",
-    "set_of"
+    "set_of",
+    "tuple_of"
   ],
   "hints": [
     "(2, \"left\") is a pair. `for steps, turn in plan:` splits each pair.",

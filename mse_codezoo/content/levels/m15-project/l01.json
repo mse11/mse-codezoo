@@ -86,6 +86,7 @@
     "get",
     "items",
     "set_of",
+    "tuple_of",
     "lambda",
     "yield",
     "class",

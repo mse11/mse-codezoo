@@ -300,6 +300,13 @@ BADGE_ART = {
         '<path d="M86 14 V48 Q86 62 72 62 H22" fill="none"/>'
         f'<path d="M34 40 L8 62 L34 84 Z" {FILL}/>'
     ),
+    # yield: return's arrow, with the values that come out one at a time waiting above it
+    "back-each": (
+        '<path d="M86 14 V48 Q86 62 72 62 H22" fill="none"/>'
+        f'<path d="M34 40 L8 62 L34 84 Z" {FILL}/>'
+        f'<circle cx="22" cy="20" r="9" {FILL}/>'
+        f'<circle cx="52" cy="20" r="9" {FILL}/>'
+    ),
     "lambda": '<path d="M18 12 Q38 10 48 34 L78 92 M50 40 L22 92" fill="none" stroke-width="4"/>',
     "gift": (
         f'<rect x="10" y="36" width="80" height="56" rx="6" {FILL}/>'
@@ -407,30 +414,12 @@ DESIGN = {
     "match": with_badge("question", "three"),
     "case": with_badge("question", "tag"),
     "case-else": with_badge("question", "any"),
-    # variables and values: the box
-    "set": with_badge("box", "into"),
-    "change": with_badge("box", "updown"),
-    "global": with_badge("box", "outside"),
-    "text-of": with_badge("box", "letter"),
-    # containers: lists are a card of rows
-    "append": with_badge("list", "plus"),
-    "how-many": with_badge("list", "count"),
-    # dictionaries: the card, its rows keys and values
-    "get": with_badge("dict", "key"),
-    "pairs": with_badge("dict", "pair"),
-    # commands of your own: the block
-    "teach": with_badge("block", "pencil"),
-    "do": with_badge("block", "play"),
-    "answer-of": with_badge("block", "bulb"),
-    "give-back": with_badge("block", "back"),
-    "lambda": with_badge("block", "lambda"),
-    "hand-out": with_badge("block", "gift"),
-    "import": with_badge("block", "book"),
-    "when": with_badge("block", "bolt"),
+    # variables, lists, dictionaries and sets are signs in block-icons.js, not drawings:
+    # "var" with a badge for its kind (=, "abc", [0,1..n], {k:v}, {k}), shared by the group's blocks
+    # commands of your own are signs in block-icons.js: "fvar" with its drawn badge ("class" for a class, "mod" in brown for import)
     # things that take time (async): the stopwatch
     "teach-async": with_badge("stopwatch", "pencil"),
     "wait-for": with_badge("stopwatch", "hourglass"),
-    "class": with_badge("block", "house"),
     # errors: the warning sign
     "raise": with_badge("warning", "throw"),
     "try": with_badge("warning", "shield"),

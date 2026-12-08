@@ -84,6 +84,7 @@
     "get",
     "items",
     "set_of",
+    "tuple_of",
     "build",
     "inventory"
   ],

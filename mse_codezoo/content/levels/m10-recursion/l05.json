@@ -81,6 +81,7 @@
     "get",
     "items",
     "set_of",
+    "tuple_of",
     "sniff",
     "hide",
     "guard_ahead"

@@ -108,6 +108,7 @@
     "get",
     "items",
     "set_of",
+    "tuple_of",
     "look_around"
   ],
   "hints": [

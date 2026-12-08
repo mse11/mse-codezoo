@@ -98,7 +98,8 @@
     "dict",
     "get",
     "items",
-    "set_of"
+    "set_of",
+    "tuple_of"
   ],
   "hints": [
     "No banana ahead? return 0.",

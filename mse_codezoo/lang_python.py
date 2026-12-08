@@ -1349,9 +1349,9 @@ def block_label(stmt: ir.Stmt) -> str:
         case ir.AugAssign(target=target, op=op, value=value):
             return f"change {target_to_text(target)} by {op}{expr_to_text(value)}"
         case ir.FunctionDef(name=name, params=params, is_async=True):
-            return f"teach async {name}({', '.join(p.name for p in params)})"
+            return f"create async {name}({', '.join(p.name for p in params)})"
         case ir.FunctionDef(name=name, params=params):
-            return f"teach {name}({', '.join(p.name for p in params)})"
+            return f"create {name}({', '.join(p.name for p in params)})"
         case ir.ClassDef(name=name):
             return f"class {name}"
         case ir.With(items=items):

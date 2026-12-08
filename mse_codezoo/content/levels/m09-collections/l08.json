@@ -75,7 +75,8 @@
     "dict",
     "get",
     "items",
-    "set_of"
+    "set_of",
+    "tuple_of"
   ],
   "hints": [
     "counts = {} is an empty dictionary. counts.get(kind, 0) is 0 the first time.",

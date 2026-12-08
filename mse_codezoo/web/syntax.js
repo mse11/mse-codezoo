@@ -17,7 +17,8 @@ const FAMILY_WORDS = {
   loop: ["for", "while", "break", "continue", "in", "range"],
   async: ["async", "await"],
   logic: ["if", "elif", "else", "and", "or", "not", "is", "True", "False", "None", "bool"],
-  func: ["def", "return", "yield", "lambda", "import", "from", "as", "class"],
+  func: ["def", "return", "yield", "lambda", "as", "class"],
+  module: ["import", "from"],
   error: ["try", "except", "finally", "raise", "assert", "Exception", "ValueError", "TypeError", "KeyError", "IndexError"],
   list: [
     "len", "list", "dict", "tuple", "set", "append", "pop", "insert", "remove", "sorted",

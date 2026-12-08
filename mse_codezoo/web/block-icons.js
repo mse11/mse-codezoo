@@ -148,79 +148,134 @@ export const BLOCK_ICONS = {
     "name": "set",
     "about": "set a variable to a value",
     "colour": "#ff8c1a",
-    "draw": "<g transform=\"scale(0.24)\"><rect x=\"7.92\" y=\"25.08\" width=\"50.16\" height=\"34.32\" rx=\"5.94\" fill=\"#000\"/><path d=\"M19.8 9.24 H46.2 L52.8 21.12 H13.2 Z\" fill=\"#000\"/><rect x=\"23.76\" y=\"35.64\" width=\"18.48\" height=\"11.88\" rx=\"2.64\" fill=\"#fff\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M70 51.35 V72.66\" fill=\"none\"/><path d=\"M59.34 68.22 L70 86.87 L80.66 68.22 Z\" fill=\"#000\"/></g>"
+    "text": "var",
+    "badge": "="
+  },
+  "variable": {
+    "name": "variable",
+    "about": "a variable: the value kept under its name",
+    "colour": "#ff8c1a",
+    "text": "var",
+    "badge": "="
+  },
+  "list-of": {
+    "name": "list-of",
+    "about": "a list: things in order, counted from 0",
+    "colour": "#ff8c1a",
+    "text": "var",
+    "badge": "[0,1..n]"
+  },
+  "tuple-of": {
+    "name": "tuple-of",
+    "about": "a tuple: things in order that can't be changed",
+    "colour": "#ff8c1a",
+    "text": "var",
+    "badge": "(0,1..n)"
+  },
+  "dict-of": {
+    "name": "dict-of",
+    "about": "a dictionary: each key with its value",
+    "colour": "#ff8c1a",
+    "text": "var",
+    "badge": "{k:v}"
+  },
+  "set-of": {
+    "name": "set-of",
+    "about": "a set: each thing only once",
+    "colour": "#ff8c1a",
+    "text": "var",
+    "badge": "{k}"
+  },
+  "index-of": {
+    "name": "index-of",
+    "about": "one item by its position or key: x[0], d[key]",
+    "colour": "#ff8c1a",
+    "text": "var",
+    "badge": "[i]"
   },
   "±": {
     "name": "change",
     "about": "change a variable (+=, -=)",
     "colour": "#ff8c1a",
-    "draw": "<g transform=\"scale(0.24)\"><rect x=\"7.92\" y=\"25.08\" width=\"50.16\" height=\"34.32\" rx=\"5.94\" fill=\"#000\"/><path d=\"M19.8 9.24 H46.2 L52.8 21.12 H13.2 Z\" fill=\"#000\"/><rect x=\"23.76\" y=\"35.64\" width=\"18.48\" height=\"11.88\" rx=\"2.64\" fill=\"#fff\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M61.12 52.24 L70.89 65.56 H51.35 Z\" fill=\"#000\"/><path d=\"M61.12 65.56 V85.98\" fill=\"none\"/><path d=\"M78.88 87.76 L69.11 74.44 H88.65 Z\" fill=\"#000\"/><path d=\"M78.88 74.44 V54.02\" fill=\"none\"/></g>"
+    "text": "var",
+    "badge": "="
   },
   "Aa": {
     "name": "text-of",
-    "about": "str(): the text of a value",
+    "about": "text: letters in quotes",
     "colour": "#ff8c1a",
-    "draw": "<g transform=\"scale(0.24)\"><rect x=\"7.92\" y=\"25.08\" width=\"50.16\" height=\"34.32\" rx=\"5.94\" fill=\"#000\"/><path d=\"M19.8 9.24 H46.2 L52.8 21.12 H13.2 Z\" fill=\"#000\"/><rect x=\"23.76\" y=\"35.64\" width=\"18.48\" height=\"11.88\" rx=\"2.64\" fill=\"#fff\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M54.02 87.76 L66.45 52.24 H73.55 L85.98 87.76 H78.88 L75.77 77.99 H64.23 L61.12 87.76 Z\" fill=\"#000\"/><path d=\"M66.45 71.78 H73.55 L70 60.23 Z\" fill=\"#fff\"/></g>"
+    "text": "var",
+    "badge": "\"abc\""
   },
   "📏": {
     "name": "how-many",
     "about": "len(): how many in a list or text",
     "colour": "#ff8c1a",
-    "draw": "<g transform=\"scale(0.24)\"><rect x=\"9.24\" y=\"5.28\" width=\"47.52\" height=\"55.44\" rx=\"6.6\" fill=\"#fff\"/><circle cx=\"19.8\" cy=\"19.8\" r=\"3.96\" fill=\"#000\"/><circle cx=\"19.8\" cy=\"33\" r=\"3.96\" fill=\"#000\"/><circle cx=\"19.8\" cy=\"46.2\" r=\"3.96\" fill=\"#000\"/><path d=\"M29.04 19.8 H47.52 M29.04 33 H47.52 M29.04 46.2 H43.56\" fill=\"none\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M56.68 54.02 V85.98 M65.56 54.02 V85.98 M74.44 54.02 V85.98 M83.32 54.02 V85.98 M51.35 76.22 L88.65 63.78\" fill=\"none\"/></g>"
+    "text": "var",
+    "badge": "len"
   },
   "🔑": {
     "name": "get",
     "about": "dictionary get(key)",
     "colour": "#ff8c1a",
-    "draw": "<g transform=\"scale(0.24)\"><rect x=\"6.6\" y=\"5.28\" width=\"52.8\" height=\"55.44\" rx=\"6.6\" fill=\"#fff\"/><rect x=\"13.2\" y=\"14.52\" width=\"14.52\" height=\"9.24\" rx=\"2.64\" fill=\"#000\"/><rect x=\"13.2\" y=\"28.38\" width=\"14.52\" height=\"9.24\" rx=\"2.64\" fill=\"#000\"/><rect x=\"13.2\" y=\"42.24\" width=\"14.52\" height=\"9.24\" rx=\"2.64\" fill=\"#000\"/><path d=\"M34.32 19.14 H51.48 M34.32 33 H51.48 M34.32 46.86 H47.52\" fill=\"none\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><circle cx=\"61.12\" cy=\"70\" r=\"8.88\" fill=\"#000\"/><circle cx=\"61.12\" cy=\"70\" r=\"3.11\" fill=\"#fff\"/><path d=\"M70 70 H88.65 M83.32 70 V77.99 M88.65 70 V76.22\" fill=\"none\"/></g>"
+    "text": "var",
+    "badge": "{k:v}"
   },
   "👥": {
     "name": "pairs",
     "about": "dictionary items(): pairs",
     "colour": "#ff8c1a",
-    "draw": "<g transform=\"scale(0.24)\"><rect x=\"6.6\" y=\"5.28\" width=\"52.8\" height=\"55.44\" rx=\"6.6\" fill=\"#fff\"/><rect x=\"13.2\" y=\"14.52\" width=\"14.52\" height=\"9.24\" rx=\"2.64\" fill=\"#000\"/><rect x=\"13.2\" y=\"28.38\" width=\"14.52\" height=\"9.24\" rx=\"2.64\" fill=\"#000\"/><rect x=\"13.2\" y=\"42.24\" width=\"14.52\" height=\"9.24\" rx=\"2.64\" fill=\"#000\"/><path d=\"M34.32 19.14 H51.48 M34.32 33 H51.48 M34.32 46.86 H47.52\" fill=\"none\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><rect x=\"51.35\" y=\"57.57\" width=\"14.21\" height=\"24.86\" rx=\"6.22\" fill=\"#000\"/><rect x=\"74.44\" y=\"57.57\" width=\"14.21\" height=\"24.86\" rx=\"6.22\" fill=\"#000\"/><path d=\"M65.56 70 H74.44\" fill=\"none\"/></g>"
+    "text": "var",
+    "badge": "{k:v}"
   },
   "📥": {
     "name": "append",
     "about": "add to a list (append)",
     "colour": "#ff8c1a",
-    "draw": "<g transform=\"scale(0.24)\"><rect x=\"9.24\" y=\"5.28\" width=\"47.52\" height=\"55.44\" rx=\"6.6\" fill=\"#fff\"/><circle cx=\"19.8\" cy=\"19.8\" r=\"3.96\" fill=\"#000\"/><circle cx=\"19.8\" cy=\"33\" r=\"3.96\" fill=\"#000\"/><circle cx=\"19.8\" cy=\"46.2\" r=\"3.96\" fill=\"#000\"/><path d=\"M29.04 19.8 H47.52 M29.04 33 H47.52 M29.04 46.2 H43.56\" fill=\"none\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M70 53.13 V86.87 M53.13 70 H86.87\" fill=\"none\" stroke-width=\"4\"/></g>"
+    "text": "var",
+    "badge": "[0,1..n]"
   },
   "🎓": {
     "name": "teach",
     "about": "def: teach a command of your own",
     "colour": "#995ba5",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M6.6 15.84 H21.12 L25.08 21.12 H35.64 L39.6 15.84 H59.4 V50.16 H39.6 L35.64 55.44 H25.08 L21.12 50.16 H6.6 Z\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M57.57 88.65 L51.35 88.65 L51.35 82.43 L77.99 55.79 L84.21 62.01 Z\" fill=\"#000\"/><path d=\"M73.55 60.23 L79.77 66.45\" fill=\"none\"/></g>"
+    "text": "fvar",
+    "badge": "<path d=\"M22 92 L8 92 L8 78 L68 18 L82 32 Z\" fill=\"#000\"/><path d=\"M58 28 L72 42\" fill=\"none\"/>"
   },
   "▶": {
     "name": "do",
     "about": "call a command of your own",
     "colour": "#995ba5",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M6.6 15.84 H21.12 L25.08 21.12 H35.64 L39.6 15.84 H59.4 V50.16 H39.6 L35.64 55.44 H25.08 L21.12 50.16 H6.6 Z\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M58.46 52.24 L86.87 70 L58.46 87.76 Z\" fill=\"#000\"/></g>"
+    "text": "fvar",
+    "badge": "<path d=\"M24 10 L88 50 L24 90 Z\" fill=\"#000\"/>"
   },
   "💡": {
     "name": "answer-of",
     "about": "the answer (return value) of a command",
     "colour": "#995ba5",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M6.6 15.84 H21.12 L25.08 21.12 H35.64 L39.6 15.84 H59.4 V50.16 H39.6 L35.64 55.44 H25.08 L21.12 50.16 H6.6 Z\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M70 50.46 A13.32 13.32 0 0 1 77.99 74.44 V79.77 H62.01 V74.44 A13.32 13.32 0 0 1 70 50.46 Z\" fill=\"#000\"/><path d=\"M63.78 85.1 H76.22 M66.45 89.54 H73.55\" fill=\"none\"/></g>"
+    "text": "fvar",
+    "badge": "<path d=\"M50 6 A30 30 0 0 1 68 60 V72 H32 V60 A30 30 0 0 1 50 6 Z\" fill=\"#000\"/><path d=\"M36 84 H64 M42 94 H58\" fill=\"none\"/>"
   },
   "⏎": {
     "name": "give-back",
     "about": "return: give back a value",
     "colour": "#995ba5",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M6.6 15.84 H21.12 L25.08 21.12 H35.64 L39.6 15.84 H59.4 V50.16 H39.6 L35.64 55.44 H25.08 L21.12 50.16 H6.6 Z\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M85.98 54.02 V69.11 Q85.98 75.33 79.77 75.33 H57.57\" fill=\"none\"/><path d=\"M62.9 65.56 L51.35 75.33 L62.9 85.1 Z\" fill=\"#000\"/></g>"
+    "text": "fvar",
+    "badge": "<path d=\"M86 14 V48 Q86 62 72 62 H22\" fill=\"none\"/><path d=\"M34 40 L8 62 L34 84 Z\" fill=\"#000\"/>"
   },
   "λ": {
     "name": "lambda",
     "about": "lambda: a tiny command without a name",
     "colour": "#995ba5",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M6.6 15.84 H21.12 L25.08 21.12 H35.64 L39.6 15.84 H59.4 V50.16 H39.6 L35.64 55.44 H25.08 L21.12 50.16 H6.6 Z\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M55.79 53.13 Q64.67 52.24 69.11 62.9 L82.43 88.65 M70 65.56 L57.57 88.65\" fill=\"none\" stroke-width=\"4\"/></g>"
+    "text": "fvar",
+    "badge": "<path d=\"M18 12 Q38 10 48 34 L78 92 M50 40 L22 92\" fill=\"none\" stroke-width=\"4\"/>"
   },
   "🏛️": {
     "name": "class",
     "about": "class: a kind of object",
     "colour": "#995ba5",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M6.6 15.84 H21.12 L25.08 21.12 H35.64 L39.6 15.84 H59.4 V50.16 H39.6 L35.64 55.44 H25.08 L21.12 50.16 H6.6 Z\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M51.35 68.22 L70 51.35 L88.65 68.22 V88.65 H51.35 Z\" fill=\"#000\"/><rect x=\"64.67\" y=\"73.55\" width=\"10.66\" height=\"15.1\" rx=\"1.33\" fill=\"#fff\"/></g>"
+    "text": "class",
+    "badge": "<path d=\"M8 46 L50 8 L92 46 V92 H8 Z\" fill=\"#000\"/><rect x=\"38\" y=\"58\" width=\"24\" height=\"34\" rx=\"3\" fill=\"#fff\"/>"
   },
   "⏱️": {
     "name": "teach-async",
@@ -238,19 +293,22 @@ export const BLOCK_ICONS = {
     "name": "hand-out",
     "about": "yield: hand out one value at a time",
     "colour": "#995ba5",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M6.6 15.84 H21.12 L25.08 21.12 H35.64 L39.6 15.84 H59.4 V50.16 H39.6 L35.64 55.44 H25.08 L21.12 50.16 H6.6 Z\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><rect x=\"52.24\" y=\"63.78\" width=\"35.52\" height=\"24.86\" rx=\"2.66\" fill=\"#000\"/><path d=\"M70 63.78 V88.65\" stroke=\"#fff\"/><path d=\"M70 63.78 Q61.12 50.46 56.68 57.57 Q54.9 62.9 70 63.78 Q85.1 62.9 83.32 57.57 Q78.88 50.46 70 63.78\" fill=\"none\"/></g>"
+    "text": "fvar",
+    "badge": "<path d=\"M86 14 V48 Q86 62 72 62 H22\" fill=\"none\"/><path d=\"M34 40 L8 62 L34 84 Z\" fill=\"#000\"/><circle cx=\"22\" cy=\"20\" r=\"9\" fill=\"#000\"/><circle cx=\"52\" cy=\"20\" r=\"9\" fill=\"#000\"/>"
   },
   "📚": {
     "name": "import",
     "about": "from … import: bring from a helper file",
-    "colour": "#995ba5",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M6.6 15.84 H21.12 L25.08 21.12 H35.64 L39.6 15.84 H59.4 V50.16 H39.6 L35.64 55.44 H25.08 L21.12 50.16 H6.6 Z\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M70 56.68 Q61.12 51.35 51.35 54.02 V85.98 Q61.12 83.32 70 88.65 Q78.88 83.32 88.65 85.98 V54.02 Q78.88 51.35 70 56.68 Z\" fill=\"#000\"/><path d=\"M70 56.68 V88.65\" stroke=\"#fff\"/></g>"
+    "colour": "#8d6e63",
+    "text": "mod",
+    "badge": "<path d=\"M50 20 Q30 8 8 14 V86 Q30 80 50 92 Q70 80 92 86 V14 Q70 8 50 20 Z\" fill=\"#000\"/><path d=\"M50 20 V92\" stroke=\"#fff\"/>"
   },
   "↗": {
     "name": "global",
     "about": "global: change a variable outside",
     "colour": "#ff8c1a",
-    "draw": "<g transform=\"scale(0.24)\"><rect x=\"7.92\" y=\"25.08\" width=\"50.16\" height=\"34.32\" rx=\"5.94\" fill=\"#000\"/><path d=\"M19.8 9.24 H46.2 L52.8 21.12 H13.2 Z\" fill=\"#000\"/><rect x=\"23.76\" y=\"35.64\" width=\"18.48\" height=\"11.88\" rx=\"2.64\" fill=\"#fff\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><circle cx=\"70\" cy=\"70\" r=\"17.76\" fill=\"#fff\"/><path d=\"M52.24 70 H87.76 M70 52.24 Q58.46 70 70 87.76 Q81.54 70 70 52.24\" fill=\"none\"/></g>"
+    "text": "var",
+    "badge": "="
   },
   "📂": {
     "name": "with",
@@ -274,7 +332,8 @@ export const BLOCK_ICONS = {
     "name": "when",
     "about": "when …: a game event handler",
     "colour": "#995ba5",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M6.6 15.84 H21.12 L25.08 21.12 H35.64 L39.6 15.84 H59.4 V50.16 H39.6 L35.64 55.44 H25.08 L21.12 50.16 H6.6 Z\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M74.44 49.58 L55.79 72.66 H68.22 L63.78 90.42 L84.21 65.56 H71.78 Z\" fill=\"#000\"/></g>"
+    "text": "fvar",
+    "badge": "<path d=\"M60 4 L18 56 H46 L36 96 L82 40 H54 Z\" fill=\"#000\"/>"
   },
   "💥": {
     "name": "lose",

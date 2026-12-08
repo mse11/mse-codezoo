@@ -76,7 +76,8 @@
     "dict",
     "get",
     "items",
-    "set_of"
+    "set_of",
+    "tuple_of"
   ],
   "hints": [
     "The first time, the dictionary has no key for the kind yet.",

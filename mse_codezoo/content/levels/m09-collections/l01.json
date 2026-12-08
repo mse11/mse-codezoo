@@ -68,7 +68,8 @@
     "dict",
     "get",
     "items",
-    "set_of"
+    "set_of",
+    "tuple_of"
   ],
   "hints": [
     "[1, 2, 3] is a list. A `for` loop can walk through it.",

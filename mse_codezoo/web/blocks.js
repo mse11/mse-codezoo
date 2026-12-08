@@ -26,31 +26,38 @@ const COLOURS = {
   error: "#D65C5C",
   // async def and await: things that take time, a group of their own
   async: "#5C6BC0",
+  // modules (from … import): bringing in commands from another file, a group of its own
+  module: "#8D6E63",
   list: "#745BA5",
   dict: "#5B8AA5",
   set: "#A55B7F",
+  tuple: "#5BA58A",
   trick: "#E6732E",
   // the animal's own commands (moving, grabbing, saying, looking around, its tricks) all
   // wear this one colour: they are what the animal itself can do; the families above still
   // sort them into subgroups (animalColour); print, not the animal's, keeps its own
   animal: "#4C97FF",
   print: "#CF63CF",
-  // variables and the values they hold (numbers, text) wear one colour too
+  // variables and the values they hold (numbers) wear one colour too
   data: "#FF8C1A",
-  // containers (lists, dictionaries, sets) hold values too: the same colour, a group of
-  // their own
+  // sequences (text, lists, dictionaries, sets) hold values too: the same colour, a group
+  // of their own ("container" in the code, "Sequences" in the gallery)
   container: "#FF8C1A",
 };
 // families that share their group's colour, the gallery showing them as its subgroups
 const SHARED_COLOURS = {
   animal: ["motion", "action", "say", "sensor", "trick"],
-  data: ["variable", "math", "text"],
-  container: ["list", "dict", "set"],
+  data: ["variable", "math"],
+  container: ["text", "list", "tuple", "dict", "set", "index"],
 };
 // block type -> its family, for a block in a shared colour
 // True / False, not, and / or and compare: the answers themselves, a group of their own in
 // the gallery that keeps the questions' colour (if and match stay with the questions)
-const FAMILY_OF_TYPE = { cz_bool: "bool", cz_not: "bool", cz_logic: "bool", cz_compare: "bool" };
+// class: custom types, a group of its own beside the custom blocks (def), in their colour;
+// …[0] and how many (len): what every sequence can do, their own subgroup of the sequences
+const FAMILY_OF_TYPE = {
+  cz_bool: "bool", cz_not: "bool", cz_logic: "bool", cz_compare: "bool", cz_class: "class", cz_index: "index", cz_len: "index",
+};
 function animalColour(defs) {
   return defs.map((def) => {
     // print has say's purple but isn't the animal's: it writes under the stage
@@ -58,7 +65,7 @@ function animalColour(defs) {
     for (const [group, families] of Object.entries(SHARED_COLOURS)) {
       const family = families.find((f) => def.colour === COLOURS[f]);
       if (!family) continue;
-      FAMILY_OF_TYPE[def.type] = family;
+      FAMILY_OF_TYPE[def.type] ??= family; // a family given above stays
       return { ...def, colour: COLOURS[group] };
     }
     return def;
@@ -81,6 +88,7 @@ const BUILTINS = new Set([
   "isinstance", "map", "filter", "iter", "next", "super", "input", "open", "issubclass", "callable",
 ]);
 const LIST_SLOTS = ["A", "B", "C", "D"];
+const DICT_SLOTS = [["K1", "V1"], ["K2", "V2"]]; // a dictionary block's key and value sockets
 
 // palette entries that come with another one: a level that opens `comment` (`bool`,
 // `logic`) opens `note` (`false`, `or`) with it; the gallery says so too
@@ -134,7 +142,9 @@ const PALETTE = {
   index: { type: "cz_index", inputs: { INDEX: num(0) } },
   get: { type: "cz_get", inputs: { KEY: txt("oak"), DEFAULT: num(0) } },
   items: { type: "cz_items" },
+  dict: { type: "cz_dict_of", inputs: { K1: txt("oak"), V1: num(3), K2: txt("pine"), V2: num(5) } },
   set_of: { type: "cz_set_of", inputs: { A: txt("oak"), B: txt("pine") } },
+  tuple_of: { type: "cz_tuple_of", inputs: { A: num(3), B: num(4) } },
   import: { type: "cz_import" },
   global: { type: "cz_global" },
   swing: { type: "cz_trick", fields: { TRICK: "swing" } },
@@ -311,6 +321,26 @@ export function iconFit(draw) {
   }
   return fit ?? { scale: 1.5417, x: 3.5, y: 3.5 };
 }
+// a sign: a word set in bold, maybe with a small badge (a white disc with a code sign);
+// placed as block_icons.py sign_layout places it
+function signMarkup(text, badge, ink, colour) {
+  const size = text.length === 1 ? 30 : Math.min(23, 40 / (0.6 * text.length));
+  // with a badge the words are in the icon's colour, the badge ringed in ink
+  const font = `font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${badge ? colour : ink}" font-family="system-ui,'Segoe UI',sans-serif"`;
+  const r = (n) => Math.round(n * 100) / 100;
+  if (!badge) return `<text x="22" y="23" font-size="${r(size)}" ${font}>${text}</text>`;
+  const small = Math.min(12, 20 / (0.6 * badge.length));
+  const disc = `<circle cx="30.5" cy="30.5" r="11.5" fill="#fff" stroke="${ink}" stroke-width="1.5"/>`;
+  // a drawn badge: art on a 100-unit grid, set in the badge's disc
+  const scale = (11.5 * 1.48) / 100;
+  const corner = 30.5 - 11.5 * 0.74;
+  const mark = badge.startsWith("<")
+    ? `<g transform="translate(${r(corner)} ${r(corner)}) scale(${scale})" fill="none" stroke="${ink}" ` +
+      `stroke-width="${r(1.6 / scale)}" stroke-linecap="round" stroke-linejoin="round">` +
+      `${badge.replaceAll('fill="#000"', `fill="${colour}"`)}</g>`
+    : `<text x="30.5" y="31" font-size="${r(small)}" ${font}>${badge}</text>`;
+  return `<text x="22" y="18" font-size="${r(size)}" ${font}>${text}</text>${disc}${mark}`;
+}
 // the picture on its disc, as an SVG image (made once per picture)
 const ICON_SIZE = 32;
 const iconImages = new Map();
@@ -327,9 +357,7 @@ export function iconImage(icon) {
         `stroke-width="${r(LINE / scale)}" stroke-linecap="round" stroke-linejoin="round">` +
         `${data.draw.replaceAll('fill="#000"', `fill="${colour}"`)}</g>`;
     } else {
-      inner =
-        `<text x="22" y="23" font-size="${data.text.length > 1 ? 23 : 30}" font-weight="700" text-anchor="middle" ` +
-        `dominant-baseline="central" fill="${ink}" font-family="system-ui,'Segoe UI',sans-serif">${data.text}</text>`;
+      inner = signMarkup(data.text, data.badge || "", ink, colour);
     }
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">` +
@@ -338,6 +366,41 @@ export function iconImage(icon) {
   }
   return iconImages.get(icon);
 }
+// A block's picture, larger while the pointer rests on it (on a block, and in the catalog's
+// chips): a copy floats over the page (in place it would hide under the block's words and
+// the blocks below)
+const ZOOMED = ".blocklyImageField image, img.chip-icon";
+function installIconZoom() {
+  const big = document.createElement("img");
+  big.className = "cz-icon-zoom";
+  big.alt = "";
+  big.hidden = true;
+  const hide = () => { big.hidden = true; };
+  document.addEventListener("pointerover", (event) => {
+    const image = event.target instanceof Element && event.target.closest(ZOOMED);
+    if (!image || event.buttons) return hide();
+    const src = image.getAttribute("src") || image.getAttribute("href") || image.getAttribute("xlink:href") || "";
+    if (!src.startsWith("data:image/svg")) return hide();
+    const box = image.getBoundingClientRect();
+    const size = Math.max(96, box.width * 3);
+    big.src = src;
+    big.style.width = big.style.height = `${size}px`;
+    big.style.left = `${Math.max(4, Math.min(innerWidth - size - 4, box.left + box.width / 2 - size / 2))}px`;
+    big.style.top = `${Math.max(4, Math.min(innerHeight - size - 4, box.top + box.height / 2 - size / 2))}px`;
+    // inside an open dialog (the catalog) it must be in the dialog: a dialog sits above the page
+    const home = image.closest("dialog[open]") || document.body;
+    if (big.parentElement !== home) home.appendChild(big);
+    big.hidden = false;
+  });
+  // gone when the pointer leaves the picture, a drag starts or the view moves
+  document.addEventListener("pointerout", (event) => {
+    if (event.target instanceof Element && event.target.closest(ZOOMED)) hide();
+  });
+  for (const name of ["pointerdown", "wheel", "scroll", "keydown"]) {
+    document.addEventListener(name, hide, { capture: true, passive: true });
+  }
+}
+if (typeof document !== "undefined") installIconZoom();
 const iconField = (icon, name) => ({
   type: "field_image", src: iconImage(icon), width: ICON_SIZE, height: ICON_SIZE, alt: icon, ...(name ? { name } : {}),
 });
@@ -391,6 +454,21 @@ const FAMILY = {
   cz_say: "say", cz_print: "print", cz_repeat: "loop", cz_while: "loop", cz_for_each: "loop",
   cz_if: "logic", cz_if_else: "logic",
 };
+if (!Blockly.Extensions.isRegistered("cz_shadow_no_icon")) {
+  // a text block shows its picture, but not as the default value in a socket (the "Yum!" of
+  // say): there every socket would carry one; dropped there as a real block it shows again
+  Blockly.Extensions.register("cz_shadow_no_icon", function shadowNoIcon() {
+    const image = this.getField("ICON");
+    if (!image) return;
+    const setShadow = this.setShadow;
+    this.setShadow = function (shadow) {
+      setShadow.call(this, shadow);
+      image.setVisible(!shadow);
+      if (this.rendered) this.queueRender?.();
+    };
+    image.setVisible(!this.isShadow());
+  });
+}
 if (!Blockly.Extensions.isRegistered("cz_cub_var")) {
   // a cub's repeat block shows only the count: the loop variable stays, hidden
   Blockly.Extensions.register("cz_cub_var", function hideVar() {
@@ -756,7 +834,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_async_def",
-      message0: pic("⏱️", "teach async %1 with inputs %2"),
+      message0: pic("⏱️", "create async %1 with inputs %2"),
       args0: [
         { type: "field_input", name: "NAME", text: "arm" },
         { type: "field_input", name: "PARAMS", text: "" },
@@ -784,7 +862,7 @@ export function defineBlocks() {
     { type: "cz_continue", message0: pic("⇥", "skip to the next turn"), colour: COLOURS.loop, tooltip: `continue · ${t("Jump to the next turn of the loop.")}`, previousStatement: null },
     {
       type: "cz_def",
-      message0: pic("🎓", "teach %1 with inputs %2"),
+      message0: pic("🎓", "create %1 with inputs %2"),
       args0: [
         { type: "field_input", name: "NAME", text: "my_trick" },
         { type: "field_input", name: "PARAMS", text: "" },
@@ -792,16 +870,16 @@ export function defineBlocks() {
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
       colour: COLOURS.func,
-      tooltip: `def · ${t("Teach a new command. Its inputs are names, split by commas.")}`,
+      tooltip: `def · ${t("Create a new command. Its inputs are names, split by commas.")}`,
       ...statement,
     },
     {
       type: "cz_call",
-      message0: pic("▶", "do %1 %2 %3"),
+      message0: pic("▶", "run %1 %2 %3"),
       args0: [{ type: "field_input", name: "NAME", text: "my_trick" }, { type: "input_value", name: "A" }, { type: "input_value", name: "B" }],
       inputsInline: true,
       colour: COLOURS.func,
-      tooltip: t("Use a command you taught with `def`."),
+      tooltip: t("Use a command you created with `def`."),
       ...statement,
     },
     {
@@ -810,7 +888,7 @@ export function defineBlocks() {
       args0: [{ type: "field_input", name: "NAME", text: "my_trick" }, { type: "input_value", name: "A" }, { type: "input_value", name: "B" }],
       inputsInline: true,
       colour: COLOURS.func,
-      tooltip: t("What a command you taught gives back."),
+      tooltip: t("What a command you created gives back."),
       ...value,
     },
     {
@@ -868,7 +946,7 @@ export function defineBlocks() {
       type: "cz_import",
       message0: pic("📚", "from %1 bring %2"),
       args0: [{ type: "field_input", name: "MODULE", text: "tricks" }, { type: "field_input", name: "NAMES", text: "hop" }],
-      colour: COLOURS.func,
+      colour: COLOURS.module,
       tooltip: `from … import · ${t("Bring commands from a helper file.")}`,
       ...statement,
     },
@@ -909,7 +987,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_list",
-      message0: "[ %1 %2 %3 %4 ]",
+      message0: pic("list-of", "[ %1 %2 %3 %4 ]"),
       args0: LIST_SLOTS.map((name) => ({ type: "input_value", name })),
       inputsInline: true,
       colour: COLOURS.list,
@@ -917,9 +995,30 @@ export function defineBlocks() {
       ...value,
     },
     {
+      // a dictionary: { "oak": 3, "pine": 5 }, each key with its value; a pair with an empty
+      // key socket is left out
+      type: "cz_dict_of",
+      message0: pic("dict-of", "{ %1 : %2 , %3 : %4 }"),
+      args0: DICT_SLOTS.flat().map((name) => ({ type: "input_value", name })),
+      inputsInline: true,
+      colour: COLOURS.dict,
+      tooltip: t("A dictionary: each key with its value. A pair with an empty key is left out."),
+      ...value,
+    },
+    {
+      // a tuple: ( 3, 4 ), in order like a list but it can't be changed (immutable)
+      type: "cz_tuple_of",
+      message0: pic("tuple-of", "( %1 %2 %3 %4 )"),
+      args0: LIST_SLOTS.map((name) => ({ type: "input_value", name })),
+      inputsInline: true,
+      colour: COLOURS.tuple,
+      tooltip: t("A tuple: things in order, like a list, but it can't be changed (immutable): no adding, no swapping. Empty sockets are left out."),
+      ...value,
+    },
+    {
       // a set literal: { "oak", "pine" }; with every socket empty it is set() ({} is a dict)
       type: "cz_set_of",
-      message0: "{ %1 %2 %3 %4 }",
+      message0: pic("set-of", "{ %1 %2 %3 %4 }"),
       args0: LIST_SLOTS.map((name) => ({ type: "input_value", name })),
       inputsInline: true,
       colour: COLOURS.set,
@@ -937,11 +1036,11 @@ export function defineBlocks() {
     },
     {
       type: "cz_index",
-      message0: "%1 [ %2 ]",
+      message0: pic("index-of", "%1 [ %2 ]"),
       args0: [{ type: "input_value", name: "VALUE" }, { type: "input_value", name: "INDEX" }],
       inputsInline: true,
       colour: COLOURS.list,
-      tooltip: t("One item: by its position in a list, or by its key in a dictionary."),
+      tooltip: t("One item: by its position (from 0) in a text, list or tuple, or by its key in a dictionary."),
       ...value,
     },
     {
@@ -973,10 +1072,11 @@ export function defineBlocks() {
     },
     {
       type: "cz_text",
-      message0: "“%1”",
-      args0: [{ type: "field_input", name: "TEXT", text: "" }],
+      message0: "%1 “%2”",
+      args0: [iconField("Aa", "ICON"), { type: "field_input", name: "TEXT", text: "" }],
       colour: COLOURS.text,
-      tooltip: t("Text, between quotes."),
+      extensions: ["cz_shadow_no_icon"],
+      tooltip: t("Text, between quotes. It can't be changed (immutable): its commands make new text."),
       ...value,
     },
     {
@@ -991,7 +1091,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_var",
-      message0: "%1",
+      message0: pic("variable", "%1"),
       args0: [{ type: "field_input", name: "NAME", text: "count" }],
       colour: COLOURS.variable,
       tooltip: t("The value inside a variable."),
@@ -1074,11 +1174,11 @@ export function defineBlocks() {
     },
     {
       type: "cz_text_method",
-      message0: "%1 . %2 ()",
+      message0: pic("Aa", "%1 . %2 ()"),
       args0: [{ type: "input_value", name: "VALUE" }, dropdown("METHOD", TEXT_METHODS)],
       inputsInline: true,
       colour: COLOURS.text,
-      tooltip: t("A text command: big letters, small letters..."),
+      tooltip: t("A text command: big letters, small letters... It makes new text: the old text stays as it was (text is immutable)."),
       ...value,
     },
     {
@@ -1587,7 +1687,7 @@ const galleryState = (key) => structuredClone(GALLERY_EXAMPLES[key] || PALETTE[k
 
 // the gallery's groups, in order; the animal's own commands, and variables with their
 // values, are each one group with subgroups
-export const GALLERY_GROUPS = ["motion", "action", "say", "sensor", "trick", "print", "loop", "bool", "logic", "variable", "math", "text", "list", "dict", "set", "func", "async", "error", "note"];
+export const GALLERY_GROUPS = ["motion", "action", "say", "sensor", "trick", "print", "loop", "bool", "logic", "variable", "math", "text", "list", "tuple", "dict", "set", "index", "func", "class", "module", "async", "error", "note"];
 export const GALLERY_PARENT = Object.fromEntries(
   Object.entries(SHARED_COLOURS).flatMap(([group, families]) => families.map((family) => [family, group])),
 );
@@ -1880,6 +1980,22 @@ function exprState(expr, context) {
       if (expr.elts.length <= LIST_SLOTS.length && expr.elts.every((e) => e.type !== "Starred")) {
         const inputs = Object.fromEntries(expr.elts.map((e, i) => [LIST_SLOTS[i], input(e, context)]));
         return { ...base, type: "cz_list", inputs };
+      }
+      break;
+    case "Dict":
+      if (expr.keys.length <= DICT_SLOTS.length && expr.keys.every((k) => k !== null)) {
+        const inputs = {};
+        expr.keys.forEach((key, i) => {
+          inputs[DICT_SLOTS[i][0]] = input(key, context);
+          inputs[DICT_SLOTS[i][1]] = input(expr.values[i], context);
+        });
+        return { ...base, type: "cz_dict_of", inputs };
+      }
+      break;
+    case "Tuple":
+      if (expr.elts.length <= LIST_SLOTS.length && expr.elts.every((e) => e.type !== "Starred")) {
+        const inputs = Object.fromEntries(expr.elts.map((e, i) => [LIST_SLOTS[i], input(e, context)]));
+        return { ...base, type: "cz_tuple_of", inputs };
       }
       break;
     case "Set":
@@ -2311,6 +2427,21 @@ function exprOf(block, names) {
     case "cz_list":
       return {
         type: "List",
+        id,
+        elts: LIST_SLOTS.map((slot) => block.getInputTargetBlock(slot)).filter(Boolean).map((child) => exprOf(child, names)),
+      };
+    case "cz_dict_of": {
+      const pairs = DICT_SLOTS.filter(([key]) => block.getInputTargetBlock(key));
+      return {
+        type: "Dict",
+        id,
+        keys: pairs.map(([key]) => exprOf(block.getInputTargetBlock(key), names)),
+        values: pairs.map(([, val]) => exprAt(block, val, null, names)),
+      };
+    }
+    case "cz_tuple_of":
+      return {
+        type: "Tuple",
         id,
         elts: LIST_SLOTS.map((slot) => block.getInputTargetBlock(slot)).filter(Boolean).map((child) => exprOf(child, names)),
       };

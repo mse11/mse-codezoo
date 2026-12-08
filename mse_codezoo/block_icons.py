@@ -112,6 +112,54 @@ def save_icons(icons: dict[str, dict], path: Path | None = None) -> None:
     path.write_text(f"{header}{EXPORT_KEY}{body};\n", encoding="utf-8", newline="\n")
 
 
+
+# --- signs: a word set in bold, maybe with a small badge (a white disc with a code sign) ---
+
+
+def sign_layout(text: str, badge: str = "") -> dict:
+    """Where a sign and its badge sit on the 44-unit disc (blocks.js signLayout does the same)."""
+    size = 30 if len(text) == 1 else min(23, 40 / (0.6 * len(text)))
+    if not badge:
+        return {"size": round(size, 2), "x": 22, "y": 23}
+    return {
+        "size": round(size, 2), "x": 22, "y": 18,
+        "bx": 30.5, "by": 30.5, "br": 11.5, "bsize": round(min(12, 20 / (0.6 * len(badge))), 2),
+    }
+
+
+def sign_markup(icon: dict, ink: str, unit: float = 1.0) -> str:
+    """The sign (and badge) as SVG text, in 44-unit disc space times ``unit``. A sign with a
+    badge is set in the icon's colour (its badge ringed in ink), as the designer drew them."""
+    text, badge = icon["text"], icon.get("badge", "")
+    at = sign_layout(text, badge)
+    n = lambda v: f"{v * unit:.3g}"  # noqa: E731
+    fill = icon_colours(icon)[0] if badge else ink
+    font = (
+        'font-weight="700" text-anchor="middle" dominant-baseline="central" '
+        f'fill="{fill}" font-family="system-ui, Segoe UI, sans-serif"'
+    )
+    out = f'<text x="{n(at["x"])}" y="{n(at["y"])}" font-size="{n(at["size"])}" {font}>{html.escape(text)}</text>'
+    if badge:
+        out += (
+            f'<circle cx="{n(at["bx"])}" cy="{n(at["by"])}" r="{n(at["br"])}" fill="#fff" '
+            f'stroke="{ink}" stroke-width="{n(1.5)}"/>'
+        )
+    if badge.startswith("<"):  # a drawn badge: art on a 100-unit grid, set in the badge's disc
+        scale = at["br"] * 1.48 / 100
+        corner = at["bx"] - at["br"] * 0.74
+        art = badge.replace('fill="#000"', f'fill="{icon_colours(icon)[0]}"')
+        out += (
+            f'<g transform="translate({n(corner)} {n(corner)}) scale({scale * unit:.4g})" fill="none" '
+            f'stroke="{ink}" stroke-width="{1.6 / scale:.3g}" stroke-linecap="round" '
+            f'stroke-linejoin="round">{art}</g>'
+        )
+    elif badge:
+        out += (
+            f'<text x="{n(at["bx"])}" y="{n(at["by"] + 0.5)}" font-size="{n(at["bsize"])}" {font}>'
+            f"{html.escape(badge)}</text>"
+        )
+    return out
+
 # --- export -------------------------------------------------------------------------------
 
 
@@ -122,13 +170,8 @@ def icon_svg(icon: dict, size: int = 96) -> str:
     if "draw" in icon:
         inner = _inked(icon)
         attrs = _stroke(ink)
-    else:  # a sign set in bold: replace it with a drawing if you like
-        inner = (
-            f'<text x="12" y="12.5" font-size="{11 if len(icon["text"]) > 1 else 14}" '
-            'font-weight="700" '
-            f'text-anchor="middle" dominant-baseline="central" fill="{ink}" '
-            f'font-family="system-ui, Segoe UI, sans-serif">{html.escape(icon["text"])}</text>'
-        )
+    else:  # a sign set in bold (its badge a second text): replace it with a drawing if you like
+        inner = sign_markup(icon, ink, GRID / 44)
         attrs = 'fill="none"'
     return (
         f'<svg xmlns="{SVG_NS}" width="{size}" height="{size}" '
@@ -167,12 +210,7 @@ def disc_svg(icon: dict, px: int) -> str:
             f"{_inked(icon)}</g>"
         )
     else:
-        inner = (
-            f'<text x="22" y="23" font-size="{23 if len(icon["text"]) > 1 else 30}" '
-            'font-weight="700" '
-            f'text-anchor="middle" dominant-baseline="central" fill="{ink}" '
-            f'font-family="system-ui, Segoe UI, sans-serif">{html.escape(icon["text"])}</text>'
-        )
+        inner = sign_markup(icon, ink)
     return (
         f'<svg xmlns="{SVG_NS}" width="{px}" height="{px}" viewBox="0 0 44 44">'
         f'<circle cx="22" cy="22" r="21" fill="{pale}" stroke="{ink}" stroke-width="1.5"/>'
@@ -408,8 +446,18 @@ def read_icon(text: str, name: str, notes: list[str], *icons: dict) -> dict:
         raise ValueError("is not an SVG file")
     texts = [el for el in root.iter() if _local(el.tag) == "text"]
     shapes = [el for el in root if _local(el.tag) in SHAPES]
-    if texts and not shapes:  # still the bold sign
-        return {"text": "".join(texts[0].itertext()).strip()}
+    if texts and all(_local(el.tag) in ("circle", "g") for el in shapes):  # still the sign
+        words = ["".join(el.itertext()).strip() for el in texts]
+        if len(words) > 1 and words[1]:  # its badge a sign too
+            return {"text": words[0], "badge": words[1]}
+        drawn = [el for el in shapes if _local(el.tag) == "g"]
+        if drawn:  # a drawn badge: its art as it is on its 100-unit grid
+            rules = class_rules(root)
+            own = ({c for c, _, _ in map(icon_colours, icons)}, {k for _, k, _ in map(icon_colours, icons)})
+            art = "".join(_clean(child, notes, name, rules, own) for child in drawn[0])
+            if art:
+                return {"text": words[0], "badge": art}
+        return {"text": words[0]}
     box = (
         (root.get("viewBox") or f"0 0 {root.get('width', GRID)} {root.get('height', GRID)}")
         .replace(",", " ")
@@ -471,13 +519,14 @@ def import_icons(folder: Path, *, write: bool = True) -> IconImport:
             report.problems.append(f"{file.name}: {error}")
             continue
         icon = icons[key]
-        old = icon.get("draw") or icon.get("text", "")
-        now = new.get("draw") or new.get("text", "")
+        old = icon.get("draw") or (icon.get("text", ""), icon.get("badge", ""))
+        now = new.get("draw") or (new.get("text", ""), new.get("badge", ""))
         if now == old:
             continue
         report.changed.append((file.stem, old, now))
         icon.pop("draw", None)
         icon.pop("text", None)
+        icon.pop("badge", None)
         icon.update(new)
     if write and report.changed:
         save_icons(icons)

@@ -67,7 +67,8 @@
     "dict",
     "get",
     "items",
-    "set_of"
+    "set_of",
+    "tuple_of"
   ],
   "hints": [
     "walk() calls itself forever: nothing tells it to stop.",

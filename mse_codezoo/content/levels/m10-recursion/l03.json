@@ -79,7 +79,8 @@
     "dict",
     "get",
     "items",
-    "set_of"
+    "set_of",
+    "tuple_of"
   ],
   "hints": [
     "Each call takes one step there; after the inner call returns, it steps back.",

@@ -72,7 +72,8 @@
     "dict",
     "get",
     "items",
-    "set_of"
+    "set_of",
+    "tuple_of"
   ],
   "hints": [
     "countdown(n) says n, then calls countdown(n - 1).",
