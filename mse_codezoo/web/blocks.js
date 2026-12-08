@@ -24,23 +24,33 @@ const COLOURS = {
   raw: "#7A7A7A",
   func: "#995BA5",
   error: "#D65C5C",
+  // async def and await: things that take time, a group of their own
+  async: "#5C6BC0",
   list: "#745BA5",
+  dict: "#5B8AA5",
+  set: "#A55B7F",
   trick: "#E6732E",
   // the animal's own commands (moving, grabbing, saying, looking around, its tricks) all
   // wear this one colour: they are what the animal itself can do; the families above still
   // sort them into subgroups (animalColour); print, not the animal's, keeps its own
   animal: "#4C97FF",
   print: "#CF63CF",
-  // variables and the values they hold (numbers, text, lists) wear one colour too
+  // variables and the values they hold (numbers, text) wear one colour too
   data: "#FF8C1A",
+  // containers (lists, dictionaries, sets) hold values too: the same colour, a group of
+  // their own
+  container: "#FF8C1A",
 };
 // families that share their group's colour, the gallery showing them as its subgroups
 const SHARED_COLOURS = {
   animal: ["motion", "action", "say", "sensor", "trick"],
-  data: ["variable", "math", "text", "list"],
+  data: ["variable", "math", "text"],
+  container: ["list", "dict", "set"],
 };
 // block type -> its family, for a block in a shared colour
-const FAMILY_OF_TYPE = {};
+// True / False, not, and / or and compare: the answers themselves, a group of their own in
+// the gallery that keeps the questions' colour (if and match stay with the questions)
+const FAMILY_OF_TYPE = { cz_bool: "bool", cz_not: "bool", cz_logic: "bool", cz_compare: "bool" };
 function animalColour(defs) {
   return defs.map((def) => {
     // print has say's purple but isn't the animal's: it writes under the stage
@@ -72,9 +82,14 @@ const BUILTINS = new Set([
 ]);
 const LIST_SLOTS = ["A", "B", "C", "D"];
 
+// palette entries that come with another one: a level that opens `comment` (`bool`,
+// `logic`) opens `note` (`false`, `or`) with it; the gallery says so too
+export const COMES_WITH = { comment: ["note"], bool: ["false"], logic: ["or"] };
 // level.unlockedBlocks name -> toolbox entry (with default values as shadow blocks)
 const num = (value) => ({ shadow: { type: "cz_number", fields: { NUM: value } } });
 const txt = (value) => ({ shadow: { type: "cz_text", fields: { TEXT: value } } });
+// True or False in a socket (a plus or a minus on its disc), so `and` shows + and +
+const bool = (value) => ({ shadow: { type: "cz_bool", fields: { BOOL: value ? "True" : "False" } } });
 const PALETTE = {
   step: { type: "cz_step", inputs: { N: num(1) } },
   turn_left: { type: "cz_turn_left" },
@@ -91,11 +106,13 @@ const PALETTE = {
   var: { type: "cz_var" },
   number: { type: "cz_number" },
   text: { type: "cz_text" },
-  bool: { type: "cz_bool" },
+  bool: { type: "cz_bool", fields: { BOOL: "True" } },
+  false: { type: "cz_bool", fields: { BOOL: "False" } },
   math: { type: "cz_math", inputs: { A: num(1), B: num(1) } },
   compare: { type: "cz_compare", inputs: { B: num(0) } },
-  logic: { type: "cz_logic" },
-  not: { type: "cz_not" },
+  logic: { type: "cz_logic", fields: { OP: "and" }, inputs: { A: bool(true), B: bool(true) } },
+  or: { type: "cz_logic", fields: { OP: "or" }, inputs: { A: bool(true), B: bool(false) } },
+  not: { type: "cz_not", inputs: { A: bool(true) } },
   is_blocked: { type: "cz_sensor", fields: { SENSOR: "is_blocked" } },
   item_here: { type: "cz_sensor", fields: { SENSOR: "item_here" } },
   item_ahead: { type: "cz_sensor", fields: { SENSOR: "item_ahead" } },
@@ -117,6 +134,7 @@ const PALETTE = {
   index: { type: "cz_index", inputs: { INDEX: num(0) } },
   get: { type: "cz_get", inputs: { KEY: txt("oak"), DEFAULT: num(0) } },
   items: { type: "cz_items" },
+  set_of: { type: "cz_set_of", inputs: { A: txt("oak"), B: txt("pine") } },
   import: { type: "cz_import" },
   global: { type: "cz_global" },
   swing: { type: "cz_trick", fields: { TRICK: "swing" } },
@@ -332,16 +350,24 @@ function withIcons(defs) {
     return { ...def, message0: `%1 ${rest}`.trim(), args0: [iconField(found[1]), ...(def.args0 || [])] };
   });
 }
-// the animals' tricks and the sensors, each with its picture: a menu block's disc follows
-// the option picked (cz_menu_icon); "trick-swing", "sensor-is_blocked" in BLOCK_ICONS
+// the animals' tricks, the sensors and True / False, each with its picture: a menu block's
+// disc follows the option picked (cz_menu_icon); "trick-swing", "sensor-is_blocked",
+// "bool-True" (a plus), "bool-False" (a minus), "logic-and" and "logic-or" in BLOCK_ICONS
+const MENU_PICTURES = {
+  SENSOR: ["sensor", "sensor-is_blocked"],
+  BOOL: ["bool", "bool-True"],
+  OP: ["logic", "logic-and"], // and / or (cz_logic, the one block with an OP menu and a picture)
+  TRICK: ["trick", "trick"],
+};
 const menuPicture = (menu, value) => {
-  const key = `${menu === "SENSOR" ? "sensor" : "trick"}-${value}`;
-  return key in BLOCK_ICONS ? key : menu === "SENSOR" ? "sensor-is_blocked" : "trick";
+  const [prefix, fallback] = MENU_PICTURES[menu];
+  const key = `${prefix}-${value}`;
+  return key in BLOCK_ICONS ? key : fallback;
 };
 const trickOptions = (names) => names.map((name) => [name, name]);
 if (!Blockly.Extensions.isRegistered("cz_menu_icon")) {
   Blockly.Extensions.register("cz_menu_icon", function menuIcon() {
-    const name = this.getField("SENSOR") ? "SENSOR" : "TRICK";
+    const name = ["SENSOR", "BOOL", "OP"].find((field) => this.getField(field)) || "TRICK";
     const menu = this.getField(name);
     const image = this.getField("ICON");
     if (!menu || !image) return;
@@ -625,7 +651,8 @@ export function defineBlocks() {
     },
     {
       type: "cz_if_else",
-      message0: label("if %1", "❓ %1"),
+      // its own picture: a plus and a minus, a way for True and one for False
+      message0: label("if %1", "❓± %1"),
       args0: [{ type: "input_value", name: "COND" }],
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
@@ -692,7 +719,7 @@ export function defineBlocks() {
       message0: pic("⏳", "wait for %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
       inputsInline: true,
-      colour: COLOURS.loop,
+      colour: COLOURS.async,
       tooltip: `await · ${t("Wait here; other tasks go on meanwhile.")}`,
       ...statement,
     },
@@ -723,7 +750,7 @@ export function defineBlocks() {
       ],
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
-      colour: COLOURS.list,
+      colour: COLOURS.func,
       tooltip: `class · ${t("A new kind of object. Its methods go inside.")}`,
       ...statement,
     },
@@ -736,7 +763,7 @@ export function defineBlocks() {
       ],
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
-      colour: COLOURS.loop,
+      colour: COLOURS.async,
       tooltip: `async def · ${t("A command that can wait with await while others go on.")}`,
       ...statement,
     },
@@ -890,6 +917,16 @@ export function defineBlocks() {
       ...value,
     },
     {
+      // a set literal: { "oak", "pine" }; with every socket empty it is set() ({} is a dict)
+      type: "cz_set_of",
+      message0: "{ %1 %2 %3 %4 }",
+      args0: LIST_SLOTS.map((name) => ({ type: "input_value", name })),
+      inputsInline: true,
+      colour: COLOURS.set,
+      tooltip: t("A set: each thing only once, in no order. Empty sockets are left out."),
+      ...value,
+    },
+    {
       type: "cz_len",
       message0: pic("📏", "how many in %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
@@ -912,7 +949,7 @@ export function defineBlocks() {
       message0: pic("🔑", "%1 get %2 or %3"),
       args0: [{ type: "input_value", name: "VALUE" }, { type: "input_value", name: "KEY" }, { type: "input_value", name: "DEFAULT" }],
       inputsInline: true,
-      colour: COLOURS.list,
+      colour: COLOURS.dict,
       tooltip: `.get() · ${t("The value for a key, or the other value when the key is missing.")}`,
       ...value,
     },
@@ -921,7 +958,7 @@ export function defineBlocks() {
       message0: pic("👥", "pairs in %1"),
       args0: [{ type: "input_value", name: "VALUE" }],
       inputsInline: true,
-      colour: COLOURS.list,
+      colour: COLOURS.dict,
       tooltip: `.items() · ${t("Every key with its value.")}`,
       ...value,
     },
@@ -944,10 +981,12 @@ export function defineBlocks() {
     },
     {
       type: "cz_bool",
-      message0: "%1",
-      args0: [dropdown("BOOL", ["True", "False"])],
+      message0: "%1 %2",
+      // True a plus, False a minus: the picture follows the option picked
+      args0: [iconField("bool-True", "ICON"), dropdown("BOOL", ["True", "False"])],
       colour: COLOURS.logic,
       tooltip: t("Yes or no."),
+      extensions: ["cz_menu_icon"],
       ...value,
     },
     {
@@ -969,7 +1008,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_compare",
-      message0: "%1 %2 %3",
+      message0: pic("⋚", "%1 %2 %3"),
       args0: [{ type: "input_value", name: "A" }, dropdown("OP", COMPARE_OPS), { type: "input_value", name: "B" }],
       inputsInline: true,
       colour: COLOURS.logic,
@@ -978,19 +1017,24 @@ export function defineBlocks() {
     },
     {
       type: "cz_logic",
-      message0: "%1 %2 %3",
+      message0: "%1 %2 %3 %4",
       args0: [
+        // and: the rings' overlap, or: both rings; the picture follows the option picked
+        iconField("logic-and", "ICON"),
         { type: "input_value", name: "A" },
-        { type: "field_dropdown", name: "OP", options: [[t("and"), "and"], [t("or"), "or"]] },
+        // Python's own words in every language, as compare shows == and <
+        { type: "field_dropdown", name: "OP", options: [["and", "and"], ["or", "or"]] },
         { type: "input_value", name: "B" },
       ],
       inputsInline: true,
       colour: COLOURS.logic,
       tooltip: `and / or · ${t("Both must be true (and), or one is enough (or).")}`,
+      extensions: ["cz_menu_icon"],
       ...value,
     },
     {
       type: "cz_not",
+      // Python's own word in every language, like and / or (no translation)
       message0: pic("✗", "not %1"),
       args0: [{ type: "input_value", name: "A" }],
       inputsInline: true,
@@ -1381,9 +1425,10 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
     workspace,
     setPalette(names) {
       unlocked = names;
-      // a level that opens the # comment opens the note over several lines with it
+      // a level that opens the # comment opens the note over several lines with it, and
+      // one that opens True opens False with it (COMES_WITH)
       const contents = names
-        .flatMap((name) => (name === "comment" ? ["comment", "note"] : [name]))
+        .flatMap((name) => [name, ...(COMES_WITH[name] || [])])
         .map((name) => PALETTE[name])
         .filter(Boolean)
         .map((entry) => ({ kind: "block", ...structuredClone(entry) }));
@@ -1542,7 +1587,7 @@ const galleryState = (key) => structuredClone(GALLERY_EXAMPLES[key] || PALETTE[k
 
 // the gallery's groups, in order; the animal's own commands, and variables with their
 // values, are each one group with subgroups
-export const GALLERY_GROUPS = ["motion", "action", "say", "sensor", "trick", "print", "loop", "logic", "variable", "math", "text", "list", "func", "error", "note"];
+export const GALLERY_GROUPS = ["motion", "action", "say", "sensor", "trick", "print", "loop", "bool", "logic", "variable", "math", "text", "list", "dict", "set", "func", "async", "error", "note"];
 export const GALLERY_PARENT = Object.fromEntries(
   Object.entries(SHARED_COLOURS).flatMap(([group, families]) => families.map((family) => [family, group])),
 );
@@ -1835,6 +1880,12 @@ function exprState(expr, context) {
       if (expr.elts.length <= LIST_SLOTS.length && expr.elts.every((e) => e.type !== "Starred")) {
         const inputs = Object.fromEntries(expr.elts.map((e, i) => [LIST_SLOTS[i], input(e, context)]));
         return { ...base, type: "cz_list", inputs };
+      }
+      break;
+    case "Set":
+      if (expr.elts.length <= LIST_SLOTS.length && expr.elts.every((e) => e.type !== "Starred")) {
+        const inputs = Object.fromEntries(expr.elts.map((e, i) => [LIST_SLOTS[i], input(e, context)]));
+        return { ...base, type: "cz_set_of", inputs };
       }
       break;
     case "Subscript":
@@ -2263,6 +2314,11 @@ function exprOf(block, names) {
         id,
         elts: LIST_SLOTS.map((slot) => block.getInputTargetBlock(slot)).filter(Boolean).map((child) => exprOf(child, names)),
       };
+    case "cz_set_of": {
+      const elts = LIST_SLOTS.map((slot) => block.getInputTargetBlock(slot)).filter(Boolean).map((child) => exprOf(child, names));
+      // an empty set is set(): {} would be a dictionary
+      return elts.length ? { type: "Set", id, elts } : { type: "Call", id, func: "set", args: [], keywords: [] };
+    }
     case "cz_index":
       return { type: "Subscript", id, value: exprAt(block, "VALUE", "", names), index: exprAt(block, "INDEX", 0, names) };
     case "cz_get":

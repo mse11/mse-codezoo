@@ -679,6 +679,7 @@ html[data-cub="true"] .block-line { display: none; }
 .syn-loop { color: var(--blk-loop); }
 .syn-logic { color: var(--blk-logic); }
 .syn-func { color: var(--blk-func); }
+.syn-async { color: var(--blk-async); }
 .syn-error { color: var(--blk-error); }
 /* variables and the values they hold share one colour, like their blocks */
 .syn-list { color: var(--blk-variable); }
@@ -692,28 +693,28 @@ html[data-cub="true"] .block-line { display: none; }
   --blk-motion: #2463c9; --blk-action: #a95f00; --blk-say: #a13ea1; --blk-sensor: #1d7fa6;
   --blk-loop: #2a8a2a; --blk-logic: #2b7a7a; --blk-func: #7d3f8c; --blk-error: #b33a3a;
   --blk-list: #5b4594; --blk-variable: #c05600; --blk-math: #23862c; --blk-text: #94591a;
-  --blk-trick: #b8501d; --blk-note: #6a7462;
+  --blk-trick: #b8501d; --blk-note: #6a7462; --blk-async: #3f4ca3;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --blk-motion: #4C97FF; --blk-action: #FFAB19; --blk-say: #CF63CF; --blk-sensor: #5CB1D6;
     --blk-loop: #59C059; --blk-logic: #5CA6A6; --blk-func: #B27CC0; --blk-error: #E07070;
     --blk-list: #9C85D0; --blk-variable: #FF8C1A; --blk-math: #40BF4A; --blk-text: #D69A50;
-    --blk-trick: #E6732E; --blk-note: #8E9A82;
+    --blk-trick: #E6732E; --blk-note: #8E9A82; --blk-async: #8C9AE8;
   }
 }
 :root[data-theme="dark"] {
   --blk-motion: #4C97FF; --blk-action: #FFAB19; --blk-say: #CF63CF; --blk-sensor: #5CB1D6;
   --blk-loop: #59C059; --blk-logic: #5CA6A6; --blk-func: #B27CC0; --blk-error: #E07070;
   --blk-list: #9C85D0; --blk-variable: #FF8C1A; --blk-math: #40BF4A; --blk-text: #D69A50;
-  --blk-trick: #E6732E; --blk-note: #8E9A82;
+  --blk-trick: #E6732E; --blk-note: #8E9A82; --blk-async: #8C9AE8;
 }
 /* high contrast: one strong text colour; keywords and commands stay bold, comments italic */
 html[data-contrast="true"] {
   --blk-motion: var(--text); --blk-action: var(--text); --blk-say: var(--text); --blk-sensor: var(--text);
   --blk-loop: var(--text); --blk-logic: var(--text); --blk-func: var(--text); --blk-error: var(--text);
   --blk-list: var(--text); --blk-variable: var(--text); --blk-math: var(--text); --blk-text: var(--text);
-  --blk-trick: var(--text); --blk-note: var(--text);
+  --blk-trick: var(--text); --blk-note: var(--text); --blk-async: var(--text);
 }
 
 .line-mark {

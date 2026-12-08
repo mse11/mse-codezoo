@@ -5,7 +5,7 @@
 // block's IR, never written by hand. Opened from Blocks the block leads; from Python the code.
 
 import { api } from "./api.js";
-import { GALLERY_GROUPS, GALLERY_PARENT, createPreview, galleryEntries, iconImage } from "./blocks.js";
+import { COMES_WITH, GALLERY_GROUPS, GALLERY_PARENT, createPreview, galleryEntries, iconImage } from "./blocks.js";
 import { Watch } from "./debug.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
@@ -15,6 +15,7 @@ import { highlightPython } from "./syntax.js";
 const GROUP_NAMES = {
   animal: "The animal's commands",
   data: "Variables and values",
+  container: "Containers",
   motion: "Moving",
   action: "Actions",
   trick: "Tricks",
@@ -22,12 +23,16 @@ const GROUP_NAMES = {
   print: "Printing",
   loop: "Loops",
   logic: "Questions and choices",
+  bool: "Logic: True / False",
   sensor: "Looking around",
   variable: "Variables",
   math: "Numbers and maths",
   text: "Text",
-  list: "Lists and dictionaries",
+  list: "Lists",
+  dict: "Dictionaries",
+  set: "Sets",
   func: "Commands of your own",
+  async: "Things that take time (async)",
   error: "Errors",
   note: "Notes and more",
 };
@@ -163,8 +168,10 @@ export class Gallery {
     const { names, unlocked, modules = {} } = this.context();
     const open = new Set(unlocked || []);
     const everything = galleryEntries(names);
-    // the note over several lines comes with the # comment (blocks.js setPalette)
-    const keyOf = (entry) => (entry.key === "note" ? "comment" : entry.key);
+    // the note over several lines comes with the # comment, False with True (blocks.js
+    // COMES_WITH): each is open, and unlocks, with the block it comes with
+    const companionOf = Object.fromEntries(Object.entries(COMES_WITH).flatMap(([key, with_]) => with_.map((w) => [w, key])));
+    const keyOf = (entry) => companionOf[entry.key] || entry.key;
     for (const entry of everything) {
       entry.unlocked = !open.size || open.has(keyOf(entry));
       entry.module = modules[keyOf(entry)] || null; // the module that unlocks it
