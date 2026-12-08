@@ -49,7 +49,8 @@
     "text",
     "math",
     "str",
-    "text_method"
+    "text_method",
+    "fstring"
   ],
   "starter": "count = 0\nfor i in range(3):\n    step(1)\n    grab()\n    count += 1\nsay(\"I have \" + count + \" bananas\")\n",
   "hints": [

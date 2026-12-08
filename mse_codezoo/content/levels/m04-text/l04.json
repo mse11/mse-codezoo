@@ -51,7 +51,8 @@
     "text",
     "math",
     "str",
-    "text_method"
+    "text_method",
+    "fstring"
   ],
   "hints": [
     "An f-string fills in values: f\"I have {count} bananas\".",

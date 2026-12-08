@@ -42,7 +42,8 @@
     "text",
     "math",
     "str",
-    "text_method"
+    "text_method",
+    "fstring"
   ],
   "hints": [
     "Negative positions count from the end: word[-1] is the last letter.",

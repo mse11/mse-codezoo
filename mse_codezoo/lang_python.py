@@ -272,6 +272,16 @@ class _Converter:
             taken.append(comment)
         return taken
 
+    def quote_of(self, node: ast.expr) -> str | None:
+        """A text's quotes as written ("'", '"""', "'''"); None for plain double quotes."""
+        line = self.lines[node.lineno - 1] if 0 < node.lineno <= len(self.lines) else ""
+        # col_offset counts UTF-8 bytes
+        rest = line.encode("utf-8")[node.col_offset :].decode("utf-8", "replace").lstrip("rRbBuU")
+        for quote in ('"""', "'''", "'"):
+            if rest.startswith(quote):
+                return quote
+        return None
+
     def span(self, node: ast.AST) -> Span:
         return Span(
             node.lineno,
@@ -687,6 +697,8 @@ class _Converter:
         expr_id = self.new_id()
         self.positions[expr_id] = self.span(node)
         match node:
+            case ast.Constant(value=str() as value):
+                return ir.Const(id=expr_id, value=value, quote=self.quote_of(node))
             case ast.Constant(value=value) if value is None or isinstance(
                 value, bool | int | float | str
             ):
@@ -1168,8 +1180,8 @@ def _wrap(expr: ir.Expr, needs_parens: bool) -> str:
 
 def expr_to_text(expr: ir.Expr) -> str:
     match expr:
-        case ir.Const(value=str() as value):
-            return _str_literal(value)
+        case ir.Const(value=str() as value, quote=quote):
+            return _str_literal(value, quote)
         case ir.Const(value=value):
             return repr(value)
         case ir.Name(name=name):
@@ -1303,7 +1315,18 @@ def _note_literal(value: str) -> str:
     return f'"""{body}"""'
 
 
-def _str_literal(value: str) -> str:
+def _str_literal(value: str, quote: str | None = None) -> str:
+    """A text in its quotes as written when known (single, triple double, triple single),
+    else in plain double quotes."""
+    if quote in ('"""', "'''"):
+        body = value.replace("\\", "\\\\").replace(quote, "\\" + "\\".join(quote))
+        if body.endswith(quote[0]):
+            body = body[:-1] + "\\" + quote[0]
+        return f"{quote}{body}{quote}"
+    if quote == "'":
+        text = repr(value)
+        if text.startswith("'"):
+            return text
     text = repr(value)
     if text.startswith("'") and '"' not in value:
         return '"' + text[1:-1] + '"'

@@ -28,6 +28,8 @@ const COLOURS = {
   async: "#5C6BC0",
   // modules (from … import): bringing in commands from another file, a group of its own
   module: "#8D6E63",
+  // classes (custom types): a colour of their own, used by no other group
+  class: "#C2185B",
   list: "#745BA5",
   dict: "#5B8AA5",
   set: "#A55B7F",
@@ -37,11 +39,11 @@ const COLOURS = {
   // wear this one colour: they are what the animal itself can do; the families above still
   // sort them into subgroups (animalColour); print, not the animal's, keeps its own
   animal: "#4C97FF",
-  print: "#CF63CF",
+  print: "#546E7A", // the console: a dark grey of its own (not the animal's say)
   // variables and the values they hold (numbers) wear one colour too
   data: "#FF8C1A",
   // sequences (text, lists, dictionaries, sets) hold values too: the same colour, a group
-  // of their own ("container" in the code, "Sequences" in the gallery)
+  // of their own (all shown under Types in the gallery)
   container: "#FF8C1A",
 };
 // families that share their group's colour, the gallery showing them as its subgroups
@@ -51,12 +53,14 @@ const SHARED_COLOURS = {
   container: ["text", "list", "tuple", "dict", "set", "index"],
 };
 // block type -> its family, for a block in a shared colour
-// True / False, not, and / or and compare: the answers themselves, a group of their own in
-// the gallery that keeps the questions' colour (if and match stay with the questions)
+// True / False: a type (bool); not, and / or and compare: the logical operators, beside the
+// branching (if, match) under Questions and choices; all in the questions' colour
 // class: custom types, a group of its own beside the custom blocks (def), in their colour;
 // …[0] and how many (len): what every sequence can do, their own subgroup of the sequences
 const FAMILY_OF_TYPE = {
-  cz_bool: "bool", cz_not: "bool", cz_logic: "bool", cz_compare: "bool", cz_class: "class", cz_index: "index", cz_len: "index",
+  cz_bool: "bool", cz_not: "logicop", cz_logic: "logicop", cz_compare: "logicop", cz_class: "class", cz_index: "index", cz_len: "index",
+  // + - * / and count += 1: the arithmetic operators, a subgroup of their own under Types
+  cz_math: "arith", cz_change: "arith",
 };
 function animalColour(defs) {
   return defs.map((def) => {
@@ -88,6 +92,11 @@ const BUILTINS = new Set([
   "isinstance", "map", "filter", "iter", "next", "super", "input", "open", "issubclass", "callable",
 ]);
 const LIST_SLOTS = ["A", "B", "C", "D"];
+// a text block's quotes, all the same text in Python: "…", '…', """…""", '''…'''
+const TEXT_QUOTES = ['"', "'", '"""', "'''"];
+// an f-string block: text, a value, text, a value, text (f"{a} and {b}!")
+const FSTRING_TEXTS = ["T1", "T2", "T3"];
+const FSTRING_VALUES = ["V1", "V2"];
 const DICT_SLOTS = [["K1", "V1"], ["K2", "V2"]]; // a dictionary block's key and value sockets
 
 // palette entries that come with another one: a level that opens `comment` (`bool`,
@@ -126,6 +135,11 @@ const PALETTE = {
   item_ahead: { type: "cz_sensor", fields: { SENSOR: "item_ahead" } },
   str: { type: "cz_str", inputs: { VALUE: num(3) } },
   text_method: { type: "cz_text_method", inputs: { VALUE: txt("yum") } },
+  fstring: {
+    type: "cz_fstring",
+    fields: { T1: "I have ", T2: " bananas", T3: "" },
+    inputs: { V1: { block: { type: "cz_var", fields: { NAME: "count" } } } },
+  },
   comment: { type: "cz_comment" },
   note: { type: "cz_note", fields: { TEXT: "A note\nover two lines" } },
   break: { type: "cz_break" },
@@ -323,14 +337,19 @@ export function iconFit(draw) {
 }
 // a sign: a word set in bold, maybe with a small badge (a white disc with a code sign);
 // placed as block_icons.py sign_layout places it
-function signMarkup(text, badge, ink, colour) {
+// word: the colour of the sign's word when the icon gives one (a type's own colour: bool
+// mint, num brown, str green, the collections blue); else as below
+// tone: a var or type sign's one colour (its word, if it has one), for its word, its ring and
+// its badge's ring and sign; null for the others (ringed in ink)
+const signTone = (data, colour) => (data.text ? data.word || (data.text === "var" ? colour : null) : null);
+function signMarkup(text, badge, ink, colour, word, tone = null) {
   const size = text.length === 1 ? 30 : Math.min(23, 40 / (0.6 * text.length));
   // with a badge the words are in the icon's colour, the badge ringed in ink
   const font = `font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${badge ? colour : ink}" font-family="system-ui,'Segoe UI',sans-serif"`;
   const r = (n) => Math.round(n * 100) / 100;
   if (!badge) return `<text x="22" y="23" font-size="${r(size)}" ${font}>${text}</text>`;
   const small = Math.min(12, 20 / (0.6 * badge.length));
-  const disc = `<circle cx="30.5" cy="30.5" r="11.5" fill="#fff" stroke="${ink}" stroke-width="1.5"/>`;
+  const disc = `<circle cx="30.5" cy="30.5" r="11.5" fill="#fff" stroke="${tone || ink}" stroke-width="1.5"/>`;
   // a drawn badge: art on a 100-unit grid, set in the badge's disc
   const scale = (11.5 * 1.48) / 100;
   const corner = 30.5 - 11.5 * 0.74;
@@ -338,8 +357,9 @@ function signMarkup(text, badge, ink, colour) {
     ? `<g transform="translate(${r(corner)} ${r(corner)}) scale(${scale})" fill="none" stroke="${ink}" ` +
       `stroke-width="${r(1.6 / scale)}" stroke-linecap="round" stroke-linejoin="round">` +
       `${badge.replaceAll('fill="#000"', `fill="${colour}"`)}</g>`
-    : `<text x="30.5" y="31" font-size="${r(small)}" ${font}>${badge}</text>`;
-  return `<text x="22" y="18" font-size="${r(size)}" ${font}>${text}</text>${disc}${mark}`;
+    : `<text x="30.5" y="31" font-size="${r(small)}" ${tone ? font.replace(/fill="[^"]*"/, `fill="${tone}"`) : font}>${badge}</text>`;
+  const head = word ? font.replace(/fill="[^"]*"/, `fill="${word}"`) : font;
+  return `<text x="22" y="18" font-size="${r(size)}" ${head}>${text}</text>${disc}${mark}`;
 }
 // the picture on its disc, as an SVG image (made once per picture)
 const ICON_SIZE = 32;
@@ -357,11 +377,12 @@ export function iconImage(icon) {
         `stroke-width="${r(LINE / scale)}" stroke-linecap="round" stroke-linejoin="round">` +
         `${data.draw.replaceAll('fill="#000"', `fill="${colour}"`)}</g>`;
     } else {
-      inner = signMarkup(data.text, data.badge || "", ink, colour);
+      inner = signMarkup(data.text, data.badge || "", ink, colour, data.word, signTone(data, colour));
     }
+    const ring = signTone(data, colour) || ink;
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">` +
-      `<circle cx="22" cy="22" r="21" fill="${pale}" stroke="${ink}" stroke-width="1.5"/>${inner}</svg>`;
+      `<circle cx="22" cy="22" r="21" fill="${pale}" stroke="${ring}" stroke-width="1.5"/>${inner}</svg>`;
     iconImages.set(icon, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   }
   return iconImages.get(icon);
@@ -467,6 +488,19 @@ if (!Blockly.Extensions.isRegistered("cz_shadow_no_icon")) {
       if (this.rendered) this.queueRender?.();
     };
     image.setVisible(!this.isShadow());
+  });
+}
+if (!Blockly.Extensions.isRegistered("cz_quote_marks")) {
+  // the closing quote follows the opening one picked
+  Blockly.Extensions.register("cz_quote_marks", function quoteMarks() {
+    const open = this.getField("QUOTE");
+    const close = this.getField("CLOSE");
+    if (!open || !close) return;
+    close.setValue(open.getValue());
+    open.setValidator((quote) => {
+      close.setValue(quote);
+      return quote;
+    });
   });
 }
 if (!Blockly.Extensions.isRegistered("cz_cub_var")) {
@@ -828,7 +862,7 @@ export function defineBlocks() {
       ],
       message1: "%1",
       args1: [{ type: "input_statement", name: "DO" }],
-      colour: COLOURS.func,
+      colour: COLOURS.class,
       tooltip: `class · ${t("A new kind of object. Its methods go inside.")}`,
       ...statement,
     },
@@ -875,8 +909,10 @@ export function defineBlocks() {
     },
     {
       type: "cz_call",
-      message0: pic("▶", "run %1 %2 %3"),
-      args0: [{ type: "field_input", name: "NAME", text: "my_trick" }, { type: "input_value", name: "A" }, { type: "input_value", name: "B" }],
+      // the name in a row of its own (the dummy input): hiding an unused slot (fitCalls) hides
+      // its row, and the picture, the words and the name must stay in sight
+      message0: pic("▶", "run %1 %2 %3 %4"),
+      args0: [{ type: "field_input", name: "NAME", text: "my_trick" }, { type: "input_dummy" }, { type: "input_value", name: "A" }, { type: "input_value", name: "B" }],
       inputsInline: true,
       colour: COLOURS.func,
       tooltip: t("Use a command you created with `def`."),
@@ -884,8 +920,8 @@ export function defineBlocks() {
     },
     {
       type: "cz_call_value",
-      message0: pic("💡", "answer of %1 %2 %3"),
-      args0: [{ type: "field_input", name: "NAME", text: "my_trick" }, { type: "input_value", name: "A" }, { type: "input_value", name: "B" }],
+      message0: pic("💡", "answer of %1 %2 %3 %4"),
+      args0: [{ type: "field_input", name: "NAME", text: "my_trick" }, { type: "input_dummy" }, { type: "input_value", name: "A" }, { type: "input_value", name: "B" }],
       inputsInline: true,
       colour: COLOURS.func,
       tooltip: t("What a command you created gives back."),
@@ -1063,20 +1099,28 @@ export function defineBlocks() {
     },
     // --- values ---
     {
+      // its picture as a block of its own, not as a socket's default value (like a text)
       type: "cz_number",
-      message0: "%1",
-      args0: [{ type: "field_number", name: "NUM", value: 0 }],
+      message0: "%1 %2",
+      args0: [iconField("num", "ICON"), { type: "field_number", name: "NUM", value: 0 }],
       colour: COLOURS.math,
+      extensions: ["cz_shadow_no_icon"],
       tooltip: t("A number."),
       ...value,
     },
     {
+      // its quotes as Python writes them: a tap on the opening one picks " ' """ or '''
       type: "cz_text",
-      message0: "%1 “%2”",
-      args0: [iconField("Aa", "ICON"), { type: "field_input", name: "TEXT", text: "" }],
+      message0: "%1 %2 %3 %4",
+      args0: [
+        iconField("Aa", "ICON"),
+        { type: "field_dropdown", name: "QUOTE", options: TEXT_QUOTES.map((q) => [q, q]) },
+        { type: "field_input", name: "TEXT", text: "" },
+        { type: "field_label", name: "CLOSE", text: '"' },
+      ],
       colour: COLOURS.text,
-      extensions: ["cz_shadow_no_icon"],
-      tooltip: t("Text, between quotes. It can't be changed (immutable): its commands make new text."),
+      extensions: ["cz_shadow_no_icon", "cz_quote_marks"],
+      tooltip: t("Text, between quotes. Tap the first quote to pick \" ' \"\"\" or ''' (all make the same text). It can't be changed (immutable): its commands make new text."),
       ...value,
     },
     {
@@ -1084,7 +1128,7 @@ export function defineBlocks() {
       message0: "%1 %2",
       // True a plus, False a minus: the picture follows the option picked
       args0: [iconField("bool-True", "ICON"), dropdown("BOOL", ["True", "False"])],
-      colour: COLOURS.logic,
+      colour: COLOURS.data, // a value, in the values' orange (like numbers and text)
       tooltip: t("Yes or no."),
       extensions: ["cz_menu_icon"],
       ...value,
@@ -1099,7 +1143,7 @@ export function defineBlocks() {
     },
     {
       type: "cz_math",
-      message0: "%1 %2 %3",
+      message0: pic("num-math", "%1 %2 %3"),
       args0: [{ type: "input_value", name: "A" }, dropdown("OP", MATH_OPS), { type: "input_value", name: "B" }],
       inputsInline: true,
       colour: COLOURS.math,
@@ -1170,6 +1214,23 @@ export function defineBlocks() {
       inputsInline: true,
       colour: COLOURS.text,
       tooltip: `str() · ${t("Turn a value into text.")}`,
+      ...value,
+    },
+    {
+      // an f-string: f"I have {count} bananas", text with values filled in; an empty value
+      // socket is left out (its { } too)
+      type: "cz_fstring",
+      message0: pic("fstring", "f“ %1 { %2 } %3 { %4 } %5 ”"),
+      args0: [
+        { type: "field_input", name: "T1", text: "" },
+        { type: "input_value", name: "V1" },
+        { type: "field_input", name: "T2", text: "" },
+        { type: "input_value", name: "V2" },
+        { type: "field_input", name: "T3", text: "" },
+      ],
+      inputsInline: true,
+      colour: COLOURS.text,
+      tooltip: t("An f-string: text with values filled in where the { } are. An empty { } is left out."),
       ...value,
     },
     {
@@ -1484,6 +1545,25 @@ function registerGalleryMenu() {
 }
 
 // `game`: the game page's workspace (handler blocks for `def on_key(key):` and the like)
+// A value block lying loose in the workspace (plugged into nothing) is not in the program
+// (workspaceToProgram leaves it out): it shows faded, its tooltip says why
+function markLoose(workspace) {
+  for (const block of workspace.getAllBlocks(false)) {
+    if (!block.outputConnection || block.isInFlyout || block.isInsertionMarker?.()) continue;
+    const loose = !block.getParent(); // a value block on top (the blocks in it fade with it)
+    const root = block.getSvgRoot?.();
+    if (!root) continue;
+    root.classList.toggle("cz-loose", loose);
+    if (loose && block.czTooltip === undefined) {
+      block.czTooltip = block.tooltip;
+      block.setTooltip(t("Not in the program: plug it into a block (like say or set … to)."));
+    } else if (!loose && block.czTooltip !== undefined) {
+      block.setTooltip(block.czTooltip);
+      block.czTooltip = undefined;
+    }
+  }
+}
+
 export function createWorkspace(container, onChange, { game = false } = {}) {
   defineBlocks();
   registerGalleryMenu();
@@ -1501,7 +1581,9 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
   let loading = false;
   let unlocked = [];
   workspace.addChangeListener((event) => {
-    if (loading || event.isUiEvent) return;
+    if (event.isUiEvent) return;
+    markLoose(workspace);
+    if (loading) return;
     fitCalls(workspace, { fill: true });
     onChange();
   });
@@ -1527,12 +1609,10 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       unlocked = names;
       // a level that opens the # comment opens the note over several lines with it, and
       // one that opens True opens False with it (COMES_WITH)
-      const contents = names
-        .flatMap((name) => [name, ...(COMES_WITH[name] || [])])
-        .map((name) => PALETTE[name])
-        .filter(Boolean)
-        .map((entry) => ({ kind: "block", ...structuredClone(entry) }));
-      workspace.updateToolbox({ kind: "flyoutToolbox", contents });
+      const keys = names.flatMap((name) => [name, ...(COMES_WITH[name] || [])]).filter((name) => PALETTE[name]);
+      workspace.updateToolbox({ kind: "flyoutToolbox", contents: toolboxContents(keys) });
+      const flyout = workspace.getFlyout?.()?.getWorkspace?.()?.getParentSvg?.() || container;
+      decorateLabels(flyout);
     },
     load(program, names, sourceText, positions) {
       loading = true;
@@ -1687,10 +1767,129 @@ const galleryState = (key) => structuredClone(GALLERY_EXAMPLES[key] || PALETTE[k
 
 // the gallery's groups, in order; the animal's own commands, and variables with their
 // values, are each one group with subgroups
-export const GALLERY_GROUPS = ["motion", "action", "say", "sensor", "trick", "print", "loop", "bool", "logic", "variable", "math", "text", "list", "tuple", "dict", "set", "index", "func", "class", "module", "async", "error", "note"];
-export const GALLERY_PARENT = Object.fromEntries(
-  Object.entries(SHARED_COLOURS).flatMap(([group, families]) => families.map((family) => [family, group])),
-);
+// The toolbox in the gallery's order: by group and subgroup (GALLERY_GROUPS, GALLERY_PARENT),
+// each with its name as a label, the blocks in a subgroup in the order the level opens them.
+// Only the blocks the level opens (its own, and any a grown-up added) are there. In Cub mode
+// no labels: the pictures speak for themselves.
+const familyOfKey = new Map();
+// a palette entry's family and its block's colour (built once, off screen)
+function paletteFamily(key) {
+  if (!familyOfKey.has(key)) {
+    const workspace = new Blockly.Workspace();
+    try {
+      const block = Blockly.serialization.blocks.append(structuredClone(PALETTE[key]), workspace, { recordUndo: false });
+      const colour = String(block.getColour()).toLowerCase();
+      familyOfKey.set(key, { family: FAMILY_OF_TYPE[block.type] || FAMILY_OF_COLOUR[colour] || "note", colour });
+    } catch {
+      familyOfKey.set(key, { family: "note", colour: COLOURS.note.toLowerCase() });
+    } finally {
+      workspace.dispose();
+    }
+  }
+  return familyOfKey.get(key);
+}
+// a label's colour travels in its class (cz-colour-rrggbb): decorateLabels draws it
+const colourClass = (colour) => `cz-colour-${String(colour).replace("#", "")}`;
+// The toolbox's labels as the gallery draws its headings: a group with a bar of its colour
+// before its name, a subgroup with a small square (SVG has no ::before, so they're drawn in)
+function decorateLabels(root) {
+  const NS = "http://www.w3.org/2000/svg";
+  for (const label of root.querySelectorAll(".blocklyFlyoutLabel:not([data-cz-mark])")) {
+    const text = label.querySelector(".blocklyFlyoutLabelText");
+    const colour = [...label.classList].find((c) => c.startsWith("cz-colour-"));
+    if (!text || !colour) continue;
+    label.setAttribute("data-cz-mark", "");
+    const group = label.classList.contains("cz-toolbox-group");
+    const box = text.getBBox();
+    const mark = document.createElementNS(NS, "rect");
+    const size = group ? { width: 4, height: box.height } : { width: 9, height: 9 };
+    mark.setAttribute("x", box.x);
+    mark.setAttribute("y", group ? box.y : box.y + (box.height - 9) / 2);
+    mark.setAttribute("width", size.width);
+    mark.setAttribute("height", size.height);
+    mark.setAttribute("rx", group ? 1.5 : 2);
+    mark.setAttribute("fill", `#${colour.slice("cz-colour-".length)}`);
+    label.insertBefore(mark, text);
+    text.setAttribute("x", Number(text.getAttribute("x") || 0) + size.width + (group ? 8 : 6));
+  }
+}
+
+function toolboxContents(keys) {
+  const blocks = (list) => list.map((key) => ({ kind: "block", ...structuredClone(PALETTE[key]) }));
+  if (cubIcons) return blocks(keys);
+  const byFamily = new Map();
+  const colourOf = new Map(); // a family's colour: its first block's, as in the gallery
+  for (const key of keys) {
+    const { family, colour } = paletteFamily(key);
+    if (!byFamily.has(family)) byFamily.set(family, []);
+    byFamily.get(family).push(key);
+    if (!colourOf.has(family)) colourOf.set(family, colour);
+  }
+  const order = [...GALLERY_GROUPS, ...[...byFamily.keys()].filter((f) => !GALLERY_GROUPS.includes(f))];
+  const contents = [];
+  let parent = null;
+  for (const family of order) {
+    const list = byFamily.get(family);
+    if (!list) continue;
+    const group = GALLERY_PARENT[family] || null;
+    const colour = colourClass(colourOf.get(family));
+    if (group && group !== parent) contents.push({ kind: "label", text: t(GROUP_NAMES[group] || group), "web-class": `cz-toolbox-group ${colour}` });
+    const name = t(GROUP_NAMES[family] || family);
+    contents.push({ kind: "label", text: name, "web-class": `${group ? "cz-toolbox-subgroup" : "cz-toolbox-group"} ${colour}` });
+    contents.push(...blocks(list));
+    parent = group;
+  }
+  return contents;
+}
+
+// each group's and subgroup's name (translated with t()), in the gallery and the toolbox
+export const GROUP_NAMES = {
+  animal: "The animal's commands",
+  types: "Types",
+  motion: "Moving",
+  action: "Actions",
+  trick: "Tricks",
+  say: "Saying",
+  print: "Console",
+  loop: "Loops",
+  choices: "Questions and choices",
+  logicop: "Logical operators",
+  logic: "Branching (if, match)",
+  bool: "True / False (bool)",
+  sensor: "Looking around",
+  variable: "Variables",
+  math: "Numbers (int, float)",
+  arith: "Arithmetic operators (+ - * /, +=)",
+  text: "Text (str, can't be changed)",
+  list: "Lists (list)",
+  tuple: "Tuples (tuple, can't be changed)",
+  dict: "Dictionaries (dict)",
+  set: "Sets (set)",
+  index: "Items and length (str, list, tuple, dict)",
+  func: "Functions (sync): custom blocks",
+  class: "Classes: custom types",
+  module: "Modules",
+  async: "Functions (async): custom blocks",
+  error: "Errors",
+  note: "Notes and more",
+};
+export const GALLERY_GROUPS = [
+  "motion", "action", "say", "sensor", "trick", "print", "loop", "logicop", "logic", "variable",
+  "bool", "math", "arith", "text", "list", "tuple", "dict", "set", "index", "func", "async", "class",
+  "module", "error", "note",
+];
+// Types: the kinds of values (a variable is only a name; its value has the type), each with
+// what it can do: True / False; numbers with their maths; text;
+// the collections; functions, async functions (things that take time) and classes. They keep their own colours; the gallery shows
+// them as one group. The animal's commands are one group by colour (SHARED_COLOURS).
+const TYPE_FAMILIES = ["bool", "math", "arith", "text", "list", "tuple", "dict", "set", "index", "func", "async", "class"];
+// Questions and choices: the logical operators (==, and, or, not) and branching (if, match)
+export const GALLERY_PARENT = {
+  ...Object.fromEntries(SHARED_COLOURS.animal.map((family) => [family, "animal"])),
+  logicop: "choices",
+  logic: "choices",
+  ...Object.fromEntries(TYPE_FAMILIES.map((family) => [family, "types"])),
+};
 
 // Every palette entry as the gallery shows it: built in an invisible workspace from the very
 // toolbox entry the palette uses, so its words, colour and tooltip are the palette's, and its
@@ -1912,7 +2111,10 @@ function exprState(expr, context) {
       break;
     case "Const":
       if (typeof expr.value === "number") return { ...base, type: "cz_number", fields: { NUM: expr.value } };
-      if (typeof expr.value === "string") return { ...base, type: "cz_text", fields: { TEXT: expr.value } };
+      if (typeof expr.value === "string") {
+        const quote = TEXT_QUOTES.includes(expr.quote) ? expr.quote : '"';
+        return { ...base, type: "cz_text", fields: { QUOTE: quote, TEXT: expr.value } };
+      }
       if (typeof expr.value === "boolean") return { ...base, type: "cz_bool", fields: { BOOL: expr.value ? "True" : "False" } };
       break;
     case "Name":
@@ -1992,6 +2194,25 @@ function exprState(expr, context) {
         return { ...base, type: "cz_dict_of", inputs };
       }
       break;
+    case "FString": {
+      // text, value, text, value, text: up to two plain {value}s (no !r, no :>5)
+      const texts = [""];
+      const values = [];
+      let fits = true;
+      for (const part of expr.parts) {
+        if (part.type === "Const" && typeof part.value === "string") texts[texts.length - 1] += part.value;
+        else if (part.type === "FormattedValue" && !part.conversion && !part.spec) {
+          values.push(part.value);
+          texts.push("");
+        } else fits = false;
+      }
+      // f"…", f'…', f"""…""" and f'''…''' are all the same f-string; one over several lines
+      // stays code as written (a block's text boxes hold one line)
+      if (!fits || values.length > FSTRING_VALUES.length || texts.some((text) => text.includes("\n"))) break;
+      const fields = Object.fromEntries(FSTRING_TEXTS.map((name, i) => [name, texts[i] || ""]));
+      const inputs = Object.fromEntries(values.map((v, i) => [FSTRING_VALUES[i], input(v, context)]));
+      return { ...base, type: "cz_fstring", fields, inputs };
+    }
     case "Tuple":
       if (expr.elts.length <= LIST_SLOTS.length && expr.elts.every((e) => e.type !== "Starred")) {
         const inputs = Object.fromEntries(expr.elts.map((e, i) => [LIST_SLOTS[i], input(e, context)]));
@@ -2267,8 +2488,9 @@ function blockState(stmt, context) {
     };
   }
   if (stmt.type === "Comment") return { ...base, type: "cz_comment", fields: { TEXT: stmt.text } };
-  // a text standing alone on its lines ("""…"""): a note for people
-  if (stmt.type === "ExprStmt" && stmt.value?.type === "Const" && typeof stmt.value.value === "string") {
+  // a text standing alone on its lines ("""…"""): a note for people; a plain "text" alone
+  // on its line is no note, it stays code as it was written
+  if (stmt.type === "ExprStmt" && stmt.value?.type === "Const" && typeof stmt.value.value === "string" && isNote(stmt, context)) {
     return { ...base, type: "cz_note", fields: { TEXT: stmt.value.value } };
   }
 
@@ -2297,6 +2519,15 @@ function outlineLabel(stmt, { sourceText, positions }) {
   }
   const label = [...decorators, head].join(" · ");
   return label.length > 60 ? `${label.slice(0, 59)}…` : label;
+}
+
+// is this text alone on its line written as a note ("""…""" or '''…''')? Without the source
+// to look at, a text over several lines is one
+function isNote(stmt, { sourceText, positions } = {}) {
+  const span = positions && (positions[stmt.value.id] || positions[stmt.id]);
+  if (!span || !sourceText) return stmt.value.value.includes("\n");
+  const line = sourceText.split("\n")[span.line - 1] || "";
+  return /^[rRuU]?("""|''')/.test(line.slice(span.col).trimStart());
 }
 
 function rawLabel(node, { sourceText, positions }, isValue) {
@@ -2364,8 +2595,11 @@ function exprOf(block, names) {
   switch (block.type) {
     case "cz_number":
       return constant(id, Number(block.getFieldValue("NUM")));
-    case "cz_text":
-      return constant(id, block.getFieldValue("TEXT"));
+    case "cz_text": {
+      const quote = block.getFieldValue("QUOTE");
+      const text = constant(id, block.getFieldValue("TEXT"));
+      return quote && quote !== '"' ? { ...text, quote } : text;
+    }
     case "cz_bool":
       return constant(id, block.getFieldValue("BOOL") === "True");
     case "cz_var":
@@ -2438,6 +2672,19 @@ function exprOf(block, names) {
         keys: pairs.map(([key]) => exprOf(block.getInputTargetBlock(key), names)),
         values: pairs.map(([, val]) => exprAt(block, val, null, names)),
       };
+    }
+    case "cz_fstring": {
+      const parts = [];
+      const text = (value, n) => {
+        if (value) parts.push(constant(`${id}.t${n}`, value));
+      };
+      FSTRING_TEXTS.forEach((name, i) => {
+        text(String(block.getFieldValue(name) ?? ""), i + 1);
+        const slot = FSTRING_VALUES[i];
+        const child = slot && block.getInputTargetBlock(slot);
+        if (child) parts.push({ type: "FormattedValue", id: `${id}.v${i + 1}`, value: exprOf(child, names), conversion: null, spec: null });
+      });
+      return { type: "FString", id, parts };
     }
     case "cz_tuple_of":
       return {

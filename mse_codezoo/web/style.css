@@ -674,19 +674,22 @@ html[data-cub="true"] .block-line { display: none; }
 /* the animal's own commands share one colour, like their blocks; print keeps its own */
 .syn-action { color: var(--blk-motion); }
 .syn-say { color: var(--blk-motion); }
-.syn-print { color: var(--blk-say); }
+.syn-print { color: var(--blk-print); }
 .syn-sensor { color: var(--blk-motion); }
 .syn-loop { color: var(--blk-loop); }
 .syn-logic { color: var(--blk-logic); }
 .syn-func { color: var(--blk-func); }
 .syn-async { color: var(--blk-async); }
 .syn-module { color: var(--blk-module); }
+.syn-class { color: var(--blk-class); }
 .syn-error { color: var(--blk-error); }
 /* variables and the values they hold share one colour, like their blocks */
 .syn-list { color: var(--blk-variable); }
 .syn-variable { color: var(--blk-variable); }
 .syn-math { color: var(--blk-variable); }
 .syn-text { color: var(--blk-variable); }
+/* a string ("…") in green, like the words in a text block */
+.syn-string { color: var(--syn-string); }
 .syn-trick { color: var(--blk-motion); }
 .syn-note { color: var(--blk-note); font-style: italic; }
 .syn-keyword, .syn-strong { font-weight: 700; }
@@ -694,28 +697,32 @@ html[data-cub="true"] .block-line { display: none; }
   --blk-motion: #2463c9; --blk-action: #a95f00; --blk-say: #a13ea1; --blk-sensor: #1d7fa6;
   --blk-loop: #2a8a2a; --blk-logic: #2b7a7a; --blk-func: #7d3f8c; --blk-error: #b33a3a;
   --blk-list: #5b4594; --blk-variable: #c05600; --blk-math: #23862c; --blk-text: #94591a;
-  --blk-trick: #b8501d; --blk-note: #6a7462; --blk-async: #3f4ca3; --blk-module: #6d4c41;
+  --blk-trick: #b8501d; --blk-note: #6a7462; --blk-async: #3f4ca3; --blk-module: #6d4c41; --blk-class: #ad1457; --blk-print: #455a64;
+  --syn-string: #1e7d34;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --blk-motion: #4C97FF; --blk-action: #FFAB19; --blk-say: #CF63CF; --blk-sensor: #5CB1D6;
     --blk-loop: #59C059; --blk-logic: #5CA6A6; --blk-func: #B27CC0; --blk-error: #E07070;
     --blk-list: #9C85D0; --blk-variable: #FF8C1A; --blk-math: #40BF4A; --blk-text: #D69A50;
-    --blk-trick: #E6732E; --blk-note: #8E9A82; --blk-async: #8C9AE8; --blk-module: #BCAAA4;
+    --blk-trick: #E6732E; --blk-note: #8E9A82; --blk-async: #8C9AE8; --blk-module: #BCAAA4; --blk-class: #F06292; --blk-print: #90A4AE;
+    --syn-string: #6FCF7F;
   }
 }
 :root[data-theme="dark"] {
   --blk-motion: #4C97FF; --blk-action: #FFAB19; --blk-say: #CF63CF; --blk-sensor: #5CB1D6;
   --blk-loop: #59C059; --blk-logic: #5CA6A6; --blk-func: #B27CC0; --blk-error: #E07070;
   --blk-list: #9C85D0; --blk-variable: #FF8C1A; --blk-math: #40BF4A; --blk-text: #D69A50;
-  --blk-trick: #E6732E; --blk-note: #8E9A82; --blk-async: #8C9AE8; --blk-module: #BCAAA4;
+  --blk-trick: #E6732E; --blk-note: #8E9A82; --blk-async: #8C9AE8; --blk-module: #BCAAA4; --blk-class: #F06292; --blk-print: #90A4AE;
+  --syn-string: #6FCF7F;
 }
 /* high contrast: one strong text colour; keywords and commands stay bold, comments italic */
 html[data-contrast="true"] {
   --blk-motion: var(--text); --blk-action: var(--text); --blk-say: var(--text); --blk-sensor: var(--text);
   --blk-loop: var(--text); --blk-logic: var(--text); --blk-func: var(--text); --blk-error: var(--text);
   --blk-list: var(--text); --blk-variable: var(--text); --blk-math: var(--text); --blk-text: var(--text);
-  --blk-trick: var(--text); --blk-note: var(--text); --blk-async: var(--text); --blk-module: var(--text);
+  --blk-trick: var(--text); --blk-note: var(--text); --blk-async: var(--text); --blk-module: var(--text); --blk-class: var(--text); --blk-print: var(--text);
+  --syn-string: var(--text);
 }
 
 .line-mark {
@@ -939,9 +946,11 @@ html[data-cub="true"] .pane-toggles { display: none; }
 .advanced-button { margin-right: auto; color: var(--muted); } /* ⚙️ settings: the grown-ups' area, at the left */
 
 .dialog {
-  border: 1px solid var(--border);
+  /* a shade apart from the page and a clear edge, like the sound menu (.voice-panel) */
+  border: 1px solid color-mix(in srgb, var(--text) 28%, var(--panel));
   border-radius: 1rem;
-  background: var(--panel);
+  background: color-mix(in srgb, var(--text) 7%, var(--panel));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   color: var(--text);
   padding: 1.2rem 1.4rem;
   /* in rem, so dialogs grow with the page on big screens like everything else */
@@ -1350,7 +1359,7 @@ html[data-cub="true"] button, html[data-cub="true"] select { min-height: 3rem; m
 .code-tint.family-motion { --tint: #4C97FF; }
 .code-tint.family-action { --tint: #4C97FF; border-left-style: dashed; }
 .code-tint.family-say { --tint: #4C97FF; border-left-style: double; }
-.code-tint.family-print { --tint: #CF63CF; }
+.code-tint.family-print { --tint: #546E7A; }
 .code-tint.family-loop {
   --tint: #59C059; border-left: 0; padding-left: 6px;
   background:
@@ -1686,3 +1695,16 @@ html[data-motion="reduce"] .stage-svg .body.poked, html[data-motion="reduce"] .s
 .cz-icon-zoom[hidden] { display: none; }
 @keyframes cz-icon-zoom { from { transform: scale(0.4); opacity: 0; } }
 html[data-motion="reduce"] .cz-icon-zoom { animation: none; }
+
+/* the words of a text value ("…", and the text parts of an f-string) in green inside their
+   white box, so text stands out from names and numbers */
+.cz_text > .blocklyTextInputField > .blocklyFieldText,
+.cz_fstring > .blocklyTextInputField > .blocklyFieldText { fill: #1e7d34 !important; }
+
+/* a value block plugged into nothing: not in the program (blocks.js markLoose), so faded */
+.blocklyBlockCanvas > .cz-loose { opacity: 0.45; }
+.blocklyBlockCanvas > .cz-loose.blocklySelected, .blocklyBlockCanvas > .cz-loose:hover { opacity: 0.75; }
+
+/* the toolbox's group and subgroup names (blocks.js toolboxContents), as in the gallery */
+.blocklyFlyoutLabel.cz-toolbox-group .blocklyFlyoutLabelText { fill: var(--text); font-weight: 700; font-size: 13px; }
+.blocklyFlyoutLabel.cz-toolbox-subgroup .blocklyFlyoutLabelText { fill: var(--muted); font-weight: 600; font-size: 11px; }

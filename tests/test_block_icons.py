@@ -177,10 +177,10 @@ def test_a_sign_with_a_badge_goes_out_and_comes_back(icons_file, tmp_path):
     folder = tmp_path / "out"
     bi.export_icons(folder)
     text = (folder / "list-of.svg").read_text(encoding="utf-8")
-    assert ">var</text>" in text and ">[0,1..n]</text>" in text and "<circle" in text
+    assert ">list</text>" in text and ">[0,1..n]</text>" in text and "<circle" in text
     # the designer changes the badge's sign: it is read back as the badge
     (folder / "list-of.svg").write_text(text.replace(">[0,1..n]</text>", ">[i]</text>"), encoding="utf-8")
     report = bi.import_icons(folder)
     assert [name for name, _, _ in report.changed] == ["list-of"] and report.problems == []
     icon = bi.load_icons()["list-of"]
-    assert (icon["text"], icon["badge"]) == ("var", "[i]")
+    assert (icon["text"], icon["badge"]) == ("list", "[i]")

@@ -50,7 +50,8 @@
     "text",
     "math",
     "str",
-    "text_method"
+    "text_method",
+    "fstring"
   ],
   "starter": "word = \"yum!\"\nword = word.lower()\nstep(2)\ngrab()\nsay(word)\n",
   "hints": [

@@ -18,14 +18,15 @@ export function describeGoal(level, goal) {
     }
     case "reach":
       return t("Help the {animal} reach square ({x}, {y})", { animal, x: goal.at[0], y: goal.at[1] });
+    // the words to say or print in Python's own straight quotes, so a copy pastes as code
     case "say":
-      if (goal.texts) return t("Make the {animal} say: {texts}", { animal, texts: goal.texts.map((x) => `“${x}”`).join(", ") });
-      return t("Make the {animal} say “{text}”", { animal, text: goal.text });
+      if (goal.texts) return t("Make the {animal} say: {texts}", { animal, texts: goal.texts.map((x) => `"${x}"`).join(", ") });
+      return t("Make the {animal} say \"{text}\"", { animal, text: goal.text });
     case "avoid":
       return t("Leave every {item} alone", { item: one(goal.item) });
     case "print":
-      if (goal.lines) return t("Make the program print: {texts}", { texts: goal.lines.map((x) => `“${x}”`).join(", ") });
-      return t("Make the program print “{text}”", { text: goal.text });
+      if (goal.lines) return t("Make the program print: {texts}", { texts: goal.lines.map((x) => `"${x}"`).join(", ") });
+      return t("Make the program print \"{text}\"", { text: goal.text });
     case "time":
       return t("Be done by tick {n} of the clock", { n: goal.within });
     case "file":

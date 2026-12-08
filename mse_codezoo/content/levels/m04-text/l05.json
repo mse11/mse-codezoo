@@ -42,7 +42,8 @@
     "text",
     "math",
     "str",
-    "text_method"
+    "text_method",
+    "fstring"
   ],
   "hints": [
     "Text has its own commands after a dot: word.upper() gives big letters.",

@@ -8,6 +8,9 @@
 
 import { colourTextarea, setCommandNames } from "./syntax.js";
 
+const CURLY_QUOTES = /[“”„‟″‘’‚‛′]/;
+const straightQuotes = (text) => text.replace(/[“”„‟″]/g, '"').replace(/[‘’‚‛′]/g, "'");
+
 export class CodeView {
   constructor({ textarea, gutter, mark, onInput, onLineTap }) {
     this.textarea = textarea;
@@ -58,6 +61,13 @@ export class CodeView {
     };
     textarea.addEventListener("click", tapped);
     textarea.addEventListener("input", () => {
+      // curly quotes (“ ” „ ‘ ’ ‚: a keyboard's or a text editor's) aren't Python's: each
+      // becomes its straight quote, one character for one, so the cursor stays where it was
+      if (CURLY_QUOTES.test(textarea.value)) {
+        const { selectionStart, selectionEnd } = textarea;
+        textarea.value = straightQuotes(textarea.value);
+        textarea.setSelectionRange(selectionStart, selectionEnd);
+      }
       this.renderGutter();
       onInput(textarea.value);
     });

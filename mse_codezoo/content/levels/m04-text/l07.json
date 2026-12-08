@@ -51,7 +51,8 @@
     "text",
     "math",
     "str",
-    "text_method"
+    "text_method",
+    "fstring"
   ],
   "hints": [
     "Three {B.many} shared by two friends. / gives a decimal number.",

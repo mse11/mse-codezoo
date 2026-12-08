@@ -16,15 +16,17 @@ const FAMILY_WORDS = {
   sensor: ["is_blocked", "item_here", "item_ahead"],
   loop: ["for", "while", "break", "continue", "in", "range"],
   async: ["async", "await"],
-  logic: ["if", "elif", "else", "and", "or", "not", "is", "True", "False", "None", "bool"],
-  func: ["def", "return", "yield", "lambda", "as", "class"],
+  logic: ["if", "elif", "else", "and", "or", "not", "is"],
+  func: ["def", "return", "yield", "lambda", "as"],
+  class: ["class"],
   module: ["import", "from"],
   error: ["try", "except", "finally", "raise", "assert", "Exception", "ValueError", "TypeError", "KeyError", "IndexError"],
   list: [
     "len", "list", "dict", "tuple", "set", "append", "pop", "insert", "remove", "sorted",
     "reversed", "items", "keys", "values", "enumerate", "zip", "min", "max", "sum", "get",
   ],
-  variable: ["global", "nonlocal"],
+  // True, False and None are values: orange, like their blocks (and like variables)
+  variable: ["global", "nonlocal", "True", "False", "None", "bool"],
   math: ["int", "float", "abs", "round"],
   text: ["str", "input", "upper", "lower", "split", "join", "strip", "replace", "format", "startswith", "endswith"],
 };
@@ -84,7 +86,7 @@ export function highlightPython(text) {
     html += escape(text.slice(last, match.index));
     last = match.index + whole.length;
     if (comment !== undefined) html += span("note", whole);
-    else if (string !== undefined) html += span("text", whole);
+    else if (string !== undefined) html += span("string", whole); // green, as in a text block
     else if (number !== undefined) html += span("math", whole);
     else if (decorator !== undefined) html += span("func", whole);
     else if (name !== undefined) {

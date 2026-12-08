@@ -127,6 +127,14 @@ def sign_layout(text: str, badge: str = "") -> dict:
     }
 
 
+def sign_tone(icon: dict) -> str | None:
+    """A var or type sign's one colour (its word's, if it has one) for its word, its ring and
+    its badge's ring and sign; None for the others, ringed in ink (blocks.js signTone)."""
+    if "text" not in icon:
+        return None
+    return icon.get("word") or (icon_colours(icon)[0] if icon["text"] == "var" else None)
+
+
 def sign_markup(icon: dict, ink: str, unit: float = 1.0) -> str:
     """The sign (and badge) as SVG text, in 44-unit disc space times ``unit``. A sign with a
     badge is set in the icon's colour (its badge ringed in ink), as the designer drew them."""
@@ -138,11 +146,13 @@ def sign_markup(icon: dict, ink: str, unit: float = 1.0) -> str:
         'font-weight="700" text-anchor="middle" dominant-baseline="central" '
         f'fill="{fill}" font-family="system-ui, Segoe UI, sans-serif"'
     )
-    out = f'<text x="{n(at["x"])}" y="{n(at["y"])}" font-size="{n(at["size"])}" {font}>{html.escape(text)}</text>'
+    # a type's own colour for its word, when the icon gives one ("word")
+    head = re.sub(r'fill="[^"]*"', f'fill="{icon["word"]}"', font) if icon.get("word") else font
+    out = f'<text x="{n(at["x"])}" y="{n(at["y"])}" font-size="{n(at["size"])}" {head}>{html.escape(text)}</text>'
     if badge:
         out += (
             f'<circle cx="{n(at["bx"])}" cy="{n(at["by"])}" r="{n(at["br"])}" fill="#fff" '
-            f'stroke="{ink}" stroke-width="{n(1.5)}"/>'
+            f'stroke="{sign_tone(icon) or ink}" stroke-width="{n(1.5)}"/>'
         )
     if badge.startswith("<"):  # a drawn badge: art on a 100-unit grid, set in the badge's disc
         scale = at["br"] * 1.48 / 100
@@ -155,7 +165,8 @@ def sign_markup(icon: dict, ink: str, unit: float = 1.0) -> str:
         )
     elif badge:
         out += (
-            f'<text x="{n(at["bx"])}" y="{n(at["by"] + 0.5)}" font-size="{n(at["bsize"])}" {font}>'
+            f'<text x="{n(at["bx"])}" y="{n(at["by"] + 0.5)}" font-size="{n(at["bsize"])}" '
+            f'{re.sub(r"fill=\"[^\"]*\"", f"fill=\"{sign_tone(icon)}\"", font) if sign_tone(icon) else font}>'
             f"{html.escape(badge)}</text>"
         )
     return out
@@ -213,7 +224,7 @@ def disc_svg(icon: dict, px: int) -> str:
         inner = sign_markup(icon, ink)
     return (
         f'<svg xmlns="{SVG_NS}" width="{px}" height="{px}" viewBox="0 0 44 44">'
-        f'<circle cx="22" cy="22" r="21" fill="{pale}" stroke="{ink}" stroke-width="1.5"/>'
+        f'<circle cx="22" cy="22" r="21" fill="{pale}" stroke="{sign_tone(icon) or ink}" stroke-width="1.5"/>'
         f"{inner}</svg>"
     )
 

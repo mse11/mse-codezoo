@@ -5,41 +5,13 @@
 // block's IR, never written by hand. Opened from Blocks the block leads; from Python the code.
 
 import { api } from "./api.js";
-import { COMES_WITH, GALLERY_GROUPS, GALLERY_PARENT, createPreview, galleryEntries, iconImage } from "./blocks.js";
+import { COMES_WITH, GALLERY_GROUPS, GALLERY_PARENT, GROUP_NAMES, createPreview, galleryEntries, iconImage } from "./blocks.js";
 import { Watch } from "./debug.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { speak, voiceLabel } from "./speech.js";
 import { highlightPython } from "./syntax.js";
 
-const GROUP_NAMES = {
-  animal: "The animal's commands",
-  data: "Variables and values",
-  container: "Sequences",
-  motion: "Moving",
-  action: "Actions",
-  trick: "Tricks",
-  say: "Saying",
-  print: "Printing",
-  loop: "Loops",
-  logic: "Questions and choices",
-  bool: "Logic: True / False",
-  sensor: "Looking around",
-  variable: "Variables",
-  math: "Numbers and maths",
-  text: "Text (can't be changed)",
-  list: "Lists",
-  tuple: "Tuples (can't be changed)",
-  dict: "Dictionaries",
-  set: "Sets",
-  index: "Items and length",
-  func: "Custom blocks",
-  class: "Custom types",
-  module: "Modules",
-  async: "Things that take time (async)",
-  error: "Errors",
-  note: "Notes and more",
-};
 // how the list is arranged: "level" (this level's blocks, then the later ones by module) or
 // "groups" (every block by its group: questions, saying, loops…; the locked ones marked)
 const VIEW_KEY = "codezoo.galleryView";

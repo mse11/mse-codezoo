@@ -54,7 +54,8 @@
     "text",
     "math",
     "str",
-    "text_method"
+    "text_method",
+    "fstring"
   ],
   "hints": [
     "Count the bananas, then build the sentence with an f-string.",

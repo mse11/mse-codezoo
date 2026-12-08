@@ -42,7 +42,8 @@
     "text",
     "math",
     "str",
-    "text_method"
+    "text_method",
+    "fstring"
   ],
   "starter": "name = \"momo\"\nsay(name.uper())\n",
   "hints": [

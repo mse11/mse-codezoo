@@ -408,18 +408,14 @@ DESIGN = {
     "compare": with_badge("question", "compare"),  # less, equal, more: all in its menu
     "logic-and": with_badge("question", "and"),
     "logic-or": with_badge("question", "or"),
-    # the answers themselves: True a green plus, False a red minus
-    "bool-true": '<path d="M38 8 H62 V38 H92 V62 H62 V92 H38 V62 H8 V38 H38 Z" fill="#2e9d4a"/>',
-    "bool-false": '<rect x="8" y="38" width="84" height="24" rx="4" fill="#d9433a"/>',
+    # True / False are signs in block-icons.js: "bool" with a green plus or a red minus badge
     "match": with_badge("question", "three"),
     "case": with_badge("question", "tag"),
     "case-else": with_badge("question", "any"),
     # variables, lists, dictionaries and sets are signs in block-icons.js, not drawings:
     # "var" with a badge for its kind (=, "abc", [0,1..n], {k:v}, {k}), shared by the group's blocks
-    # commands of your own are signs in block-icons.js: "fvar" with its drawn badge ("class" for a class, "mod" in brown for import)
-    # things that take time (async): the stopwatch
-    "teach-async": with_badge("stopwatch", "pencil"),
-    "wait-for": with_badge("stopwatch", "hourglass"),
+    # commands of your own are signs in block-icons.js: "func" with its drawn badge ("class" for a class, "mod" in brown for import)
+    # async functions are signs in block-icons.js too: "func" with a pencil or an hourglass
     # errors: the warning sign
     "raise": with_badge("warning", "throw"),
     "try": with_badge("warning", "shield"),
@@ -437,7 +433,7 @@ RECOLOUR = {
     "stop-loop": COLOURS["loop"],  # the stop badge is red of its own; the icon is a loop's
     "teach-async": COLOURS["async"],
     "wait-for": COLOURS["async"],
-    "class": COLOURS["func"],  # a class is a command of your own's kind, not a container
+    "class": "#c2185b",  # classes: a colour of their own
     "raise": "#d65c5c",
 }
 

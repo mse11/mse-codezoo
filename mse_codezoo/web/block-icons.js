@@ -45,7 +45,7 @@ export const BLOCK_ICONS = {
   "🖨️": {
     "name": "print",
     "about": "print(text): write a line under the stage",
-    "colour": "#cf63cf",
+    "colour": "#546e7a",
     "text": "abc"
   },
   "⟳": {
@@ -117,14 +117,18 @@ export const BLOCK_ICONS = {
   "bool-True": {
     "name": "bool-true",
     "about": "True: yes (a plus)",
-    "colour": "#5ca6a6",
-    "draw": "<g transform=\"scale(0.24)\"><path d=\"M38 8 H62 V38 H92 V62 H62 V92 H38 V62 H8 V38 H38 Z\" fill=\"#2e9d4a\"/></g>"
+    "colour": "#ff8c1a",
+    "text": "bool",
+    "badge": "<path d=\"M38 14 H62 V38 H86 V62 H62 V86 H38 V62 H14 V38 H38 Z\" fill=\"#2e9d4a\" stroke=\"none\"/>",
+    "word": "#1f8a70"
   },
   "bool-False": {
     "name": "bool-false",
     "about": "False: no (a minus)",
-    "colour": "#5ca6a6",
-    "draw": "<g transform=\"scale(0.24)\"><rect x=\"8\" y=\"38\" width=\"84\" height=\"24\" rx=\"4\" fill=\"#d9433a\"/></g>"
+    "colour": "#ff8c1a",
+    "text": "bool",
+    "badge": "<rect x=\"14\" y=\"38\" width=\"72\" height=\"24\" rx=\"4\" fill=\"#d9433a\" stroke=\"none\"/>",
+    "word": "#1f8a70"
   },
   "⇄": {
     "name": "match",
@@ -162,36 +166,39 @@ export const BLOCK_ICONS = {
     "name": "list-of",
     "about": "a list: things in order, counted from 0",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "[0,1..n]"
+    "text": "list",
+    "badge": "[0,1..n]",
+    "word": "#1565c0"
   },
   "tuple-of": {
     "name": "tuple-of",
     "about": "a tuple: things in order that can't be changed",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "(0,1..n)"
+    "text": "tuple",
+    "badge": "(0,1..n)",
+    "word": "#1565c0"
   },
   "dict-of": {
     "name": "dict-of",
     "about": "a dictionary: each key with its value",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "{k:v}"
+    "text": "dict",
+    "badge": "{k:v}",
+    "word": "#1565c0"
   },
   "set-of": {
     "name": "set-of",
     "about": "a set: each thing only once",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "{k}"
+    "text": "set",
+    "badge": "{k}",
+    "word": "#1565c0"
   },
   "index-of": {
     "name": "index-of",
     "about": "one item by its position or key: x[0], d[key]",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "[i]"
+    "text": "x[i]"
   },
   "±": {
     "name": "change",
@@ -200,80 +207,107 @@ export const BLOCK_ICONS = {
     "text": "var",
     "badge": "="
   },
+  "num": {
+    "name": "num",
+    "about": "a number: int or float",
+    "colour": "#ff8c1a",
+    "text": "num",
+    "badge": "123",
+    "word": "#8b4513"
+  },
+  "num-math": {
+    "name": "num-math",
+    "about": "maths with numbers: + - * / // % **",
+    "colour": "#ff8c1a",
+    "text": "num",
+    "badge": "+-",
+    "word": "#8b4513"
+  },
   "Aa": {
     "name": "text-of",
     "about": "text: letters in quotes",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "\"abc\""
+    "text": "str",
+    "badge": "\"abc\"",
+    "word": "#1e7d34"
+  },
+  "fstring": {
+    "name": "fstring",
+    "about": "f-string: text with values filled in",
+    "colour": "#ff8c1a",
+    "text": "str",
+    "badge": "f\"{}\"",
+    "word": "#1e7d34"
   },
   "📏": {
     "name": "how-many",
     "about": "len(): how many in a list or text",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "len"
+    "text": "len()"
   },
   "🔑": {
     "name": "get",
     "about": "dictionary get(key)",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "{k:v}"
+    "text": "dict",
+    "badge": "{k:v}",
+    "word": "#1565c0"
   },
   "👥": {
     "name": "pairs",
     "about": "dictionary items(): pairs",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "{k:v}"
+    "text": "dict",
+    "badge": "{k:v}",
+    "word": "#1565c0"
   },
   "📥": {
     "name": "append",
     "about": "add to a list (append)",
     "colour": "#ff8c1a",
-    "text": "var",
-    "badge": "[0,1..n]"
+    "text": "list",
+    "badge": "[0,1..n]",
+    "word": "#1565c0"
   },
   "🎓": {
     "name": "teach",
     "about": "def: teach a command of your own",
     "colour": "#995ba5",
-    "text": "fvar",
+    "text": "func",
     "badge": "<path d=\"M22 92 L8 92 L8 78 L68 18 L82 32 Z\" fill=\"#000\"/><path d=\"M58 28 L72 42\" fill=\"none\"/>"
   },
   "▶": {
     "name": "do",
     "about": "call a command of your own",
     "colour": "#995ba5",
-    "text": "fvar",
+    "text": "func",
     "badge": "<path d=\"M24 10 L88 50 L24 90 Z\" fill=\"#000\"/>"
   },
   "💡": {
     "name": "answer-of",
     "about": "the answer (return value) of a command",
     "colour": "#995ba5",
-    "text": "fvar",
+    "text": "func",
     "badge": "<path d=\"M50 6 A30 30 0 0 1 68 60 V72 H32 V60 A30 30 0 0 1 50 6 Z\" fill=\"#000\"/><path d=\"M36 84 H64 M42 94 H58\" fill=\"none\"/>"
   },
   "⏎": {
     "name": "give-back",
     "about": "return: give back a value",
     "colour": "#995ba5",
-    "text": "fvar",
+    "text": "func",
     "badge": "<path d=\"M86 14 V48 Q86 62 72 62 H22\" fill=\"none\"/><path d=\"M34 40 L8 62 L34 84 Z\" fill=\"#000\"/>"
   },
   "λ": {
     "name": "lambda",
     "about": "lambda: a tiny command without a name",
     "colour": "#995ba5",
-    "text": "fvar",
+    "text": "func",
     "badge": "<path d=\"M18 12 Q38 10 48 34 L78 92 M50 40 L22 92\" fill=\"none\" stroke-width=\"4\"/>"
   },
   "🏛️": {
     "name": "class",
     "about": "class: a kind of object",
-    "colour": "#995ba5",
+    "colour": "#c2185b",
     "text": "class",
     "badge": "<path d=\"M8 46 L50 8 L92 46 V92 H8 Z\" fill=\"#000\"/><rect x=\"38\" y=\"58\" width=\"24\" height=\"34\" rx=\"3\" fill=\"#fff\"/>"
   },
@@ -281,19 +315,21 @@ export const BLOCK_ICONS = {
     "name": "teach-async",
     "about": "async def: a command that takes time",
     "colour": "#5c6bc0",
-    "draw": "<g transform=\"scale(0.24)\"><circle cx=\"33\" cy=\"36.96\" r=\"25.08\" fill=\"#fff\"/><rect x=\"26.4\" y=\"2.64\" width=\"13.2\" height=\"6.6\" rx=\"1.98\" fill=\"#000\"/><path d=\"M33 9.24 V11.88 M52.8 14.52 L56.76 10.56\" fill=\"none\"/><path d=\"M33 22.44 V36.96 L43.56 43.56\" fill=\"none\"/><circle cx=\"33\" cy=\"36.96\" r=\"3.3\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M57.57 88.65 L51.35 88.65 L51.35 82.43 L77.99 55.79 L84.21 62.01 Z\" fill=\"#000\"/><path d=\"M73.55 60.23 L79.77 66.45\" fill=\"none\"/></g>"
+    "text": "func",
+    "badge": "<path d=\"M22 92 L8 92 L8 78 L68 18 L82 32 Z\" fill=\"#000\"/><path d=\"M58 28 L72 42\" fill=\"none\"/>"
   },
   "⏳": {
     "name": "wait-for",
     "about": "await: wait for something that takes time",
     "colour": "#5c6bc0",
-    "draw": "<g transform=\"scale(0.24)\"><circle cx=\"33\" cy=\"36.96\" r=\"25.08\" fill=\"#fff\"/><rect x=\"26.4\" y=\"2.64\" width=\"13.2\" height=\"6.6\" rx=\"1.98\" fill=\"#000\"/><path d=\"M33 9.24 V11.88 M52.8 14.52 L56.76 10.56\" fill=\"none\"/><path d=\"M33 22.44 V36.96 L43.56 43.56\" fill=\"none\"/><circle cx=\"33\" cy=\"36.96\" r=\"3.3\" fill=\"#000\"/><circle cx=\"70\" cy=\"70\" r=\"30\" fill=\"#fff\"/><path d=\"M55.79 50.46 H84.21 L70 70 L84.21 89.54 H55.79 L70 70 Z\" fill=\"#fff\"/><path d=\"M62.01 85.1 L70 75.33 L77.99 85.1 Z\" fill=\"#000\"/></g>"
+    "text": "func",
+    "badge": "<path d=\"M18 6 H82 L50 50 L82 94 H18 L50 50 Z\" fill=\"#fff\"/><path d=\"M32 84 L50 62 L68 84 Z\" fill=\"#000\"/>"
   },
   "🎁": {
     "name": "hand-out",
     "about": "yield: hand out one value at a time",
     "colour": "#995ba5",
-    "text": "fvar",
+    "text": "func",
     "badge": "<path d=\"M86 14 V48 Q86 62 72 62 H22\" fill=\"none\"/><path d=\"M34 40 L8 62 L34 84 Z\" fill=\"#000\"/><circle cx=\"22\" cy=\"20\" r=\"9\" fill=\"#000\"/><circle cx=\"52\" cy=\"20\" r=\"9\" fill=\"#000\"/>"
   },
   "📚": {
@@ -332,7 +368,7 @@ export const BLOCK_ICONS = {
     "name": "when",
     "about": "when …: a game event handler",
     "colour": "#995ba5",
-    "text": "fvar",
+    "text": "func",
     "badge": "<path d=\"M60 4 L18 56 H46 L36 96 L82 40 H54 Z\" fill=\"#000\"/>"
   },
   "💥": {

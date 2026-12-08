@@ -85,8 +85,14 @@ def test_parse_positions_cover_conditions():
 
 
 def test_printer_normalises_formatting():
+    # spacing is tidied; a text keeps the quotes it was written with
     program = parse("x=1+2\nstep( 3 )\nsay('hi')\n").program
-    assert print_program(program).text == 'x = 1 + 2\nstep(3)\nsay("hi")\n'
+    assert print_program(program).text == "x = 1 + 2\nstep(3)\nsay('hi')\n"
+
+
+def test_texts_keep_their_quotes():
+    source = "say(\"a\")\nsay('b')\nsay(\"\"\"c\"\"\")\nsay('''d''')\nsay(\"\"\"e\nf\"\"\")\n"
+    assert print_program(parse(source).program).text == source
 
 
 def test_source_map_points_at_printed_lines():

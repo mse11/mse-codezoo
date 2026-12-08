@@ -68,7 +68,9 @@ def test_example_code_is_what_the_printer_prints(source):
 
 
 def test_group_names_and_texts_have_slovak():
-    names = re.findall(r'^  \w+: "([^"]+)",', GALLERY[GALLERY.index("const GROUP_NAMES") :], re.M)
+    # the group names live in blocks.js (the gallery and the toolbox share them)
+    start = BLOCKS.index("const GROUP_NAMES")
+    names = re.findall(r'^  \w+: "([^"]+)",', BLOCKS[start : BLOCKS.index("};", start)], re.M)
     assert len(names) >= 10
     for text in names:
         assert f'"{text}":' in I18N, text

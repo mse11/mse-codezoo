@@ -41,6 +41,8 @@ class Stmt(Node):
 @dataclass(kw_only=True)
 class Const(Expr):
     value: int | float | str | bool | None
+    # a text's quotes as written: "'", '"""' or "'''" (None: plain double quotes)
+    quote: str | None = None
 
 
 @dataclass(kw_only=True)
@@ -652,7 +654,7 @@ def to_dict(node: Node, *, ids: bool = True) -> dict[str, Any]:
     data: dict[str, Any] = {"type": type(node).__name__}
     for f in fields(node):
         value = getattr(node, f.name)
-        if (f.name == "id" and not ids) or (f.name == "comment" and value is None):
+        if (f.name == "id" and not ids) or (f.name in ("comment", "quote") and value is None):
             continue
         data[f.name] = _dump(value, ids)
     return data

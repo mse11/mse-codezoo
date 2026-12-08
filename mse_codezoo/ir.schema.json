@@ -208,6 +208,12 @@
             "boolean",
             "null"
           ]
+        },
+        "quote": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

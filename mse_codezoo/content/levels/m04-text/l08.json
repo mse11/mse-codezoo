@@ -41,7 +41,8 @@
     "text",
     "math",
     "str",
-    "text_method"
+    "text_method",
+    "fstring"
   ],
   "hints": [
     "\"na\" * 2 is \"nana\": * repeats text.",
