@@ -1534,3 +1534,9 @@ html[data-motion="reduce"] .stage-svg .body.poked, html[data-motion="reduce"] .s
   color: #111; background: #fff; border: 2px solid var(--accent); border-radius: 0.5rem;
   box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
 }
+
+/* a block's picture in the gallery: the white disc of the block itself (blocks.js iconImage) */
+.gallery-chip { display: inline-flex; align-items: center; gap: 0.3em; }
+.chip-icon { width: 1.35em; height: 1.35em; flex: none; }
+.gallery-card h3 .chip-icon { width: 1.5em; height: 1.5em; margin-right: 0.3em; vertical-align: middle; }
+.chip-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

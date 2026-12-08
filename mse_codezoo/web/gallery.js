@@ -5,7 +5,7 @@
 // block's IR, never written by hand. Opened from Blocks the block leads; from Python the code.
 
 import { api } from "./api.js";
-import { GALLERY_GROUPS, createPreview, galleryEntries } from "./blocks.js";
+import { GALLERY_GROUPS, createPreview, galleryEntries, iconImage } from "./blocks.js";
 import { Watch } from "./debug.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
@@ -44,6 +44,13 @@ function savedView() {
 }
 // an animal's own trick: shown only when the level's animal has it
 const TRICKS = new Set(["swing", "climb", "slide", "hide", "build", "inventory", "sniff", "guard_ahead", "fly", "stretch", "reach", "roar", "push", "peek", "gallop", "smash", "scout", "look_around", "sprint", "swim", "jump", "drink", "charge"]);
+
+// a block's name as on the block: its picture on a white disc (blocks.js iconImage), then its words
+function blockName(entry) {
+  const words = entry.words || entry.key;
+  const text = make("span", { class: "chip-words" }, words);
+  return entry.icon ? [make("img", { class: "chip-icon", src: iconImage(entry.icon), alt: "" }), text] : [text];
+}
 
 function make(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -251,7 +258,7 @@ export class Gallery {
     const button = make(
       "button",
       { type: "button", class: `gallery-item${entry.key === this.selected ? " selected" : ""}`, style: `--c:${entry.colour}`, "data-key": entry.key },
-      make("span", { class: "gallery-chip" }, entry.words || entry.key),
+      make("span", { class: "gallery-chip" }, ...blockName(entry)),
       make("code", { class: "gallery-code" }, first),
     );
     // arranged by group, a block that isn't open yet says when it opens
@@ -290,7 +297,7 @@ export class Gallery {
         make(
           "div",
           { class: "print-card", style: `--c:${entry.colour}` },
-          make("span", { class: "gallery-chip" }, entry.words || entry.key),
+          make("span", { class: "gallery-chip" }, ...blockName(entry)),
           make("pre", { class: "print-code" }, entry.code || entry.python || ""),
           make("p", {}, entry.meaning || ""),
         ),
@@ -385,7 +392,7 @@ ${voiceLabel()}`, "aria-label": t("Read it aloud") }, icon("speaker"));
     play.hidden = !entry.statement;
     play.addEventListener("click", () => this.playExample(entry, code, play));
     this.card.replaceChildren(
-      make("h3", { style: `--c:${entry.colour}` }, entry.words || entry.key, say),
+      make("h3", { style: `--c:${entry.colour}` }, ...blockName(entry), say),
       ...parts,
       make("p", { class: "gallery-meaning" }, entry.meaning || ""),
       make("div", { class: "gallery-actions" }, use, play, why ? make("span", { class: "gallery-why" }, why) : ""),

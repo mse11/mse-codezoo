@@ -6,6 +6,7 @@
 // value) that keeps its IR, so nothing the learner typed is ever lost.
 
 import { t } from "./i18n.js";
+import { BLOCK_ICONS } from "./block-icons.js";
 
 const Blockly = window.Blockly;
 
@@ -174,18 +175,28 @@ const label = (words, cub) => {
   const icon = cub.split(" ")[0];
   return cubIcons ? `${ICON_MARK}${icon}${ICON_MARK}${cub.slice(icon.length).trim()}` : pic(icon, words);
 };
+// The picture on a block: a line drawing in black on a small white disc, readable on every
+// block colour and in light and dark (like the white fields for numbers and text). The
+// drawings live in block-icons.js (a designer edits them: `codezoo icons export`/`import`);
+// a key without a drawing is set as text.
+const LINE_ICONS = Object.fromEntries(
+  Object.entries(BLOCK_ICONS).map(([key, icon]) => [key, icon.draw ?? { text: icon.text ?? key }]),
+);
 // the picture on a white disc, as an SVG image (made once per picture)
 const ICON_SIZE = 26;
 const iconImages = new Map();
-function iconImage(icon) {
+export function iconImage(icon) {
   if (!iconImages.has(icon)) {
+    const drawing = LINE_ICONS[icon] ?? { text: icon };
+    const inner =
+      typeof drawing === "string"
+        ? `<g transform="translate(8 8) scale(1.1667)" fill="none" stroke="#000" stroke-width="2.1" ` +
+          `stroke-linecap="round" stroke-linejoin="round">${drawing}</g>`
+        : `<text x="22" y="23" font-size="${drawing.text.length > 1 ? 19 : 24}" font-weight="700" text-anchor="middle" ` +
+          `dominant-baseline="central" fill="#000" font-family="system-ui,'Segoe UI',sans-serif">${drawing.text}</text>`;
     const svg =
-      // one colour: the picture's shape in black (its own colours dropped), on the white disc
       `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">` +
-      `<filter id="ink"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>` +
-      `<circle cx="22" cy="22" r="21" fill="#ffffff"/>` +
-      `<text x="22" y="24" font-size="34" text-anchor="middle" dominant-baseline="central" fill="#000" filter="url(#ink)" ` +
-      `font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji','Segoe UI Symbol',sans-serif">${icon}</text></svg>`;
+      `<circle cx="22" cy="22" r="21" fill="#ffffff"/>${inner}</svg>`;
     iconImages.set(icon, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   }
   return iconImages.get(icon);
@@ -203,14 +214,11 @@ function withIcons(defs) {
   });
 }
 // the animals' tricks and the sensors, each with its picture: a menu block's disc follows
-// the option picked (cz_menu_icon)
-const TRICK_ICONS = {
-  swing: "🌿", climb: "🧗", slide: "🛷", hide: "🙈", roar: "📢", push: "💪", smash: "🔨", sprint: "💨",
-  jump: "🦘", drink: "💧", charge: "🦏", fly: "🪽", stretch: "🤸", gallop: "🐎", swim: "🏊",
-  sniff: "👃", inventory: "🎒", guard_ahead: "👮", peek: "🔭", scout: "🔎", look_around: "✳",
+// the option picked (cz_menu_icon); "trick-swing", "sensor-is_blocked" in LINE_ICONS
+const menuPicture = (menu, value) => {
+  const key = `${menu === "SENSOR" ? "sensor" : "trick"}-${value}`;
+  return key in LINE_ICONS ? key : menu === "SENSOR" ? "sensor-is_blocked" : "trick";
 };
-const SENSOR_ICONS = { is_blocked: "▦", item_here: "📍", item_ahead: "👉" };
-const MENU_ICONS = { TRICK: TRICK_ICONS, SENSOR: SENSOR_ICONS };
 const trickOptions = (names) => names.map((name) => [name, name]);
 if (!Blockly.Extensions.isRegistered("cz_menu_icon")) {
   Blockly.Extensions.register("cz_menu_icon", function menuIcon() {
@@ -218,7 +226,11 @@ if (!Blockly.Extensions.isRegistered("cz_menu_icon")) {
     const menu = this.getField(name);
     const image = this.getField("ICON");
     if (!menu || !image) return;
-    const show = (value) => image.setValue(iconImage(MENU_ICONS[name][value] || "✨"));
+    const show = (value) => {
+      const picture = menuPicture(name, value);
+      image.setValue(iconImage(picture));
+      image.setAlt?.(picture);
+    };
     show(menu.getValue());
     menu.setValidator((value) => {
       show(value);
@@ -562,7 +574,7 @@ export function defineBlocks() {
     {
       type: "cz_trick_number",
       message0: "%1 %2 %3",
-      args0: [iconField("✨", "ICON"), { type: "field_dropdown", name: "TRICK", options: trickOptions(TRICK_NUMBER) }, { type: "input_value", name: "N" }],
+      args0: [iconField("trick", "ICON"), { type: "field_dropdown", name: "TRICK", options: trickOptions(TRICK_NUMBER) }, { type: "input_value", name: "N" }],
       inputsInline: true,
       colour: COLOURS.trick,
       tooltip: t("The animal's own trick."),
@@ -710,7 +722,7 @@ export function defineBlocks() {
     {
       type: "cz_trick",
       message0: "%1 %2",
-      args0: [iconField("✨", "ICON"), { type: "field_dropdown", name: "TRICK", options: trickOptions(TRICK_STATEMENTS) }],
+      args0: [iconField("trick", "ICON"), { type: "field_dropdown", name: "TRICK", options: trickOptions(TRICK_STATEMENTS) }],
       colour: COLOURS.trick,
       tooltip: t("The animal's own trick."),
       extensions: ["cz_menu_icon"],
@@ -728,7 +740,7 @@ export function defineBlocks() {
     {
       type: "cz_trick_value",
       message0: "%1 %2",
-      args0: [iconField("✨", "ICON"), { type: "field_dropdown", name: "TRICK", options: trickOptions(TRICK_VALUES) }],
+      args0: [iconField("trick", "ICON"), { type: "field_dropdown", name: "TRICK", options: trickOptions(TRICK_VALUES) }],
       colour: COLOURS.trick,
       tooltip: t("The animal's own trick."),
       extensions: ["cz_menu_icon"],
@@ -856,7 +868,7 @@ export function defineBlocks() {
       type: "cz_sensor",
       message0: "%1 %2",
       args0: [
-        iconField("▦", "ICON"),
+        iconField("sensor-is_blocked", "ICON"),
         {
           type: "field_dropdown",
           name: "SENSOR",
@@ -1404,6 +1416,24 @@ export const GALLERY_GROUPS = ["motion", "action", "trick", "say", "loop", "logi
 // game blocks: only in the game page's gallery and palette
 const GAME_ONLY = new Set(["handler", "go", "win", "lose", "score_add"]);
 
+// a block's own picture: the image at its very start ("" for a block without one)
+function ownPicture(block) {
+  const first = block.inputList[0]?.fieldRow[0];
+  return first instanceof Blockly.FieldImage ? first.getText() : "";
+}
+// the block's words, its own picture and those of the blocks in it left out
+function wordsOnly(block) {
+  const pictures = block
+    .getDescendants(false)
+    .flatMap((b) => b.inputList.flatMap((input) => input.fieldRow))
+    .filter((field) => field instanceof Blockly.FieldImage)
+    .map((field) => field.getText())
+    .filter(Boolean);
+  let words = block.toString(undefined, "…");
+  for (const picture of new Set(pictures)) words = words.split(picture).join(" ");
+  return words.replace(/\s+/g, " ").trim();
+}
+
 export function galleryEntries(names = {}, { game = false } = {}) {
   defineBlocks();
   const workspace = new Blockly.Workspace();
@@ -1431,8 +1461,9 @@ export function galleryEntries(names = {}, { game = false } = {}) {
         statement,
         colour: block.getColour(),
         family: FAMILY_OF_COLOUR[String(block.getColour()).toLowerCase()] || "note",
+        icon: ownPicture(block),
         // "…": an empty socket; a note shows its own words (its text is in a hidden field too)
-        words: block.type === "cz_note" ? `✎ ${t("A note over several lines")}` : block.toString(undefined, "…").replace(/\s+/g, " ").trim(),
+        words: block.type === "cz_note" ? t("A note over several lines") : wordsOnly(block),
         python,
         meaning,
         stmts,

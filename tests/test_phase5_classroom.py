@@ -288,7 +288,7 @@ def test_the_class_plays_its_own_levels(hub_server):
     assert status == 200 and result["progress"]["solved"]
     _, overview = call(base, "/api/teacher/overview", key=key)
     mine = next(m for m in overview["modules"] if m["id"] == "mine")
-    assert mine["levels"] == [{"id": "our-first", "title": "Our first level"}]
+    assert mine["levels"] == [{"id": "our-first", "title": "Our first level", "task": "build"}]
 
 
 def test_shares_wait_for_the_teacher(hub_server):

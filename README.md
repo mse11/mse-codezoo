@@ -245,6 +245,8 @@ When a PIN is set, `profile cub`, `profile remove`, `parent set`, `parent pin`, 
 - `codezoo blocks PROGRAM`: Block outline with each block's lines and node id
 - `codezoo translations export FILE`: Every English text with its Slovak translation (engine messages, web interface, concept names, level titles and hints, animal and item names with plural forms, games, concept checks), as CSV for a spreadsheet or XLIFF 1.2 for a translator's CAT tool (from the file ending `.xlf`/`.xliff`, or `--format`). Each row has a note on where the text appears and what must stay (placeholders like `{animal}` and `{B}`, Python words). `--lang`, `--area`
 - `codezoo translations import FILE`: Reads the translator's review back: in the CSV the `reviewed` column, or else a `translation` cell fixed in place, or the changed targets of the XLIFF. Each change goes into its own file (level, pack, `locale/sk.json`, `web/i18n.js`, games, checks), touching nothing else; a text that lost a placeholder is refused. Prints the translator's comments. `--dry-run`
+- `codezoo icons export FOLDER`: Every block icon as an SVG file for a designer (24×24 grid, black lines), with `preview.html` (all icons on the block colours, at block size and large), `icons.json` (which block each file belongs to) and `README.txt` (how to draw them).
+- `codezoo icons import FOLDER`: Reads the designer's SVG files back into `web/block-icons.js`. Only plain shapes are kept (path, circle, rect, line…); styles, editor data, text, images and scripts are left out, files with a DOCTYPE are refused, and a drawing on another grid is scaled to 24×24. `--dry-run`
 
 ### For developers
 

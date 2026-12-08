@@ -59,7 +59,7 @@ HELP_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Print and share", ("story", "cards", "graduate")),
     ("At home (grown-ups)", ("profile", "parent", "voices")),
     ("In the classroom", ("teacher", "class", "pilot")),
-    ("Make content", ("levels", "world", "blocks", "translations")),
+    ("Make content", ("levels", "world", "blocks", "translations", "icons")),
     ("For developers", ("schema", "build-web")),
 )
 
@@ -1602,8 +1602,9 @@ def translations() -> None:
 @translations.command("export")
 @click.argument("file", type=click.Path(dir_okay=False, path_type=Path))
 @click.option("--format", "fmt", type=click.Choice(["csv", "xliff"]), default=None,
-              help="csv: a spreadsheet, fix the 'translation' column or fill in 'reviewed'; xliff: for a "
-              "translator's CAT tool. Default: from the file's ending (.xlf/.xliff -> xliff).")
+              help="csv: a spreadsheet, fix the 'translation' column or fill in 'reviewed'; "
+              "xliff: for a translator's CAT tool. Default: from the file's ending "
+              "(.xlf/.xliff -> xliff).")
 @click.option("--lang", default="sk", show_default=True, help="The language to review.")
 @click.option("--area", "areas", multiple=True,
               type=click.Choice(["engine", "web", "concept", "level", "animal", "game", "checks"]),
@@ -1658,6 +1659,48 @@ def translations_import(file: Path, fmt: str | None, lang: str, dry_run: bool) -
         for key, comment in review.comments:
             click.echo(f"  {key}: {comment}")
     if review.problems:
+        raise SystemExit(1)
+
+
+# --- block icons: SVG files for a designer, and their work read back ---------------------
+
+
+@main.group()
+def icons() -> None:
+    """The block icons as SVG files, for a designer to review and redraw."""
+
+
+@icons.command("export")
+@click.argument("folder", type=click.Path(file_okay=False, path_type=Path))
+def icons_export(folder: Path) -> None:
+    """Write every block icon to FOLDER: an SVG file each, a preview sheet and the rules."""
+    from mse_codezoo.block_icons import export_icons
+
+    count = export_icons(folder)
+    click.echo(f"Wrote {count} icons to {folder}: an .svg each, preview.html and README.txt.")
+    click.echo(f"The designer edits the .svg files; then `codezoo icons import {folder}`.")
+
+
+@icons.command("import")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--dry-run", is_flag=True, help="Only show what would change.")
+def icons_import(folder: Path, dry_run: bool) -> None:
+    """Read the designer's SVG files from FOLDER into the block icons (web/block-icons.js)."""
+    from mse_codezoo.block_icons import import_icons
+
+    report = import_icons(folder, write=not dry_run)
+    verb = "Would change" if dry_run else "Changed"
+    names = ", ".join(name for name, _, _ in report.changed)
+    click.echo(f"{verb} {len(report.changed)} icon(s)" + (f": {names}" if names else "."))
+    if report.written:
+        click.echo("Wrote mse_codezoo/web/block-icons.js")
+    for note in report.notes:
+        click.echo(f"  note: {note}")
+    if report.unknown:
+        click.echo("Not an icon's file (left alone): " + ", ".join(report.unknown), err=True)
+    for problem in report.problems:
+        click.echo(f"Skipped {problem}", err=True)
+    if report.problems:
         raise SystemExit(1)
 
 

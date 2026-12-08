@@ -120,6 +120,7 @@ def test_levels_list(base_url):
         "worlds": 1,
         "minPython": None,
         "locked": None,
+        "task": "build",  # build, fix, finish or predict
     }
     assert first in levels
 
