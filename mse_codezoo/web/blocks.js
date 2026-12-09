@@ -1580,6 +1580,9 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
   });
   let loading = false;
   let unlocked = [];
+  let folded = new Set(); // groups and subgroups showing their name only (toolboxContents)
+  let shownFamilies = []; // the families in the palette now (each with blocks)
+  let onFold = () => {};
   workspace.addChangeListener((event) => {
     if (event.isUiEvent) return;
     markLoose(workspace);
@@ -1610,9 +1613,25 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       // a level that opens the # comment opens the note over several lines with it, and
       // one that opens True opens False with it (COMES_WITH)
       const keys = names.flatMap((name) => [name, ...(COMES_WITH[name] || [])]).filter((name) => PALETTE[name]);
-      workspace.updateToolbox({ kind: "flyoutToolbox", contents: toolboxContents(keys) });
-      const flyout = workspace.getFlyout?.()?.getWorkspace?.()?.getParentSvg?.() || container;
+      shownFamilies = [...new Set(keys.map((key) => paletteFamily(key).family))];
+      // a fold keeps the palette where it was scrolled to
+      const flyoutSpace = workspace.getFlyout?.()?.getWorkspace?.();
+      const top = flyoutSpace?.scrollY ?? 0;
+      workspace.updateToolbox({ kind: "flyoutToolbox", contents: toolboxContents(keys, { folded }) });
+      if (top) workspace.getFlyout?.()?.getWorkspace?.()?.scrollbar?.set?.(0, -top);
+      const flyout = flyoutSpace?.getParentSvg?.() || container;
       decorateLabels(flyout);
+      // a tap on a group's or subgroup's name folds it, or opens it again
+      for (const node of flyout.querySelectorAll(".blocklyFlyoutLabel.cz-fold:not([data-cz-fold])")) {
+        const key = [...node.classList].find((c) => c.startsWith("cz-fold-"))?.slice("cz-fold-".length);
+        if (!key) continue;
+        node.setAttribute("data-cz-fold", "");
+        node.addEventListener("click", () => {
+          if (!folded.delete(key)) folded.add(key);
+          api.setPalette(unlocked);
+        });
+      }
+      onFold();
     },
     load(program, names, sourceText, positions) {
       loading = true;
@@ -1638,6 +1657,20 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       }
       fitCalls(workspace, { fill: false }); // the code is the truth here: no inputs added
       marks.schedule();
+    },
+    // the Blocks bar's ▼/▶: every group and subgroup to its name only (its parent groups
+    // stay open, so the subgroups' names show), or all open again (the default)
+    setCollapsed(on) {
+      folded = on ? new Set(shownFamilies) : new Set();
+      api.setPalette(unlocked);
+    },
+    // every group in the palette folded to its name (the ▼/▶ shows ▶)
+    isCollapsed() {
+      return shownFamilies.length > 0 && shownFamilies.every((family) => folded.has(family) || folded.has(GALLERY_PARENT[family]));
+    },
+    // called whenever the palette is drawn again (a fold, a tap on a name, another level)
+    onFold(callback) {
+      onFold = callback;
     },
     // Rebuild the block definitions in the current language; load() the program again after.
     redefine() {
@@ -1814,7 +1847,13 @@ function decorateLabels(root) {
   }
 }
 
-function toolboxContents(keys) {
+// ▼ an open group or subgroup, ▶ a folded one (the Blocks bar and the gallery)
+export const FOLD_OPEN = "▼︎";
+export const FOLD_SHUT = "▶︎";
+// folded: the groups and subgroups whose blocks are hidden (a tap on a name, or the Blocks
+// bar's ▼/▶ for all at once); a folded group hides its subgroups too. In Cub mode there
+// are no names, so the blocks always show
+function toolboxContents(keys, { folded = new Set() } = {}) {
   const blocks = (list) => list.map((key) => ({ kind: "block", ...structuredClone(PALETTE[key]) }));
   if (cubIcons) return blocks(keys);
   const byFamily = new Map();
@@ -1833,11 +1872,17 @@ function toolboxContents(keys) {
     if (!list) continue;
     const group = GALLERY_PARENT[family] || null;
     const colour = colourClass(colourOf.get(family));
-    if (group && group !== parent) contents.push({ kind: "label", text: t(GROUP_NAMES[group] || group), "web-class": `cz-toolbox-group ${colour}` });
-    const name = t(GROUP_NAMES[family] || family);
-    contents.push({ kind: "label", text: name, "web-class": `${group ? "cz-toolbox-subgroup" : "cz-toolbox-group"} ${colour}` });
-    contents.push(...blocks(list));
+    // the label's class names its group (cz-fold-motion): a tap on it folds that group
+    const label = (key, kind) => ({
+      kind: "label",
+      text: `${folded.has(key) ? FOLD_SHUT : FOLD_OPEN} ${t(GROUP_NAMES[key] || key)}`,
+      "web-class": `${kind} ${colour} cz-fold cz-fold-${key}`,
+    });
+    if (group && group !== parent) contents.push(label(group, "cz-toolbox-group"));
     parent = group;
+    if (group && folded.has(group)) continue;
+    contents.push(label(family, group ? "cz-toolbox-subgroup" : "cz-toolbox-group"));
+    if (!folded.has(family)) contents.push(...blocks(list));
   }
   return contents;
 }

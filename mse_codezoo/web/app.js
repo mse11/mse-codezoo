@@ -7,12 +7,12 @@
 //                  With a player chosen, the engine saves the result to their progress.
 
 import { api, setPython } from "./api.js";
-import { END_OF_PROGRAM, createWorkspace, describeBlock } from "./blocks.js";
+import { END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock } from "./blocks.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
 import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
 import { Gallery } from "./gallery.js";
-import { icon } from "./icons.js";
+import { fillIcons, icon } from "./icons.js";
 import { deviceLang, fillLangSelect, initialLang, lang, setLang, t, translatePage, urlLang } from "./i18n.js";
 import { setupPaneToggles, setupSplitters } from "./layout.js";
 import { lockLook, openLook, reducedMotion, setupStageButton, setupThemeButton } from "./look.js";
@@ -32,6 +32,10 @@ const HEARTBEAT_SECONDS = 30;
 const VIEW_KEY = "codezoo.view";
 const ANIMAL_KEY = "codezoo.animal";
 const PYTHON_KEY = "codezoo.python";
+// the Blocks bar's filter: "needed" (the level's own blocks), "soFar" (every block opened up to
+// this level) or "all" (every block of the course); level.blockSets comes from the server
+const BLOCK_FILTER_KEY = "codezoo.blockFilter";
+const BLOCK_FILTERS = ["needed", "soFar", "all"];
 
 setLang(initialLang(), { save: false });
 
@@ -167,7 +171,10 @@ setupAnimalVoiceButton($("animal-voice"), $("animal-select"));
 setupRecordingPill(); // Settings: Export records the animal; the ● REC pill stops it
 let paneToggles = null; // set up with the splitters, at the end; the class may narrow it
 let classPanes = null; // the teacher's choice, if it came before the toggles were set up
-const debugSwitches = setupDebugSwitches($("debug-run"), [...document.querySelectorAll(".pane-bug")], () => renderWatch());
+const debugSwitches = setupDebugSwitches($("debug-run"), [...document.querySelectorAll(".pane-bug")], () => {
+  renderWatch();
+  showStart(); // a 🐞 turned on before the run: ▶ on the first line (off: it goes)
+});
 setupThemeButton($("theme"));
 $("stage").addEventListener("click", (event) => {
   if (state.playing || !stage.hitAnimal?.(event)) return;
@@ -212,6 +219,51 @@ function saveSetting(key, value) {
   }
 }
 
+// the blocks the Blocks bar shows for `level`, by the filter
+function paletteOf(level) {
+  const filter = $("block-filter").querySelector('[aria-checked="true"]')?.dataset.filter || "needed";
+  return (filter !== "needed" && level.blockSets?.[filter]) || level.unlockedBlocks;
+}
+
+// ▼ before the Blocks bar's name: a tap folds every group and subgroup to its name (▶);
+// another tap opens them all again (the default). A tap on one name folds just that one,
+// and the ▼/▶ shows ▶ once every group is folded
+function setupBlockFold() {
+  const button = $("block-fold");
+  button.addEventListener("click", () => blocks.setCollapsed(!blocks.isCollapsed()));
+  blocks.onFold(() => showFold(button, blocks.isCollapsed()));
+}
+
+// a ▸/▾ toggle's picture and words (the words stay right when the language changes)
+function showFold(button, collapsed) {
+  const words = collapsed ? "Expand: the blocks too" : "Collapse: only the groups";
+  button.textContent = collapsed ? FOLD_SHUT : FOLD_OPEN;
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.dataset.i18nTitle = words;
+  button.dataset.i18nLabel = words;
+  button.title = t(words);
+  button.setAttribute("aria-label", t(words));
+}
+
+// only needed (a block with a tick), used till now (with a clock), all (a heap of blocks):
+// pictures from icons.js, the words are the buttons' tooltips
+function setupBlockFilter() {
+  fillIcons($("block-filter"));
+  const buttons = [...$("block-filter").querySelectorAll("button")];
+  const pick = (filter) => {
+    for (const button of buttons) button.setAttribute("aria-checked", String(button.dataset.filter === filter));
+  };
+  const kept = readSetting(BLOCK_FILTER_KEY);
+  if (BLOCK_FILTERS.includes(kept)) pick(kept);
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      pick(button.dataset.filter);
+      saveSetting(BLOCK_FILTER_KEY, button.dataset.filter);
+      if (state.level) blocks.setPalette(paletteOf(state.level));
+    });
+  }
+}
+
 function showDiagnostics(diagnostics) {
   $("diagnostics").replaceChildren(
     ...diagnostics.map((d) => el("li", { class: d.severity }, t("line {line}: {message}", d))),
@@ -221,6 +273,23 @@ function showDiagnostics(diagnostics) {
 // the line just under the program's last line, where the mark stands when it has ended
 function endLine() {
   return state.text.replace(/\s+$/, "").split("\n").length + 1;
+}
+
+// the program's first line (not blank, not a # comment): where it starts
+function startLine() {
+  const index = state.text.split("\n").findIndex((line) => line.trim() && !line.trim().startsWith("#"));
+  return index + 1; // 0: no code at all
+}
+
+// With a 🐞 on and nothing run yet (a new program, or after Reset), ▶ waits on the first
+// line, as in an IDE: the program starts there, one line after another. Not while the
+// animal is part-way (Continue after a change) or once a run has started.
+function showStart() {
+  if (state.run || state.resume || state.playing) return;
+  const on = debugSwitches.get();
+  const line = Object.values(on).some(Boolean) ? startLine() : 0;
+  code.highlight(line);
+  blocks.highlight(line ? blockAtLine(line) : null);
 }
 
 function blockAtLine(line) {
@@ -265,6 +334,7 @@ async function codeChanged(text) {
   state.sourceMap = parsed.positions;
   blocks.load(parsed.program, state.level.pack.actions, text, parsed.positions);
   renderTints();
+  showStart();
 }
 
 async function loadProgram(text) {
@@ -285,6 +355,7 @@ async function loadProgram(text) {
   }
   renderTints();
   showDiagnostics(parsed.diagnostics);
+  showStart();
 }
 
 // --- Cub mode (ages 6-8, phase 7) ----------------------------------------------------
@@ -822,7 +893,7 @@ async function showLevel(level) {
   const typing = level.mode === "both_editable" || level.mode === "code_first";
   setTyping(typing);
   if (level.debug && !state.cub) debugSwitches.turnAllOn(); // a level about the debugger (m01-l07b)
-  blocks.setPalette(level.unlockedBlocks);
+  blocks.setPalette(paletteOf(level));
   await loadProgram(level.cub === "predict" ? level.predict : level.starter);
   blocks.resize();
   updateButtons();
@@ -949,7 +1020,7 @@ async function changeLanguage(langCode, { save = true } = {}) {
   stage.load(level, currentWorld(), stageGoal());
   describeStage();
   blocks.redefine();
-  blocks.setPalette(level.unlockedBlocks);
+  blocks.setPalette(paletteOf(level));
   const text = state.text;
   if (text) {
     const parsed = await api.parse(text);
@@ -1026,6 +1097,7 @@ function invalidateRun({ keepPlace = false } = {}) {
   state.askDone = false;
   if (state.askAnswer) state.askAnswer.textContent = "";
   updateButtons();
+  showStart();
 }
 
 // The call stack as nested burrows: one box for every function that is still running.
@@ -1754,6 +1826,8 @@ if (classPanes) paneToggles.setAllowed(classPanes);
 
 async function start() {
   translatePage();
+  setupBlockFilter();
+  setupBlockFold();
   players.relabel();
   renderLanguages();
   updateButtons();

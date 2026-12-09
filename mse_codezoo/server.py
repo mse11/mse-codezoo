@@ -4,6 +4,7 @@ The browser edits IR JSON and asks the engine to parse, print and run; it never 
 Python itself. Binds to localhost by default. Standard library only.
 
 API (all JSON):
+    GET  /api/status             {"ok": true}: the page checks the server is still there
     GET  /api/levels             level list
     GET  /api/levels/<id>        one level, ready to draw
     POST /api/parse   {source}   -> {ok, diagnostics, program, positions}
@@ -658,6 +659,8 @@ def dispatch(
         if path == "/api/levels":
             animal = query.get("animal")
             return list_levels(python, animal if animal in animal_names() else None, extra_levels)
+        if path == "/api/status":
+            return {"ok": True}  # the page's "is the server there?" check (api.js)
         if path == "/api/info":
             return api_info()
         if path == "/api/profiles":

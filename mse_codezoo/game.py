@@ -21,7 +21,7 @@ from mse_codezoo.interpreter import RunResult, Step
 from mse_codezoo.lang_python import ParseResult, parse, print_program
 from mse_codezoo.levels import Level, core_animals, fill_items, load_pack, solution_path
 from mse_codezoo.profiles import Attempt, classify_mistakes
-from mse_codezoo.world import Pack, World
+from mse_codezoo.world import TRICKS, Pack, World
 
 OnStep = Callable[[Step, World, ParseResult], None]
 
@@ -421,6 +421,53 @@ def block_modules() -> dict[str, int]:
     return _block_modules
 
 
+# (level id, is a cub level, its blocks) for every bundled level, in course order
+_course_blocks: list[tuple[str, bool, list[str]]] | None = None
+
+
+def _course() -> list[tuple[str, bool, list[str]]]:
+    global _course_blocks
+    if _course_blocks is None:
+        from mse_codezoo.levels import LevelError, level_files, load_level
+
+        found = []
+        for path in level_files():
+            try:
+                level = load_level(path)
+            except LevelError:
+                continue
+            found.append((level.id, bool(level.cub), list(level.unlocked_blocks)))
+        _course_blocks = found
+    return _course_blocks
+
+
+def block_sets(level: Level, pack: Pack) -> dict[str, list[str]]:
+    """The Blocks bar's filter (app.js): "soFar", every block the course has opened up to
+    and with this level (on the same track, cub or not), and "all", every block of the
+    course. Other animals' tricks stay out: this animal can't do them."""
+
+    def keep(blocks: list[str], out: list[str]) -> None:
+        for block in blocks:
+            if block in out or (block in TRICKS and block not in pack.tricks):
+                continue
+            out.append(block)
+
+    cub = bool(level.cub)
+    so_far: list[str] = []
+    every: list[str] = []
+    found = False
+    for level_id, is_cub, blocks in _course():
+        keep(blocks, every)
+        if is_cub == cub and not found:
+            keep(blocks, so_far)
+            found = level_id == level.id
+    if not found:  # a class's own level or one from the editor: its own blocks
+        so_far = []
+    keep(level.unlocked_blocks, so_far)
+    keep(level.unlocked_blocks, every)
+    return {"soFar": so_far, "all": every}
+
+
 def level_to_json(
     level: Level, animal: str | None = None, python: tuple[int, int] | None = None
 ) -> dict[str, Any]:
@@ -453,6 +500,7 @@ def level_to_json(
             for h in level._text("hints", level.hints)
         ],
         "unlockedBlocks": level.unlocked_blocks,
+        "blockSets": block_sets(level, pack),  # the Blocks bar's filter (app.js)
         "starter": reskin_source(level.starter, own, pack),
         "cub": level.cub,
         "task": level.task,

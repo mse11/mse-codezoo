@@ -178,6 +178,8 @@ class Hub:
         headers: Mapping[str, str],
         client: str,
     ) -> Any:
+        if path == "/api/status" and method == "GET":
+            return {"ok": True}  # the page's "is the server there?" check: no code, no lock
         with self.lock:
             if path == "/api/info" and method == "GET":
                 data = dispatch(method, path, query, body, self.players())

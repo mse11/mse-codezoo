@@ -114,7 +114,7 @@ function serverDown() {
   if (!downDialog.open) downDialog.showModal();
   retry ??= setInterval(async () => {
     try {
-      const answer = await fetch(`/api/info?lang=${encodeURIComponent(lang())}`, { cache: "no-store" });
+      const answer = await fetch("/api/status", { cache: "no-store" });
       if (!answer.ok) return;
     } catch {
       return; // still down
@@ -123,6 +123,22 @@ function serverDown() {
     retry = null;
     downDialog.close();
   }, 3000);
+}
+
+// Ask every few seconds whether the server is still there, so the dialog above shows soon
+// after it stops, not only at the next click or play-time heartbeat (app.js, every 30 s).
+// Only a request with no answer at all counts, as in call(); not in the offline build, not
+// in a hidden tab, and not while the dialog is already asking (retry).
+const CHECK_SECONDS = 5;
+if (!offline) {
+  setInterval(async () => {
+    if (retry || document.visibilityState !== "visible") return;
+    try {
+      await fetch("/api/status", { cache: "no-store" });
+    } catch {
+      serverDown();
+    }
+  }, CHECK_SECONDS * 1000);
 }
 
 const gameRef = (game) => (typeof game === "string" ? { game } : game);

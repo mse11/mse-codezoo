@@ -6,6 +6,7 @@
 //   icon("speaker")   read it aloud (🔊)    icon("speaker-off") quiet (🔇)
 //   icon("guide")     the guide's voice (🗣️), a head speaking
 //   icon("animal-voice") hear the chosen animal (a paw print calling out)
+//   icon("blocks-needed"), icon("blocks-so-far"), icon("blocks-all")  the Blocks bar's filter
 //
 // The shapes are drawn here (no icon font or files), on a 24 x 24 grid.
 
@@ -33,6 +34,11 @@ const SHAPES = {
   "blocks-outline": `<path d="M3 7.5a2 2 0 0 1 2-2h3l1.5 1.5h5L16 5.5h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke-width="2.6"/>`,
   "blocks-words": `<path d="M3 7.5a2 2 0 0 1 2-2h3l1.5 1.5h5L16 5.5h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke-width="1.2" opacity="0.6"/><path d="M7 12h10" stroke-width="2.6"/>`,
   movie: `<rect x="3" y="9.5" width="18" height="11" rx="2"/><path d="M3.4 9.5L2.9 6.8 19.6 3.6l.6 2.8z"/><path d="M7.2 6l2.6 2.6M11.7 5.1l2.6 2.6M16.2 4.3l2.6 2.6"/><path d="M10 13v4.5l4-2.25z" fill="currentColor"/>`,
+  // the Blocks bar's filter (app.js): a block with a tick (only the ones this level needs),
+  // a block with a clock (every one used till now), a heap of blocks (all of them)
+  "blocks-needed": `<path d="M8.0 2.0L14.0 5.4L8.0 8.7L2.0 5.4Z" fill="currentColor" stroke="none" opacity="0.35"/><path d="M8.0 2.0L14.0 5.4L14.0 11.7L8.0 15.0L2.0 11.7L2.0 5.4Z"/><path d="M2.0 5.4L8.0 8.7L14.0 5.4M8.0 8.7L8.0 15.0"/><circle cx="17.6" cy="17.6" r="5.4"/><path d="M15.3 17.7l1.6 1.6 3-3.2"/>`,
+  "blocks-so-far": `<path d="M8.0 2.0L14.0 5.4L8.0 8.7L2.0 5.4Z" fill="currentColor" stroke="none" opacity="0.35"/><path d="M8.0 2.0L14.0 5.4L14.0 11.7L8.0 15.0L2.0 11.7L2.0 5.4Z"/><path d="M2.0 5.4L8.0 8.7L14.0 5.4M8.0 8.7L8.0 15.0"/><circle cx="17.6" cy="17.6" r="5.4"/><path d="M17.6 15v2.8l1.9 1.2"/>`,
+  "blocks-all": `<path d="M12.0 1.5L16.6 4.1L12.0 6.7L7.4 4.1Z" fill="currentColor" stroke="none" opacity="0.35"/><path d="M12.0 1.5L16.6 4.1L16.6 8.9L12.0 11.5L7.4 8.9L7.4 4.1Z"/><path d="M7.4 4.1L12.0 6.7L16.6 4.1M12.0 6.7L12.0 11.5"/><path d="M7.0 10.8L11.6 13.4L7.0 16.0L2.4 13.4Z" fill="currentColor" stroke="none" opacity="0.35"/><path d="M7.0 10.8L11.6 13.4L11.6 18.2L7.0 20.8L2.4 18.2L2.4 13.4Z"/><path d="M2.4 13.4L7.0 16.0L11.6 13.4M7.0 16.0L7.0 20.8"/><path d="M17.0 10.8L21.6 13.4L17.0 16.0L12.4 13.4Z" fill="currentColor" stroke="none" opacity="0.35"/><path d="M17.0 10.8L21.6 13.4L21.6 18.2L17.0 20.8L12.4 18.2L12.4 13.4Z"/><path d="M12.4 13.4L17.0 16.0L21.6 13.4M17.0 16.0L17.0 20.8"/>`,
 };
 
 // the icon as an element: <span class="icon"><svg>…</svg></span>, hidden from screen

@@ -375,6 +375,30 @@ html[data-cub="true"] .panes {
 }
 
 .pane-title > :first-child { margin-right: auto; }
+/* the Blocks bar's filter: only needed, used till now, all (app.js) */
+.block-filter { font-size: 0.85rem; }
+.block-filter .filter-sign { display: inline-flex; padding: 0 0.15rem 0 0.35rem; }
+.block-filter .icon { width: 1.35rem; height: 1.35rem; }
+.block-filter .icon svg { stroke-width: 1.7; }
+/* ▼/▶ before the Blocks bar's name and above the gallery's list: ▶ folds every group and
+   subgroup to its name (blocks.js, gallery.js). Nothing to fold in Cub mode (no names there) */
+.fold-toggle {
+  min-width: 1.8em; min-height: 1.8em; height: 1.8em; padding: 0;
+  border-radius: 6px; font-size: 0.8em; line-height: 1;
+}
+.pane-title > .fold-toggle:first-child { margin-right: -0.3rem; }
+.pane-title > .fold-toggle:first-child + span { margin-right: auto; }
+html[data-cub="true"] #block-fold { display: none; }
+.gallery-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-height: 0; }
+.gallery-side > .gallery-list { flex: 1; min-height: 0; align-self: stretch; }
+/* a group's or subgroup's name: a tap folds it (blocks.js labels, gallery.js headings) */
+.blocklyFlyoutLabel.cz-fold { cursor: pointer; }
+.fold-head {
+  display: inline-flex; align-items: baseline; gap: 0.35em; min-height: 0; padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.fold-head:hover { text-decoration: underline; }
+.fold-mark { font-size: 0.7em; opacity: 0.8; }
 /* −, + and fit for each pane (zoom.js) */
 .zoom-tools { display: inline-flex; gap: 2px; }
 /* the blocks' trash can is a button in the title bar (zoom.js), not a drawing in a corner */
@@ -568,7 +592,7 @@ html[data-motion="reduce"] .stage-svg .body, html[data-motion="reduce"] .mood3d 
    at the workspace's left edge, drawn like the Python pane's line numbers (blocks.js stepMarks).
    The column shows while there are numbers (the Blocks pane's 🐞) */
 .block-marks { position: absolute; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 5;
-  --gutter-w: calc(3.4rem * var(--zoom, 1)); }
+  --gutter-w: calc(3.9rem * var(--zoom, 1)); }
 .block-marks.numbered::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--gutter-w);
   background: var(--panel); border-right: 1px solid var(--border);
@@ -589,7 +613,8 @@ html[data-motion="reduce"] .stage-svg .body, html[data-motion="reduce"] .mood3d 
 }
 .block-line { color: var(--muted); }
 .block-line:empty { display: none; }
-.block-arrow { color: var(--accent); font-size: 0.8em; }
+/* big enough to find from the back of a classroom, on a projector too */
+.block-arrow { color: var(--accent); font-size: 1.45em; line-height: 1; }
 .block-tag.next .block-line { color: var(--text); font-weight: 600; }
 .block-tag.next.error .block-arrow, .block-tag.next.error .block-line { color: var(--err); }
 html[data-cub="true"] .block-marks.numbered::before { display: none; }
@@ -626,7 +651,7 @@ html[data-cub="true"] .block-line { display: none; }
   overflow: hidden;
   user-select: none;
   min-width: 2.6rem;
-  padding-left: 1.1rem; /* room for the step arrows */
+  padding-left: 1.6rem; /* room for the step arrows */
   font: inherit;
 }
 
@@ -737,11 +762,12 @@ html[data-contrast="true"] {
 /* the debugger (debug.js): the line that ran just before, and values beside the code */
 /* the step arrow left of the line numbers: ▶ on the line that runs next, as in an IDE */
 .code { position: relative; }
-.step-arrow { position: absolute; left: 3px; font-size: 0.7em; pointer-events: none; color: var(--accent); }
+/* big enough to find from the back of a classroom, on a projector too */
+.step-arrow { position: absolute; left: 2px; font-size: 1.3em; pointer-events: none; color: var(--accent); }
 .step-arrow.error { color: var(--err); }
 /* breakpoints: a click on a line number (code.js); the ▶ arrow is drawn over the dot */
 .gutter { cursor: pointer; }
-.breakpoint-dots { position: absolute; inset: 0 auto 0 0; width: 1.1rem; pointer-events: none; overflow: hidden; }
+.breakpoint-dots { position: absolute; inset: 0 auto 0 0; width: 1.6rem; pointer-events: none; overflow: hidden; }
 .breakpoint-dot { position: absolute; left: 2px; color: var(--err); font-size: 0.75em; display: flex; align-items: center; }
 .step-arrow { z-index: 1; }
 .code-values { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font: inherit; }

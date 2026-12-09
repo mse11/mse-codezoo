@@ -99,7 +99,14 @@
 
     <section class="pane blocks-pane" data-pane="blocks" aria-label="Blocks" data-i18n-label="Blocks">
       <div class="pane-title">
+        <button type="button" id="block-fold" class="fold-toggle" aria-expanded="true" data-i18n-title="Collapse: only the groups" data-i18n-label="Collapse: only the groups">&#x25BC;&#xFE0E;</button>
         <span data-i18n>Blocks</span>
+        <span id="block-filter" class="detail-switch block-filter" role="radiogroup" data-i18n-label="Which blocks to show" data-i18n-title="Which blocks to show">
+          <span class="detail-name filter-sign" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="currentColor"/></svg></span>
+          <button type="button" role="radio" data-filter="needed" aria-checked="true" data-i18n-title="only needed" data-i18n-label="only needed"><span data-icon="blocks-needed"></span></button>
+          <button type="button" role="radio" data-filter="soFar" aria-checked="false" data-i18n-title="used till now" data-i18n-label="used till now"><span data-icon="blocks-so-far"></span></button>
+          <button type="button" role="radio" data-filter="all" aria-checked="false" data-i18n-title="all" data-i18n-label="all"><span data-icon="blocks-all"></span></button>
+        </span>
         <button type="button" class="pane-switch gallery-open" data-gallery="blocks" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
         <button type="button" class="pane-bug bug-button" data-debug="blocks" aria-pressed="false">🐞</button>
       </div>

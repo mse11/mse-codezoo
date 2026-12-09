@@ -5,7 +5,7 @@
 // block's IR, never written by hand. Opened from Blocks the block leads; from Python the code.
 
 import { api } from "./api.js";
-import { COMES_WITH, GALLERY_GROUPS, GALLERY_PARENT, GROUP_NAMES, createPreview, galleryEntries, iconImage } from "./blocks.js";
+import { COMES_WITH, FOLD_OPEN, FOLD_SHUT, GALLERY_GROUPS, GALLERY_PARENT, GROUP_NAMES, createPreview, galleryEntries, iconImage } from "./blocks.js";
 import { Watch } from "./debug.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
@@ -19,6 +19,7 @@ const VIEWS = [
   ["level", "📍", "This level"],
   ["groups", "🗂️", "By group"],
 ];
+
 function savedView() {
   try {
     return localStorage.getItem(VIEW_KEY) === "groups" ? "groups" : "level";
@@ -100,12 +101,17 @@ export class Gallery {
       option.addEventListener("click", () => this.setView(value));
       this.viewSwitch.append(option);
     }
+    // the groups and subgroups folded to their heading (a tap on one, or ▼/▶ above the
+    // list for all at once); a folded group hides its subgroups too
+    this.folded = new Set();
+    this.fold = make("button", { type: "button", class: "fold-toggle gallery-fold" }, FOLD_OPEN);
+    this.fold.addEventListener("click", () => this.setCollapsed(!this.isCollapsed()));
     this.list = make("nav", { class: "gallery-list" });
     this.card = make("section", { class: "gallery-card", "aria-live": "polite" });
     this.blockBox = make("div", { class: "gallery-block" });
     dialog.replaceChildren(
       make("div", { class: "gallery-head" }, this.title, this.search, this.viewSwitch, this.print, this.close),
-      make("div", { class: "gallery-body" }, this.list, this.card),
+      make("div", { class: "gallery-body" }, make("div", { class: "gallery-side" }, this.fold, this.list), this.card),
     );
     dialog.setAttribute("aria-labelledby", "gallery-title");
     this.close.addEventListener("click", () => dialog.close());
@@ -114,6 +120,53 @@ export class Gallery {
       if (event.target === dialog) dialog.close();
     });
     this.search.addEventListener("input", () => this.renderList());
+  }
+
+  // ▼/▶ above the list: every group and subgroup to its heading (their parent groups stay
+  // open, so the subgroups' headings show), or all open again
+  setCollapsed(on) {
+    this.folded = on ? new Set(this.entries.map((e) => e.family)) : new Set();
+    this.showFold();
+    this.renderList();
+  }
+
+  isCollapsed() {
+    const families = [...new Set(this.entries.map((e) => e.family))];
+    return families.length > 0 && families.every((f) => this.folded.has(f) || this.folded.has(GALLERY_PARENT[f]));
+  }
+
+  // a search shows every block it finds, folded or not (a heading alone answers nothing)
+  isFolded(key) {
+    return !this.search.value.trim() && this.folded.has(key);
+  }
+
+  toggleFold(key) {
+    if (!this.folded.delete(key)) this.folded.add(key);
+    this.showFold();
+    this.renderList();
+  }
+
+  // the ▼/▶ above the list: ▶ once every group is folded
+  showFold() {
+    const collapsed = this.isCollapsed();
+    const words = collapsed ? "Expand: the blocks too" : "Collapse: only the groups";
+    this.fold.textContent = collapsed ? FOLD_SHUT : FOLD_OPEN;
+    this.fold.setAttribute("aria-expanded", String(!collapsed));
+    this.fold.title = t(words);
+    this.fold.setAttribute("aria-label", t(words));
+  }
+
+  // a group's or subgroup's heading: a tap folds its blocks away (▶) or opens them (▼)
+  heading(tag, key, colour) {
+    const open = !this.isFolded(key);
+    const button = make(
+      "button",
+      { type: "button", class: "fold-head", "aria-expanded": String(open) },
+      make("span", { class: "fold-mark", "aria-hidden": "true" }, open ? FOLD_OPEN : FOLD_SHUT),
+      t(GROUP_NAMES[key] || key),
+    );
+    button.addEventListener("click", () => this.toggleFold(key));
+    return make(tag, { style: `--c:${colour}` }, button);
   }
 
   setView(view) {
@@ -164,6 +217,7 @@ export class Gallery {
     this.close.setAttribute("aria-label", t("Close"));
     this.search.value = "";
     this.showView();
+    this.showFold();
     if (!this.dialog.open) this.dialog.showModal();
     this.list.replaceChildren(make("p", { class: "gallery-wait" }, t("Loading...")));
     await printEntries(this.entries);
@@ -204,8 +258,8 @@ export class Gallery {
           make(
             "div",
             { class: "gallery-group" },
-            make("h4", { style: `--c:${list[0].colour}` }, t(GROUP_NAMES[family] || family)),
-            ...list.map((entry) => this.item(entry)),
+            this.heading("h4", family, list[0].colour),
+            ...(this.isFolded(family) ? [] : list.map((entry) => this.item(entry))),
           ),
         ),
       );
@@ -220,28 +274,17 @@ export class Gallery {
       const parts = [];
       for (const [family, list] of groups) {
         const parent = GALLERY_PARENT[family];
-        const subgroup = make("h4", { style: `--c:${list[0].colour}` }, t(GROUP_NAMES[family] || family));
+        const items = this.isFolded(family) ? [] : list.map((entry) => this.item(entry));
         if (parent) {
           let box = parts.find((part) => part.dataset.parent === parent);
           if (!box) {
-            box = make(
-              "div",
-              { class: "gallery-group gallery-by-group", "data-parent": parent },
-              make("h3", { style: `--c:${list[0].colour}` }, t(GROUP_NAMES[parent] || parent)),
-            );
+            box = make("div", { class: "gallery-group gallery-by-group", "data-parent": parent }, this.heading("h3", parent, list[0].colour));
             parts.push(box);
           }
-          box.append(subgroup, ...list.map((entry) => this.item(entry)));
+          if (!this.isFolded(parent)) box.append(this.heading("h4", family, list[0].colour), ...items);
           continue;
         }
-        parts.push(
-          make(
-            "div",
-            { class: "gallery-group gallery-by-group" },
-            make("h3", { style: `--c:${list[0].colour}` }, t(GROUP_NAMES[family] || family)),
-            ...list.map((entry) => this.item(entry)),
-          ),
-        );
+        parts.push(make("div", { class: "gallery-group gallery-by-group" }, this.heading("h3", family, list[0].colour), ...items));
       }
       this.list.replaceChildren(...(parts.length ? parts : [make("p", { class: "gallery-wait" }, t("Nothing found."))]));
       return;
