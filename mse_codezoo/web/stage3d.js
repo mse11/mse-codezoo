@@ -2039,6 +2039,7 @@ export function reachTargets(goal) {
 // behind the board, a glow around bright light, film colours (golden light, cool teal shadows,
 // richer colour) and gently darker corners.
 const MOVIE_SHADER = `
+#define GLOW_FROM 3.0
 uniform sampler2D tScene;
 uniform vec2 resolution;
 uniform float time;
@@ -2055,20 +2056,28 @@ void main() {
   // no soft focus: a tall board reaches the top and the bottom of the picture, and the
   // squares the animal plays on must stay sharp everywhere
   vec4 c = texture2D(tScene, vUv);
+  // the glow comes only from real highlights (a shiny nose, the sun on water), not from
+  // sunlit white fur, and it fades out from them softly: three rings of samples, the far
+  // ones weaker and turned a little, so no ring of light shows round a bright animal
   vec3 glow = vec3(0.0);
-  for (int i = 0; i < 8; i++) {
-    float a = float(i) * 0.785398;
-    vec2 dir = vec2(cos(a), sin(a));
-    vec4 wide = texture2D(tScene, vUv + dir * px * 12.0);
-    glow += max(wide.rgb - vec3(0.7), vec3(0.0));
+  for (int r = 0; r < 3; r++) {
+    float radius = 3.0 + float(r) * 4.0;
+    float weight = 1.0 - float(r) * 0.3;
+    for (int i = 0; i < 8; i++) {
+      float a = (float(i) + float(r) * 0.5) * 0.785398;
+      vec2 dir = vec2(cos(a), sin(a));
+      vec3 wide = texture2D(tScene, vUv + dir * px * radius).rgb;
+      float bright = max(max(wide.r, wide.g), wide.b);
+      glow += wide * smoothstep(GLOW_FROM, GLOW_FROM * 1.6, bright) * weight;
+    }
   }
-  glow /= 8.0;
+  glow /= 8.0 * 2.1;
   vec3 col = c.a > 0.001 ? c.rgb / max(c.a, 0.001) : vec3(0.0);
   // film colours: richer, golden in the light, a little teal in the shade
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = max(mix(vec3(l), col, 1.25), vec3(0.0));
   col += mix(vec3(-0.015, 0.01, 0.035), vec3(0.06, 0.025, -0.03), smoothstep(0.05, 0.7, l));
-  col += glow * vec3(1.0, 0.8, 0.55) * 1.4;
+  col += glow * vec3(1.0, 0.8, 0.55) * 0.35;
   col = mix(sky(vUv), col, clamp(c.a, 0.0, 1.0));
   // darker corners, like an old lens
   float edge = length((vUv - 0.5) * vec2(1.15, 1.35));

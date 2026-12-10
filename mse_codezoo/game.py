@@ -441,8 +441,130 @@ def _course() -> list[tuple[str, bool, list[str]]]:
     return _course_blocks
 
 
+# --- the blocks a solution uses (the Blocks bar's "solution" filter) --------------------
+# IR node -> the Blocks palette's key (blocks.js PALETTE), as blocks.js draws that node.
+# Plain numbers and texts are left out: they sit in their block's slot already.
+_STMT_BLOCKS = {
+    "While": "while",
+    "Break": "break",
+    "Continue": "continue",
+    "Return": "return",
+    "Try": "try",
+    "Raise": "raise",
+    "Import": "import",
+    "Global": "global",
+    "ClassDef": "class",
+    "Comment": "comment",
+    "With": "with",
+    "Match": "match",
+}
+_EXPR_BLOCKS = {
+    "Name": "var",
+    "BinOp": "math",
+    "Compare": "compare",
+    "List": "list",
+    "Dict": "dict",
+    "Set": "set_of",
+    "Tuple": "tuple_of",
+    "Subscript": "index",
+    "FString": "fstring",
+    "Lambda": "lambda",
+    "Yield": "yield",
+}
+_TEXT_METHODS = {"upper", "lower", "title", "capitalize", "strip"}
+
+
+def _used_blocks(node: Any, actions: dict[str, str], out: set[str]) -> None:
+    """Add the palette keys of ``node`` and everything inside it to ``out``."""
+    if isinstance(node, list):
+        for item in node:
+            _used_blocks(item, actions, out)
+        return
+    if not hasattr(node, "__dataclass_fields__"):
+        return
+    kind = type(node).__name__
+    if kind in _STMT_BLOCKS:
+        out.add(_STMT_BLOCKS[kind])
+    elif kind in _EXPR_BLOCKS:
+        out.add(_EXPR_BLOCKS[kind])
+    elif kind == "Assign":
+        out.add("set")
+    elif kind == "AugAssign":
+        out.add("change")
+    elif kind == "If":
+        out.add("if_else" if node.orelse else "if")
+    elif kind == "For":
+        is_range = getattr(node.iter, "func", None) == "range"
+        out.add("for_range" if is_range else "for_each")
+    elif kind == "FunctionDef":
+        out.add("async_def" if node.is_async else "def")
+    elif kind == "Await":
+        call = node.value
+        out.add("reach" if getattr(call, "func", None) == actions.get("reach") else "await")
+    elif kind == "Const" and isinstance(node.value, bool):
+        out.add("bool" if node.value else "false")
+    elif kind == "UnaryOp" and node.op == "not":
+        out.add("not")
+    elif kind == "BoolOp":
+        out.add("logic" if node.op == "and" else "or")
+    elif kind == "ExprStmt" and type(node.value).__name__ == "Const":
+        if isinstance(node.value.value, str):
+            out.add("note")
+    elif kind == "Call":
+        own = {name: key for key, name in actions.items()}
+        if node.func in own:
+            out.add(own[node.func])  # step, grab, a trick...
+        elif node.func in ("print", "str", "len"):
+            out.add(node.func)
+        elif node.func != "range":
+            out.add("call")
+    elif kind == "MethodCall":
+        if node.method in ("get", "items", "append"):
+            out.add(node.method)
+        elif node.method in _TEXT_METHODS:
+            out.add("text_method")
+    for name in node.__dataclass_fields__:
+        if name not in ("id", "comment"):
+            _used_blocks(getattr(node, name), actions, out)
+
+
+def solution_blocks(level: Level) -> list[str] | None:
+    """The level's own blocks (unlockedBlocks) that its solution file uses, in that order;
+    None when the level has no solution file (a class's level, one from the editor) or
+    it doesn't parse."""
+    path = getattr(level, "path", None)
+    file = solution_path(Path(path)) if path else None
+    if file is None or not file.is_file():
+        return None
+    # the level list asks for every level: each solution is read again only when it changes
+    key = (str(file), file.stat().st_mtime_ns, tuple(level.unlocked_blocks))
+    if key not in _solution_cache:
+        _solution_cache[key] = _read_solution_blocks(level, file)
+    found = _solution_cache[key]
+    return list(found) if found is not None else None
+
+
+_solution_cache: dict[tuple[str, int, tuple[str, ...]], list[str] | None] = {}
+
+
+def _read_solution_blocks(level: Level, file: Path) -> list[str] | None:
+    parsed = parse(file.read_text(encoding="utf-8"), level_version(level))
+    if not parsed.ok:  # a release island this computer's Python can't read, for one
+        return None
+    used: set[str] = set()
+    _used_blocks(parsed.program.body, load_pack(level.animal).actions, used)
+    return [block for block in level.unlocked_blocks if block in used] or None
+
+
+def level_blocks(level: Level) -> list[str]:
+    """The blocks a level is about, for the level list's summary and its command filter
+    (app.js): the ones its solution uses, else every block it opens."""
+    return solution_blocks(level) or list(level.unlocked_blocks)
+
+
 def block_sets(level: Level, pack: Pack) -> dict[str, list[str]]:
-    """The Blocks bar's filter (app.js): "soFar", every block the course has opened up to
+    """The Blocks bar's filter (app.js): "solution", only the blocks the level's solution
+    uses (see solution_blocks); "soFar", every block the course has opened up to
     and with this level (on the same track, cub or not), and "all", every block of the
     course. Other animals' tricks stay out: this animal can't do them."""
 
@@ -465,7 +587,13 @@ def block_sets(level: Level, pack: Pack) -> dict[str, list[str]]:
         so_far = []
     keep(level.unlocked_blocks, so_far)
     keep(level.unlocked_blocks, every)
-    return {"soFar": so_far, "all": every}
+    sets = {"soFar": so_far, "all": every}
+    solution = solution_blocks(level)
+    if solution is not None:  # no solution file: the filter shows the level's own blocks
+        sets["solution"] = [
+            block for block in solution if block not in TRICKS or block in pack.tricks
+        ]
+    return sets
 
 
 def level_to_json(

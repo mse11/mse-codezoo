@@ -38,6 +38,23 @@ uv run codezoo serve --open
 
 Opens `http://localhost:8765/` with three panes: the stage, Blockly blocks and the Python code, kept in sync through the engine. Drag blocks and the code appears; tick "let me type" to edit the code and the blocks follow. Run or Step to watch the animal, with the current line and block lit up. Drag the bars between the panes to resize them. Everything the page needs ships in the package, so it works offline.
 
+**Which blocks show.** The filter next to the Blocks bar's name picks the palette: ⭐ only what the level's solution uses, ✔ the level's own blocks (the default), 🕒 every block the course has opened so far, or all blocks. ▼ before the name folds the groups to their names.
+
+**Open a level directly.** `--level` starts at a level instead of the one picked from the level list (`codezoo levels list` shows the ids):
+
+```bash
+uv run codezoo serve --open --level m02-l04
+```
+
+It opens `http://localhost:8765/#m02-l04`: any level's id after `#` in the address does the same, so you can also type or bookmark that address.
+
+The level list still shows every level. To show children only a few levels, run a [classroom hub](#classroom-hub) and pick them under "Today's levels" on the teacher's screen:
+
+```bash
+uv run codezoo class new "Loops lesson" --type workshop
+uv run codezoo class serve "Loops lesson"
+```
+
 **Animals.** 42 animals in six habitats, grouped in the animal picker next to the level list:
 
 | Habitat | Animals |
@@ -92,6 +109,7 @@ uv run codezoo class serve "Saturday club"
 - **Stage view.** Tick 2D, 3D or both on the teacher's screen: with one ticked, every child's device uses it (2D only helps slow tablets); with both, each child can switch.
 - **Sounds.** Tick 🎵 On, 🔇 Off or both on the teacher's screen: with one ticked, every child's device follows it and the 🎵 button is hidden (Off keeps a room of tablets quiet); with both, each child can switch.
 - **Colours.** Tick ☀️ Light, 🌙 Dark or both the same way: with one ticked, every child's device uses it; with both, each child can switch with the ☀️/🌙 button.
+- **Which blocks.** Tick the Blocks bar's filters children may use (only needed, this level's blocks, used till now, all): with one ticked, the switch is hidden and every child gets that one.
 - **Per child.** The class's stage view and language are the default; in the players table you can give one child their own (for example 2D on an old tablet, or English for a guest).
 - **Class language.** On the teacher's screen (or `codezoo class new --class-lang sk`) the teacher can pick the language children's devices open in; the QR code and the shared link carry it (`&lang=sk`). A child can still switch, and the language menus show a flag before each language.
 - **Teacher's screen.** Who joined, stars per module, who is stuck (3 or more tries on an unsolved level), minutes today, a class concept report, the most common mistakes and which levels were tried and solved. "Pause everyone" shows an "Eyes on the teacher!" screen on every device and stops runs. "Today's levels" picks levels: once saved, children see only those ("Only these levels", on by default); untick it to show the picks first under "⭐ Today" with every other level after them. "New code" locks out the old code.
@@ -189,7 +207,7 @@ uv run codezoo run m01-l03 playground/m01-l03.py --trace
 ### Play and learn
 
 - `codezoo play`: Terminal game: edit a `.py` file, run it, watch the grid. `--level ID`, `--profile NAME`, `--dir PATH`, `--speed 1-5`, `--no-color`. Main course only; Cub mode is in the browser
-- `codezoo serve`: Local web UI with stage, blocks and code; game mode is at `/game.html` ("Make a game"). `--port 8765`, `--open`, `--data-dir PATH`, `--device-voice` (each device's own voice, not the natural one), `--no-voice-download`
+- `codezoo serve`: Local web UI with stage, blocks and code; game mode is at `/game.html` ("Make a game"). `--port 8765`, `--open`, `--level m02-l04` (start at this level), `--data-dir PATH`, `--device-voice` (each device's own voice, not the natural one), `--no-voice-download`
 - `codezoo run LEVEL PROGRAM`: Runs a program in a level. `--trace` shows every step and the grid, `--json`, `--animal NAME`, `--save RUN.json` keeps the run for `replay` and `story export`
 - `codezoo check LEVEL PROGRAM`: Goal, stars and a hint; exit code 0 only when solved. `--animal NAME`, `--profile NAME` saves the result
 - `codezoo replay RUN`: Replays a saved run on the terminal grid. `--speed 1-5`, `--no-color`

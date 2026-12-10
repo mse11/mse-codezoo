@@ -1632,6 +1632,8 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
         });
       }
       onFold();
+      // a fold or another palette changes the palette's width: the gutter follows its edge
+      marks.schedule();
     },
     load(program, names, sourceText, positions) {
       loading = true;
@@ -1949,6 +1951,18 @@ function ownPicture(block) {
   const first = block.inputList[0]?.fieldRow[0];
   return first instanceof Blockly.FieldImage ? first.getText() : "";
 }
+// the block's own words only, without the blocks in its slots: "repeat -times (count with
+// i )" for a loop, "set count to" (the level list's command names, app.js)
+function ownWords(block) {
+  return block.inputList
+    .flatMap((input) => input.fieldRow)
+    .filter((field) => !(field instanceof Blockly.FieldImage) && field.isVisible())
+    .map((field) => String(field.getText() ?? "").trim())
+    .filter(Boolean)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 // the block's words, its own picture and those of the blocks in it left out
 function wordsOnly(block) {
   const pictures = block
@@ -1992,6 +2006,7 @@ export function galleryEntries(names = {}, { game = false } = {}) {
         icon: ownPicture(block),
         // "…": an empty socket; a note shows its own words (its text is in a hidden field too)
         words: block.type === "cz_note" ? t("A note over several lines") : wordsOnly(block),
+        name: block.type === "cz_note" ? t("A note over several lines") : ownWords(block) || wordsOnly(block),
         python,
         meaning,
         stmts,

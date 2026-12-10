@@ -7,7 +7,7 @@
 //                  With a player chosen, the engine saves the result to their progress.
 
 import { api, setPython } from "./api.js";
-import { END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock } from "./blocks.js";
+import { END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock, galleryEntries, iconImage } from "./blocks.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
 import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
@@ -32,16 +32,21 @@ const HEARTBEAT_SECONDS = 30;
 const VIEW_KEY = "codezoo.view";
 const ANIMAL_KEY = "codezoo.animal";
 const PYTHON_KEY = "codezoo.python";
-// the Blocks bar's filter: "needed" (the level's own blocks), "soFar" (every block opened up to
-// this level) or "all" (every block of the course); level.blockSets comes from the server
+// the Blocks bar's filter: "solution" (only the blocks the level's solution uses), "needed"
+// (the level's own blocks), "soFar" (every block opened up to this level) or "all" (every
+// block of the course); level.blockSets comes from the server. In a class the teacher can
+// offer fewer (classroom.js onBlockFilters)
 const BLOCK_FILTER_KEY = "codezoo.blockFilter";
-const BLOCK_FILTERS = ["needed", "soFar", "all"];
+const BLOCK_FILTERS = ["solution", "needed", "soFar", "all"];
+let allowedFilters = BLOCK_FILTERS;
 
 setLang(initialLang(), { save: false });
 
 const state = {
   levels: [],
   level: null,
+  commandPicks: new Set(), // the level list shows only levels using these blocks (renderCommandFilter)
+  commandMode: "and", // ... all of them ("and") or any of them ("or")
   variant: 0, // which world of the level is on the stage
   text: "",
   sourceMap: {}, // statement id -> {line, ...} in the current text
@@ -155,6 +160,8 @@ const classroom = new Classroom({
     classPanes = panes;
     paneToggles?.setAllowed(panes);
   },
+  // the Blocks bar's filters the teacher offers (the others are hidden)
+  onBlockFilters: setAllowedFilters,
   // the teacher picked a language for the class or for this child (null: the device's own)
   onLang: (code) => {
     const next = code || deviceLang();
@@ -225,6 +232,28 @@ function paletteOf(level) {
   return (filter !== "needed" && level.blockSets?.[filter]) || level.unlockedBlocks;
 }
 
+// the filter button that is on: the child's own choice while the class allows it, else
+// "this level's blocks", else the first one allowed
+function pickFilter(filter) {
+  const on = allowedFilters.includes(filter) ? filter : allowedFilters.includes("needed") ? "needed" : allowedFilters[0];
+  for (const button of $("block-filter").querySelectorAll("button")) {
+    button.setAttribute("aria-checked", String(button.dataset.filter === on));
+  }
+}
+
+// the filters the teacher offers the class: the others are hidden, and with only one the
+// whole switch is (the palette simply shows that one)
+function setAllowedFilters(filters) {
+  allowedFilters = BLOCK_FILTERS.filter((filter) => filters.includes(filter));
+  if (!allowedFilters.length) allowedFilters = BLOCK_FILTERS;
+  for (const button of $("block-filter").querySelectorAll("button")) {
+    button.hidden = !allowedFilters.includes(button.dataset.filter);
+  }
+  $("block-filter").hidden = allowedFilters.length < 2;
+  pickFilter(readSetting(BLOCK_FILTER_KEY));
+  if (state.level) blocks.setPalette(paletteOf(state.level));
+}
+
 // ▼ before the Blocks bar's name: a tap folds every group and subgroup to its name (▶);
 // another tap opens them all again (the default). A tap on one name folds just that one,
 // and the ▼/▶ shows ▶ once every group is folded
@@ -245,19 +274,15 @@ function showFold(button, collapsed) {
   button.setAttribute("aria-label", t(words));
 }
 
-// only needed (a block with a tick), used till now (with a clock), all (a heap of blocks):
-// pictures from icons.js, the words are the buttons' tooltips
+// only needed (a block with a star), this level's (a tick), used till now (a clock), all
+// (a heap of blocks): pictures from icons.js, the words are the buttons' tooltips
 function setupBlockFilter() {
   fillIcons($("block-filter"));
   const buttons = [...$("block-filter").querySelectorAll("button")];
-  const pick = (filter) => {
-    for (const button of buttons) button.setAttribute("aria-checked", String(button.dataset.filter === filter));
-  };
-  const kept = readSetting(BLOCK_FILTER_KEY);
-  if (BLOCK_FILTERS.includes(kept)) pick(kept);
+  pickFilter(readSetting(BLOCK_FILTER_KEY));
   for (const button of buttons) {
     button.addEventListener("click", () => {
-      pick(button.dataset.filter);
+      pickFilter(button.dataset.filter);
       saveSetting(BLOCK_FILTER_KEY, button.dataset.filter);
       if (state.level) blocks.setPalette(paletteOf(state.level));
     });
@@ -669,9 +694,20 @@ function renderLevelOptions() {
     const only = l.signature ? `${animalEmoji(l.animal)} ` : "";
     const island = l.minPython ? ` [${l.locked ? "🔒 " : ""}Python ${l.minPython}]` : "";
     const kind = l.task && l.task !== "build" ? `${taskIcon(l.task)} ` : ""; // 🐞 fix the bug
-    return el("option", { value: l.id, title: taskName(l.task) }, `${l.id} · ${kind}${only}${l.title}${island}${stars ? `  ${stars}` : ""}`);
+    // the tooltip names the commands the level is about, after the kind of practice
+    const commands = commandsText(l);
+    const title = commands ? `${taskName(l.task)} · 🧩 ${commands}` : taskName(l.task);
+    return el("option", { value: l.id, title }, `${l.id} · ${kind}${only}${l.title}${island}${stars ? `  ${stars}` : ""}`);
   };
-  const levels = [...visibleLevels()];
+  // the command filter keeps only the levels that use the picked commands
+  const levels = visibleLevels().filter(levelMatches);
+  // before the list: how many levels it shows of all of them (lit while the filter is on)
+  const total = visibleLevels().length;
+  const count = $("level-count");
+  count.textContent = `${levels.length}/${total}`;
+  count.classList.toggle("on", levels.length !== total);
+  count.title = t("{shown} of {total} levels", { shown: levels.length, total });
+  renderCommandFilter(); // the funnel round the count
   // a level opened by its link that isn't in this player's list still shows in the menu
   const open = state.levels.find((l) => l.id === state.level?.id);
   if (open && !levels.includes(open)) levels.unshift(open);
@@ -686,6 +722,146 @@ function renderLevelOptions() {
     select.replaceChildren(...levels.map(option));
   }
   if (state.level) select.value = state.level.id;
+}
+
+// --- the commands a level is about ---------------------------------------------------
+// level.blocks (from the server): the blocks the level's solution uses, else the ones it
+// opens. Named like the gallery names them, with this animal's words (catch, not grab).
+let commandCache = null;
+function commandEntries() {
+  const names = state.level?.pack.actions || {};
+  const key = `${lang()}|${JSON.stringify(names)}`;
+  if (commandCache?.key !== key) {
+    let entries = [];
+    try {
+      entries = galleryEntries(names);
+    } catch {
+      // the blocks can't be built (no Blockly): the commands go by their keys
+    }
+    commandCache = { key, byKey: new Map(entries.map((entry) => [entry.key, entry])) };
+  }
+  return commandCache.byKey;
+}
+// "step", "repeat -times (count with i )": the block's own words (blocks.js ownWords)
+// blocks whose own words are only an example value ("0", "count") get a name
+const COMMAND_NAMES = { var: "a variable", number: "a number", text: "a text" };
+const commandWords = (key) => (COMMAND_NAMES[key] ? t(COMMAND_NAMES[key]) : commandEntries().get(key)?.name || key);
+const commandsText = (level) => (level.blocks || []).map(commandWords).join(", ");
+
+// the funnel next to the level list: the commands picked in the catalog (gallery.js
+// openFilter); the level list keeps the levels that use all of them (AND) or any (OR)
+const levelMatches = (level) => {
+  const picks = [...state.commandPicks];
+  if (!picks.length) return true;
+  const uses = (key) => level.blocks?.includes(key);
+  return state.commandMode === "or" ? picks.some(uses) : picks.every(uses);
+};
+
+// how many of the player's levels use each command
+function commandCounts() {
+  const counts = new Map();
+  for (const level of visibleLevels()) {
+    for (const key of level.blocks || []) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return counts;
+}
+
+// the funnel: lit with how many commands are picked; its tooltip names them
+function renderCommandFilter() {
+  const button = $("command-filter");
+  const picks = [...state.commandPicks];
+  button.classList.toggle("on", picks.length > 0);
+  $("command-filter-count").textContent = picks.length ? String(picks.length) : "";
+  const joined = picks.map(commandWords).join(state.commandMode === "or" ? ` ${t("or")} ` : ` ${t("and")} `);
+  const what = picks.length ? `${t("Levels that use")}: ${joined}` : t("Filter the levels by their commands");
+  const words = `${what} · ${$("level-count").title}`;
+  button.title = words;
+  button.setAttribute("aria-label", words);
+}
+
+// the picked commands as chips: ✕ on one takes it out of the filter, the last ✕ clears all;
+// "and"/"or" between them says how they combine (in the catalog's filter bar)
+function pickChips(changed) {
+  const picks = [...state.commandPicks];
+  if (!picks.length) return [];
+  const entries = commandEntries();
+  const parts = [];
+  picks.forEach((key, i) => {
+    if (i) parts.push(el("span", { class: "command-pick-join" }, t(state.commandMode === "or" ? "or" : "and")));
+    const entry = entries.get(key);
+    const chip = el(
+      "button",
+      { type: "button", class: "command-chip command-pick", title: `${t("Take it out of the filter")}: ${commandWords(key)}` },
+      ...(entry?.icon ? [el("img", { class: "chip-icon", src: iconImage(entry.icon), alt: "" })] : []),
+      commandWords(key),
+      el("span", { class: "command-pick-x", "aria-hidden": "true" }, "✕"),
+    );
+    if (entry?.colour) chip.style.setProperty("--chip", entry.colour);
+    chip.addEventListener("click", () => {
+      state.commandPicks.delete(key);
+      changed();
+    });
+    parts.push(chip);
+  });
+  const all = el("button", { type: "button", class: "command-pick-clear small", title: t("Clear the filter"), "aria-label": t("Clear the filter") }, `✕ ${t("Clear all")}`);
+  all.addEventListener("click", () => {
+    state.commandPicks.clear();
+    changed();
+  });
+  parts.push(all);
+  return parts;
+}
+
+function openCommandFilter() {
+  gallery.openFilter({
+    picks: state.commandPicks,
+    get mode() {
+      return state.commandMode;
+    },
+    set mode(value) {
+      state.commandMode = value;
+    },
+    counts: commandCounts(),
+    matching: () => visibleLevels().filter(levelMatches).length,
+    chips: (changed) => pickChips(changed), // the picked ones with ✕, in the catalog's bar
+    onChange: commandFilterChanged,
+  });
+}
+
+function addCommandFilter(key) {
+  state.commandPicks.add(key);
+  commandFilterChanged();
+}
+
+// the picks or AND/OR changed: the level list follows, and an open level the filter leaves
+// out gives way to the first level that matches (with none, it stays)
+function commandFilterChanged() {
+  renderLevelOptions();
+  const open = state.levels.find((l) => l.id === state.level?.id);
+  if (state.shared || !open || levelMatches(open)) return;
+  const first = visibleLevels().find(levelMatches);
+  if (first) loadLevel(first.id);
+}
+
+// the commands of the open level as coloured chips with their pictures; a tap on one adds
+// it to the level list's filter
+function commandChips(level) {
+  const keys = state.levels.find((l) => l.id === level.id)?.blocks || level.blockSets?.solution || level.unlockedBlocks || [];
+  if (!keys.length) return null;
+  const entries = commandEntries();
+  const chips = keys.map((key) => {
+    const entry = entries.get(key);
+    const chip = el(
+      "button",
+      { type: "button", class: "command-chip", title: `${t("Add it to the filter")}: ${commandWords(key)}` },
+      ...(entry?.icon ? [el("img", { class: "chip-icon", src: iconImage(entry.icon), alt: "" })] : []),
+      commandWords(key),
+    );
+    if (entry?.colour) chip.style.setProperty("--chip", entry.colour);
+    chip.addEventListener("click", () => addCommandFilter(key));
+    return chip;
+  });
+  return el("p", { class: "command-chips" }, el("span", { class: "command-chips-name" }, `🧩 ${t("Commands:")}`), ...chips);
 }
 
 const MUST_USE = {
@@ -743,6 +919,7 @@ function renderGoal() {
     el("p", {}, predict ? cubGoalText(level) : `${describeGoal(level, currentGoal())}.`),
     predict ? predictGrid(level) : null,
     el("p", {}, t("Stars for: {rules}", { rules: rules.length ? rules.join("; ") : t("just solving it") })),
+    predict ? null : commandChips(level),
   ];
   if (task === "fix" || task === "finish") parts.push(el("p", {}, taskHow(task)));
   if (level.ask) parts.push(renderAsk(level.ask));
@@ -1774,6 +1951,7 @@ for (const button of document.querySelectorAll(".gallery-open")) {
 }
 renderWatch();
 $("level-select").addEventListener("change", (event) => loadLevel(event.target.value));
+$("command-filter").addEventListener("click", openCommandFilter);
 $("player").addEventListener("click", () => players.choose());
 $("lang").addEventListener("change", (event) => changeLanguage(event.target.value));
 window.addEventListener("hashchange", () => {

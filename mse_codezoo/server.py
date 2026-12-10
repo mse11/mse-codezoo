@@ -86,6 +86,8 @@ import json
 import mimetypes
 import re
 import secrets
+import socket
+import sys
 from dataclasses import asdict
 from email.utils import formatdate, parsedate_to_datetime
 from http import HTTPStatus
@@ -98,6 +100,7 @@ from mse_codezoo import __version__, gamemode, gamerooms, ir, pilot, versions, v
 from mse_codezoo.cards import card_for_code, card_public, cards_html
 from mse_codezoo.game import (
     attempt_from_run,
+    level_blocks,
     level_to_json,
     lock_reason,
     run_level,
@@ -190,6 +193,8 @@ def list_levels(
                 "worlds": len(level.worlds()),
                 "minPython": versions.version_text(level.min_python) if level.min_python else None,
                 "locked": lock_reason(level, python),
+                # what the level is about: the level list's summary and command filter
+                "blocks": level_blocks(level),
             }
         )
         if level.id in extra:
@@ -974,6 +979,15 @@ class Handler(BaseHTTPRequestHandler):
 
 class CodeZooServer(ThreadingHTTPServer):
     daemon_threads = True
+    # On Windows, SO_REUSEADDR lets a second server bind a port that one already listens
+    # on, and the old one keeps answering (an old CodeZoo still running seems to be the new
+    # one). There the port is taken exclusively, so a busy port fails at the start.
+    allow_reuse_address = sys.platform != "win32"
+
+    def server_bind(self) -> None:
+        if sys.platform == "win32" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
     def __init__(
         self,

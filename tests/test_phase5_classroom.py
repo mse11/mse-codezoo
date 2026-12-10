@@ -533,6 +533,29 @@ def test_the_teacher_picks_the_panes(tmp_path):
             hub.handle("POST", "/api/teacher/settings", {}, {"panes": wrong}, head, "t")
 
 
+def test_the_teacher_picks_the_block_filters(tmp_path):
+    from mse_codezoo.hub import Hub
+
+    classes = ClassStore(tmp_path)
+    hub = Hub(classes, classes.create("2.B", "workshop").id)
+    code, head = {"X-Class-Code": hub.code}, {"X-Teacher-Token": hub.teacher_token}
+    everything = ["solution", "needed", "soFar", "all"]
+    assert hub.handle("GET", "/api/class/state", {}, {}, code, "c")["blockFilters"] == everything
+    # only the solution's blocks and the level's own, in the filter order
+    overview = hub.handle(
+        "POST", "/api/teacher/settings", {}, {"blockFilters": ["needed", "solution"]}, head, "t"
+    )
+    assert overview["class"]["blockFilters"] == ["solution", "needed"]
+    assert overview["class"]["panes"] == ["blocks", "code", "console"]  # left alone
+    assert hub.handle("GET", "/api/class/state", {}, {}, code, "c")["blockFilters"] == [
+        "solution",
+        "needed",
+    ]
+    for wrong in ([], ["some"], "all"):
+        with pytest.raises(ClassError):
+            hub.handle("POST", "/api/teacher/settings", {}, {"blockFilters": wrong}, head, "t")
+
+
 def test_a_child_can_have_their_own_stage_and_language(tmp_path):
     from mse_codezoo.hub import Hub
 

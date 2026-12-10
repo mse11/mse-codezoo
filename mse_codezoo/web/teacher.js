@@ -17,6 +17,8 @@ const gameLink = (payload) => `game.html#play=${encodeShare(payload)}`;
 
 const $ = (id) => document.getElementById(id);
 const POLL_MS = 5000;
+// the Blocks bar's filters a class can offer (classes.py BLOCK_FILTERS, app.js)
+const BLOCK_FILTERS = ["solution", "needed", "soFar", "all"];
 const LIBRARY_KEY = "codezoo.my-levels"; // the level editor's "My levels" in this browser
 
 let data = null; // the last /api/teacher/overview
@@ -508,6 +510,7 @@ function renderSettings() {
   $("t-theme-light").checked = data.class.themes.includes("light");
   $("t-theme-dark").checked = data.class.themes.includes("dark");
   for (const pane of ["blocks", "code", "console"]) $(`t-pane-${pane}`).checked = (data.class.panes || ["blocks", "code", "console"]).includes(pane);
+  for (const filter of BLOCK_FILTERS) $(`t-filter-${filter}`).checked = (data.class.blockFilters || BLOCK_FILTERS).includes(filter);
   $("t-pilot").checked = data.pilot;
   $("t-pilot-box").hidden = !data.pilot;
 }
@@ -737,6 +740,7 @@ $("t-save-settings").addEventListener("click", async () => {
     sounds: ["on", "off"].filter((sound) => $(`t-sound-${sound}`).checked),
     themes: ["light", "dark"].filter((theme) => $(`t-theme-${theme}`).checked),
     panes: ["blocks", "code", "console"].filter((pane) => $(`t-pane-${pane}`).checked),
+    blockFilters: BLOCK_FILTERS.filter((filter) => $(`t-filter-${filter}`).checked),
     pilot: $("t-pilot").checked,
   });
   if (result) {

@@ -442,6 +442,11 @@ def _fetch_voices(device_voice: bool, no_download: bool, indent: str = "") -> No
 @click.option("--port", default=8765, show_default=True, help="Port to listen on (0 = any).")
 @click.option("--open", "open_browser", is_flag=True, help="Open the page in a web browser.")
 @click.option(
+    "--level",
+    "level_id",
+    help="Start at this level (an id such as m02-l04); the address ends in #m02-l04.",
+)
+@click.option(
     "--device-voice",
     is_flag=True,
     help="Read aloud with each device's own voice, even when natural voices are installed.",
@@ -461,6 +466,7 @@ def serve(
     host: str,
     port: int,
     open_browser: bool,
+    level_id: str | None,
     device_voice: bool,
     no_voice_download: bool,
     verbose: bool,
@@ -471,6 +477,10 @@ def serve(
 
     from mse_codezoo.server import CodeZooServer
 
+    # the page opens the level named after # in its address (app.js); only the course's
+    # own levels are served, so a level is given by its id, not by a file
+    if level_id is not None and level_id not in {load_level(path).id for path in level_files()}:
+        raise click.ClickException(f"No level called {level_id!r}. Try `codezoo levels list`.")
     try:
         server = CodeZooServer(
             host,
@@ -480,18 +490,30 @@ def serve(
             natural_voices=not device_voice,
         )
     except OSError as exc:
-        raise click.ClickException(f"cannot listen on {host}:{port}: {exc}") from None
-    click.echo(f"CodeZoo is running at {server.url}  (press Ctrl+C to stop)")
+        raise click.ClickException(_cannot_listen(host, port, exc)) from None
+    url = f"{server.url}#{level_id}" if level_id else server.url
+    click.echo(f"CodeZoo is running at {url}  (press Ctrl+C to stop)")
     click.echo(_voices_line(device_voice))
     _fetch_voices(device_voice, no_voice_download)
     if open_browser:
-        webbrowser.open(server.url)
+        webbrowser.open(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         click.echo("\nBye!")
     finally:
         server.server_close()
+
+
+def _cannot_listen(host: str, port: int, exc: OSError) -> str:
+    """Why serve can't start; a busy port is most often a CodeZoo still running."""
+    text = f"cannot listen on {host}:{port}: {exc}"
+    if getattr(exc, "winerror", None) == 10048 or exc.errno in (48, 98, 10048):
+        text += (
+            f"\nSomething (perhaps CodeZoo started earlier) already uses port {port}."
+            " Stop it, or pick another port with --port."
+        )
+    return text
 
 
 PLAY_KEYS = {
@@ -1556,7 +1578,7 @@ def class_serve(
             host, port, verbose=verbose, hub=hub, natural_voices=not device_voice
         )
     except OSError as exc:
-        raise click.ClickException(f"cannot listen on {host}:{port}: {exc}") from None
+        raise click.ClickException(_cannot_listen(host, port, exc)) from None
     holder["server"] = server
     real_port = server.server_address[1]
     address = local_address() if host in ("0.0.0.0", "::") else host

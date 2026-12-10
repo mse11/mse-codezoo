@@ -33,7 +33,8 @@ game and every shared world; ending the class closes the worlds.
 
     GET  /api/teacher/overview              -> everything the teacher's screen shows
     POST /api/teacher/settings {roster?, names?, deleteAtEnd?, locked?, assigned?, cub?,
-                              lang?, views?, sounds?, themes?}
+                              lang?, views?, sounds?, themes?,
+                              panes?, blockFilters?}
     POST /api/teacher/player/cub {profile, on}   Cub mode for one child (phase 7)
     POST /api/teacher/player/settings {profile, views?: class|2d|3d|both,
                                       lang?: class|device|en|sk}  one child's own settings
@@ -162,6 +163,7 @@ class Hub:
             "sounds": info.public()["sounds"],
             "themes": info.public()["themes"],
             "panes": info.public()["panes"],
+            "blockFilters": info.public()["blockFilters"],
             "locked": bool(info.settings["locked"]),
             "assigned": list(info.settings["assigned"]),
             "shares": len(self.classes.shares(self.class_id, "approved")),
@@ -376,6 +378,7 @@ class Hub:
                     "sounds",
                     "themes",
                     "panes",
+                    "blockFilters",
                 )  # fmt: skip
             }
             self.classes.update(self.class_id, **changes)

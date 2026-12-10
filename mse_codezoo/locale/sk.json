@@ -489,6 +489,7 @@
   "Watch one short expression, like `a * 2` or `fish > 3`.": "Sleduj jeden krátky výraz, napríklad `a * 2` alebo `fish > 3`.",
   "Only values, maths and comparisons can be watched (no commands).": "Sledovať sa dajú len hodnoty, počítanie a porovnania (žiadne príkazy).",
   "Tick at least one of Blocks, Python and Console.": "Zaškrtni aspoň jedno z: Bloky, Python, Konzola.",
+  "Tick at least one way to show the blocks.": "Zaškrtni aspoň jeden spôsob, ako ukázať bloky.",
   "A critter can't start at ({x}, {y}): that square isn't open.": "Potvorka nemôže začať na ({x}, {y}): to políčko nie je voľné.",
   "A critter caught the {animal}!": "Potvorka chytila zvieratko {animal}!",
   "A critter's `{name}` must be a whole number.": "Súradnica `{name}` potvorky musí byť celé číslo.",

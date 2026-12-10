@@ -121,6 +121,7 @@ def test_levels_list(base_url):
         "minPython": None,
         "locked": None,
         "task": "build",  # build, fix, finish or predict
+        "blocks": ["step", "grab"],  # what its solution uses (the level list's summary)
     }
     assert first in levels
 
@@ -346,3 +347,16 @@ def test_run_in_another_world(base_url):
     assert data["feeling"]["mood"] == "puzzled"
     status, data = get_json(base_url, "/api/run", {**body, "variant": "2"})
     assert status == 400
+
+
+def test_a_second_server_cannot_take_a_busy_port(tmp_path):
+    # on Windows a reused address let a new server "start" while the old one kept answering
+    from mse_codezoo.profiles import ProfileStore
+    from mse_codezoo.server import CodeZooServer
+
+    first = CodeZooServer("127.0.0.1", 0, store=ProfileStore(tmp_path))
+    try:
+        with pytest.raises(OSError):
+            CodeZooServer("127.0.0.1", first.server_address[1], store=ProfileStore(tmp_path))
+    finally:
+        first.server_close()

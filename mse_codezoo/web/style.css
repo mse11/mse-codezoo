@@ -377,6 +377,50 @@ html[data-cub="true"] .panes {
 .pane-title > :first-child { margin-right: auto; }
 /* the Blocks bar's filter: only needed, used till now, all (app.js) */
 .block-filter { font-size: 0.85rem; }
+/* the Run bar's funnel (app.js renderCommandFilter): lit, with how many commands are picked,
+   while it filters the level list */
+.command-filter { display: inline-flex; align-items: center; gap: 0.3rem; }
+.command-filter .filter-sign { display: inline-flex; }
+.command-filter.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--accent); }
+.command-filter-count:empty { display: none; }
+/* inside the funnel: 12/208 levels shown */
+.level-count { color: var(--muted); font-size: 0.85em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.level-count.on { color: inherit; font-weight: 700; }
+.command-picks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.command-picks:empty { display: none; }
+.command-pick-x { margin-left: 0.15rem; opacity: 0.7; }
+.command-pick:hover .command-pick-x { opacity: 1; }
+.command-pick-join { color: var(--muted); font-size: 0.85em; }
+.command-pick-clear { white-space: nowrap; }
+.command-filter-count {
+  min-width: 1.3em; padding: 0 0.3em; border-radius: 999px;
+  background: var(--accent); color: var(--accent-text); font-size: 0.8em; font-weight: 700; text-align: center;
+}
+/* the catalog as the level filter (gallery.js openFilter) */
+.gallery-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.3rem 0 0.5rem; }
+.gallery-filter-bar[hidden], .block-gallery.filtering .gallery-view, .block-gallery.filtering .gallery-print { display: none; }
+.gallery-filter-name { color: var(--muted); }
+.gallery-filter-count { font-weight: 600; }
+.gallery-row { display: flex; align-items: stretch; gap: 0.25rem; }
+.gallery-row > .gallery-item { flex: 1; min-width: 0; }
+.gallery-uses { margin-left: auto; padding-left: 0.4rem; color: var(--muted); font-size: 0.8em; font-variant-numeric: tabular-nums; }
+.gallery-pick { min-width: 2.2rem; padding: 0 0.4rem; }
+.gallery-row.unused > .gallery-item { opacity: 0.55; } /* no level uses it (yet) */
+.gallery-pick.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.gallery-row.picked > .gallery-item { box-shadow: inset 0 0 0 2px var(--accent); }
+html[data-cub="true"] .command-filter { display: none; }
+/* the open level's commands: chips in the block's own colour (app.js commandChips) */
+.command-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.command-chips-name { color: var(--muted); margin-right: 0.15rem; }
+.command-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  min-height: 0; padding: 0.15rem 0.55rem 0.15rem 0.2rem;
+  border: 1px solid var(--chip, var(--border)); border-left-width: 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--chip, transparent) 18%, transparent);
+  font-size: 0.85em; line-height: 1.2; cursor: pointer;
+}
+.command-chip .chip-icon { width: 1.4em; height: 1.4em; }
+.block-filter[hidden], .block-filter button[hidden] { display: none; } /* the class offers fewer (app.js) */
 .block-filter .filter-sign { display: inline-flex; padding: 0 0.15rem 0 0.35rem; }
 .block-filter .icon { width: 1.35rem; height: 1.35rem; }
 .block-filter .icon svg { stroke-width: 1.7; }
@@ -388,6 +432,11 @@ html[data-cub="true"] .panes {
 }
 .pane-title > .fold-toggle:first-child { margin-right: -0.3rem; }
 .pane-title > .fold-toggle:first-child + span { margin-right: auto; }
+/* the block filter right after the Blocks bar's name; the other buttons stay at the right
+   (in Cub mode the filter is hidden and the name keeps them there) */
+.pane-title > .fold-toggle:first-child + span:has(+ .block-filter:not([hidden])) { margin-right: 0.2rem; }
+.pane-title > .block-filter { margin-right: auto; }
+html[data-cub="true"] .pane-title > .fold-toggle:first-child + span { margin-right: auto; }
 html[data-cub="true"] #block-fold { display: none; }
 .gallery-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-height: 0; }
 .gallery-side > .gallery-list { flex: 1; min-height: 0; align-self: stretch; }

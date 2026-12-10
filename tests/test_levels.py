@@ -2,13 +2,21 @@ import json
 
 import pytest
 
-from mse_codezoo.game import run_level, solution_errors
+from mse_codezoo.game import (
+    block_sets,
+    level_to_json,
+    lock_reason,
+    run_level,
+    solution_blocks,
+    solution_errors,
+)
 from mse_codezoo.levels import (
     LevelError,
     find_level,
     level_files,
     load_level,
     load_pack,
+    solution_path,
     validate_level,
 )
 
@@ -126,3 +134,28 @@ def test_modules_one_and_two_have_about_twelve_levels():
 def test_validate_rejects_a_starter_that_is_not_python(tmp_path):
     data = {**GOOD, "starter": "step(\n"}
     assert "starter is not valid Python" in validate_level(write_level(tmp_path, data)).errors
+
+
+def test_the_solution_filter_shows_only_the_blocks_the_solution_uses():
+    level = find_level("m03-l01")  # steps = 4 / step(steps) / grab()
+    assert solution_blocks(level) == ["step", "grab", "set", "var"]
+    sets = block_sets(level, load_pack(level.animal))
+    assert sets["solution"] == ["step", "grab", "set", "var"]
+    assert set(sets["solution"]) <= set(level.unlocked_blocks)
+    # another animal's names (the penguin catch()es) give the same blocks
+    assert level_to_json(level, "penguin")["blockSets"]["solution"] == sets["solution"]
+
+
+def test_every_bundled_solution_gives_the_solution_filter_some_blocks():
+    for path in level_files():
+        level = load_level(path)
+        if solution_path(path).is_file() and lock_reason(level) is None:
+            assert solution_blocks(level), level.id
+
+
+def test_the_level_list_names_each_levels_commands():
+    from mse_codezoo.server import list_levels
+
+    by_id = {level["id"]: level for level in list_levels()}
+    assert by_id["m03-l01"]["blocks"] == ["step", "grab", "set", "var"]  # its solution's
+    assert all(level["blocks"] for level in by_id.values())  # every level names some

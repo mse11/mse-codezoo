@@ -46,6 +46,9 @@ SOUNDS = ("on", "off")
 THEMES = ("light", "dark")
 # the panes under the stage children may use; small children may need only the blocks
 PANES = ("blocks", "code", "console")
+# the Blocks bar's filters children get (app.js): only what the solution uses, the level's
+# own blocks, every block used till now, all blocks; one ticked hides the switch
+BLOCK_FILTERS = ("solution", "needed", "soFar", "all")
 CLASS_ID = re.compile(r"^c[0-9a-f]{8}$")
 LEVEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,40}$")
 MAX_CLASS_NAME = 40
@@ -100,6 +103,11 @@ class ClassInfo:
             or list(THEMES),
             # the panes children may use (each child can still hide those); the others are hidden
             "panes": [v for v in PANES if v in self.settings.get("panes", PANES)] or list(PANES),
+            # the Blocks bar's filters children may switch between
+            "blockFilters": [
+                v for v in BLOCK_FILTERS if v in self.settings.get("blockFilters", BLOCK_FILTERS)
+            ]
+            or list(BLOCK_FILTERS),
         }
 
 
@@ -212,7 +220,8 @@ class ClassStore:
         """Change settings: roster, names, deleteAtEnd, locked, cub (bools), assigned (ids)
         lang ("en", "sk", or "" for each device's own language), views (["2d", "3d"])
         sounds (["on", "off"]) and themes (["light", "dark"]): both lets each child switch;
-        panes (["blocks", "code", "console"]): the panes children may use."""
+        panes (["blocks", "code", "console"]): the panes children may use;
+        blockFilters (["solution", "needed", "soFar", "all"]): the Blocks bar's filters."""
         info = self.find(ref)
         data = self._read(info.id)
         if changes.get("views") is not None:
@@ -235,6 +244,15 @@ class ClassStore:
             if not isinstance(panes, list) or not panes or not set(panes) <= set(PANES):
                 raise ClassError(t("Tick at least one of Blocks, Python and Console."))
             data["settings"]["panes"] = [v for v in PANES if v in panes]
+        if changes.get("blockFilters") is not None:
+            filters = changes["blockFilters"]
+            if (
+                not isinstance(filters, list)
+                or not filters
+                or not set(filters) <= set(BLOCK_FILTERS)
+            ):
+                raise ClassError(t("Tick at least one way to show the blocks."))
+            data["settings"]["blockFilters"] = [v for v in BLOCK_FILTERS if v in filters]
         if changes.get("lang") is not None:
             lang = changes["lang"] or None
             if lang is not None and lang not in LANGS:

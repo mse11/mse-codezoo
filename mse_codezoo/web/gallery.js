@@ -106,15 +106,22 @@ export class Gallery {
     this.folded = new Set();
     this.fold = make("button", { type: "button", class: "fold-toggle gallery-fold" }, FOLD_OPEN);
     this.fold.addEventListener("click", () => this.setCollapsed(!this.isCollapsed()));
+    // "filter levels" mode (openFilter): the level list keeps only levels that use the
+    // picked blocks, all of them (AND) or any of them (OR)
+    this.filter = null;
+    this.filterBar = make("div", { class: "gallery-filter-bar" });
+    this.filterBar.hidden = true;
     this.list = make("nav", { class: "gallery-list" });
     this.card = make("section", { class: "gallery-card", "aria-live": "polite" });
     this.blockBox = make("div", { class: "gallery-block" });
     dialog.replaceChildren(
       make("div", { class: "gallery-head" }, this.title, this.search, this.viewSwitch, this.print, this.close),
+      this.filterBar,
       make("div", { class: "gallery-body" }, make("div", { class: "gallery-side" }, this.fold, this.list), this.card),
     );
     dialog.setAttribute("aria-labelledby", "gallery-title");
     this.close.addEventListener("click", () => dialog.close());
+
     // a tap on the backdrop (outside the box) closes it too
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) dialog.close();
@@ -192,8 +199,54 @@ export class Gallery {
     }
   }
 
-  async open({ from = "blocks", key = null, word = null } = {}) {
+  // The catalog as the level list's filter: each block gets a ➕/✓ toggle and how many
+  // levels use it. filter: {picks: Set of keys, mode: "and"|"or", counts: Map key -> levels,
+  // matching(): how many levels the picks leave, onChange(): the picks or mode changed}
+  async openFilter(filter) {
+    await this.open({ from: "blocks", key: [...filter.picks][0] || null, filter });
+  }
+
+  // the bar over the list: all of them / any of them, how many levels, Clear
+  renderFilterBar() {
+    const filter = this.filter;
+    if (!filter) return;
+    const mode = make("span", { class: "detail-switch gallery-filter-mode", role: "radiogroup", "aria-label": t("Levels that use") });
+    for (const [value, words] of [["and", "all of them (AND)"], ["or", "any of them (OR)"]]) {
+      const option = make("button", { type: "button", role: "radio", "aria-checked": String(filter.mode === value) }, t(words));
+      option.addEventListener("click", () => {
+        filter.mode = value;
+        this.filterChanged();
+      });
+      mode.append(option);
+    }
+    const count = filter.picks.size
+      ? t("{n} levels", { n: filter.matching() })
+      : t("Pick commands with ➕: the level list keeps only the levels that use them.");
+    this.filterBar.replaceChildren(
+      make("span", { class: "gallery-filter-name" }, `${t("Levels that use")}:`),
+      mode,
+      make("span", { class: "gallery-filter-count", "aria-live": "polite" }, count),
+      // the picked ones: ✕ on one takes it out, "✕ Clear all" empties the filter
+      make("span", { class: "command-picks" }, ...filter.chips(() => this.filterChanged())),
+    );
+  }
+
+  filterChanged() {
+    this.filter.onChange();
+    this.renderFilterBar();
+    this.renderList();
+    // the open card's ➕/✓ follows
+    const actions = this.card.querySelector(".gallery-actions");
+    const entry = this.entries.find((e) => e.key === this.selected);
+    if (actions && entry) actions.replaceWith(this.filterActions(entry));
+  }
+
+  // filter: the level list's filter (openFilter); without it, the plain catalog (📖)
+  async open({ from = "blocks", key = null, word = null, filter = null } = {}) {
     this.from = from;
+    this.filter = filter;
+    this.dialog.classList.toggle("filtering", Boolean(filter));
+    this.filterBar.hidden = !filter;
     const { names, unlocked, modules = {} } = this.context();
     const open = new Set(unlocked || []);
     const everything = galleryEntries(names);
@@ -207,8 +260,10 @@ export class Gallery {
     }
     // other animals' tricks are not this level's business; a cub sees only their own blocks
     this.cub = document.documentElement.dataset.cub === "true";
-    this.entries = everything.filter((e) => (this.cub ? e.unlocked : e.unlocked || !TRICKS.has(e.key)));
-    this.title.textContent = `📖 ${t("Blocks and commands")}`;
+    // filtering levels: every block, any animal's tricks too (one no level uses shows 0)
+    this.entries = this.filter ? everything : everything.filter((e) => (this.cub ? e.unlocked : e.unlocked || !TRICKS.has(e.key)));
+    this.title.textContent = this.filter ? `🧩 ${t("Filter the levels")}` : `📖 ${t("Blocks and commands")}`;
+    this.renderFilterBar();
     this.search.placeholder = t("Find a block or a word");
     this.search.setAttribute("aria-label", t("Find a block or a word"));
     this.print.title = t("Print these cards");
@@ -265,7 +320,7 @@ export class Gallery {
       );
     };
     const shown = this.entries.filter((e) => this.matches(e, query));
-    if (this.view === "groups") {
+    if (this.view === "groups" || this.filter) {
       // every group, its blocks open in this level first, then the later ones by module
       const order = (e) => (e.unlocked ? 0 : e.module || 99);
       const groups = GALLERY_GROUPS.map((family) => [family, shown.filter((e) => e.family === family).sort((a, b) => order(a) - order(b))])
@@ -307,6 +362,7 @@ export class Gallery {
       make("span", { class: "gallery-chip" }, ...blockName(entry)),
       make("code", { class: "gallery-code" }, first),
     );
+    if (this.filter) return this.filterRow(entry, button);
     // arranged by group, a block that isn't open yet says when it opens
     if (!entry.unlocked && this.view === "groups") {
       button.classList.add("locked");
@@ -318,6 +374,51 @@ export class Gallery {
       if (this.cub) speak(this.spoken(entry), { force: true }); // a cub hears what they tapped
     });
     return button;
+  }
+
+  // filtering levels: the block, how many levels use it, and ➕ (✓ once picked)
+  filterRow(entry, button) {
+    button.addEventListener("click", () => this.select(entry.key));
+    const picked = this.filter.picks.has(entry.key);
+    const toggle = make(
+      "button",
+      {
+        type: "button",
+        class: `gallery-pick${picked ? " on" : ""}`,
+        "aria-pressed": String(picked),
+        title: picked ? t("Take it out of the filter") : t("Add it to the filter"),
+        "aria-label": `${picked ? t("Take it out of the filter") : t("Add it to the filter")}: ${entry.words || entry.key}`,
+      },
+      picked ? "✓" : "➕",
+    );
+    toggle.addEventListener("click", () => {
+      if (!this.filter.picks.delete(entry.key)) this.filter.picks.add(entry.key);
+      this.filterChanged();
+    });
+    const uses = this.filter.counts.get(entry.key) || 0;
+    button.append(make("span", { class: "gallery-uses", title: t("Levels that use it") }, String(uses)));
+    return make("div", { class: `gallery-row${picked ? " picked" : ""}${uses ? "" : " unused"}` }, button, toggle);
+  }
+
+  // the card's buttons while filtering levels: ➕ add to the filter / ✓ take it out
+  filterActions(entry) {
+    const picked = this.filter.picks.has(entry.key);
+    const toggle = make(
+      "button",
+      { type: "button", class: `gallery-use${picked ? "" : " primary"}`, "aria-pressed": String(picked) },
+      picked ? `✓ ${t("Take it out of the filter")}` : `➕ ${t("Add it to the filter")}`,
+    );
+    toggle.addEventListener("click", () => {
+      if (!this.filter.picks.delete(entry.key)) this.filter.picks.add(entry.key);
+      this.filterChanged();
+    });
+    const uses = this.filter.counts.get(entry.key) || 0;
+    return make(
+      "div",
+      { class: "gallery-actions" },
+      toggle,
+      make("span", { class: "gallery-why" }, t("Levels that use it: {n}", { n: uses })),
+    );
   }
 
   // what 🔊 says: the block's words, then what it does (no code: it reads oddly aloud)
@@ -437,11 +538,16 @@ ${voiceLabel()}`, "aria-label": t("Read it aloud") }, icon("speaker"));
     const play = make("button", { type: "button", class: "gallery-play" }, `▶ ${t("Play the example")}`);
     play.hidden = !entry.statement;
     play.addEventListener("click", () => this.playExample(entry, code, play));
+    // filtering levels: the card adds the block to the filter (or takes it out) and says
+    // how many levels use it, instead of adding it to the program
+    const actions = this.filter
+      ? this.filterActions(entry)
+      : make("div", { class: "gallery-actions" }, use, play, why ? make("span", { class: "gallery-why" }, why) : "");
     this.card.replaceChildren(
       make("h3", { style: `--c:${entry.colour}` }, ...blockName(entry), say),
       ...parts,
       make("p", { class: "gallery-meaning" }, entry.meaning || ""),
-      make("div", { class: "gallery-actions" }, use, play, why ? make("span", { class: "gallery-why" }, why) : ""),
+      actions,
     );
     this.preview ||= createPreview(this.blockBox);
     this.preview.resize();

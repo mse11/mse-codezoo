@@ -50,6 +50,9 @@
     <span class="bar-break" aria-hidden="true"></span>
     <!-- second row: the level and what runs it, together in one group -->
     <div class="controls bar-group run-group" role="group" aria-label="Run" data-i18n-label="Run">
+      <!-- only the levels that use the commands picked in the catalog (app.js renderCommandFilter);
+           inside: how many levels the list shows of all of them, 12/208 (renderLevelOptions) -->
+      <button type="button" id="command-filter" class="command-filter"><span class="filter-sign" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="currentColor"/></svg></span><span id="level-count" class="level-count"></span><span id="command-filter-count" class="command-filter-count"></span></button>
       <select id="level-select" data-i18n-label="Choose a level"></select>
       <!-- the Python release the program runs as: it decides which levels and words are open -->
       <select id="python-select" class="python-select" data-i18n-label="Python release"></select>
@@ -103,7 +106,8 @@
         <span data-i18n>Blocks</span>
         <span id="block-filter" class="detail-switch block-filter" role="radiogroup" data-i18n-label="Which blocks to show" data-i18n-title="Which blocks to show">
           <span class="detail-name filter-sign" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="currentColor"/></svg></span>
-          <button type="button" role="radio" data-filter="needed" aria-checked="true" data-i18n-title="only needed" data-i18n-label="only needed"><span data-icon="blocks-needed"></span></button>
+          <button type="button" role="radio" data-filter="solution" aria-checked="false" data-i18n-title="only needed" data-i18n-label="only needed"><span data-icon="blocks-solution"></span></button>
+          <button type="button" role="radio" data-filter="needed" aria-checked="true" data-i18n-title="this level's blocks" data-i18n-label="this level's blocks"><span data-icon="blocks-needed"></span></button>
           <button type="button" role="radio" data-filter="soFar" aria-checked="false" data-i18n-title="used till now" data-i18n-label="used till now"><span data-icon="blocks-so-far"></span></button>
           <button type="button" role="radio" data-filter="all" aria-checked="false" data-i18n-title="all" data-i18n-label="all"><span data-icon="blocks-all"></span></button>
         </span>
