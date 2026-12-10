@@ -3,8 +3,7 @@
   "title": "Not a number",
   "module": "errors",
   "concepts": [
-    "try",
-    "ValueError"
+    "try"
   ],
   "animal": "monkey",
   "world": {

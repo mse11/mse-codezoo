@@ -3,7 +3,7 @@
 // me" pause, shares to approve, the class's own levels and a class report.
 // The teacher's key comes in the address (#key=...) printed in the terminal.
 
-import { api, setTeacherKey } from "./api.js";
+import { api, loadConcepts, setTeacherKey } from "./api.js";
 import { describeGoal } from "./goals.js";
 import { LANGS, concept, initialLang, lang, langLabel, setLang, t, translatePage } from "./i18n.js";
 import { fillIcons } from "./icons.js";
@@ -521,6 +521,7 @@ async function refresh() {
   if (document.querySelector("dialog[open]")) return;
   try {
     data = await api.teacher("overview");
+    await loadConcepts(); // once: the names of the ideas in the class report
     showError(null);
     $("t-main").hidden = false;
     render();

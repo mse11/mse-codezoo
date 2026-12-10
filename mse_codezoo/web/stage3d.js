@@ -3595,6 +3595,40 @@ export class Stage3D {
         await this.tween(d * 0.8, (_, p) => (head.rotation.x = Math.sin(p * Math.PI) * 0.35));
         break;
       }
+      // Zoo party: a dance move on the spot, then standing exactly as before; a small bob
+      // for every note and drum beat, and a note or a rest lasts its beats, so a tune keeps
+      // its rhythm (at the speed slider's pace). Less motion keeps the moves tiny (tween).
+      case "dance": {
+        const base = ANGLE[this.facing];
+        const y = monkey.position.y;
+        const moves = {
+          hop: (_, p) => (monkey.position.y = y + Math.abs(Math.sin(p * Math.PI * 2)) * 0.35),
+          spin: (e) => (monkey.rotation.y = base + e * Math.PI * 2),
+          wiggle: (_, p) => (monkey.rotation.z = Math.sin(p * Math.PI * 6) * 0.25 * (1 - p)),
+          bow: (_, p) => (monkey.rotation.x = Math.sin(p * Math.PI) * 0.45),
+        };
+        await this.tween(d ? Math.max(d * 1.6, 700) : 0, moves[event.move] || moves.hop);
+        monkey.rotation.set(0, base, 0);
+        monkey.position.y = y;
+        break;
+      }
+      case "note":
+      case "drum": {
+        const y = monkey.position.y;
+        const ms = d ? Math.max(d, 250) * (event.beats || 1) : 0;
+        const bob = Math.min(ms, 300);
+        await this.tween(bob, (_, p) => {
+          monkey.position.y = y + Math.sin(p * Math.PI) * 0.12;
+          monkey.scale.setScalar(1 + Math.sin(p * Math.PI) * 0.06);
+        });
+        monkey.position.y = y;
+        monkey.scale.setScalar(1);
+        await wait(ms - bob);
+        break;
+      }
+      case "rest":
+        await wait(d ? Math.max(d, 250) * (event.beats || 1) : 0);
+        break;
       default:
         await wait(d / 2);
     }

@@ -26,6 +26,7 @@ otherwise the browser's ``Accept-Language`` decides. Titles, hints and messages 
 
 Phase 3:
     GET  /api/animals                  every animal pack, ready to draw
+    GET  /api/concepts                 the concept map: every idea, its module, needs and names
     POST /api/run  also takes {modules?: {"tricks": "..."}, save?: true,
                    levelData?: {...}} (a level from the editor); with a profile it answers
                    new stickers and a practice suggestion too
@@ -78,6 +79,10 @@ The game runs here; devices send keys and get every tick pushed as server-sent e
     POST /api/room/leave {room, seat}
     GET  /api/room/events?room=                        text/event-stream, one message a tick
 The offline build has no rooms: playing together needs a server on the local network.
+
+Zoo party (``dance.py``): the child's victory dance, kept in their browser, played again
+after three stars on a square of its own (only dance, play, drum, rest and say).
+    POST /api/dance {source, animal?}  -> {events, error}
 """
 
 from __future__ import annotations
@@ -96,7 +101,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from mse_codezoo import __version__, gamemode, gamerooms, ir, pilot, versions, voice
+from mse_codezoo import __version__, concepts, gamemode, gamerooms, ir, pilot, versions, voice
 from mse_codezoo.cards import card_for_code, card_public, cards_html
 from mse_codezoo.game import (
     attempt_from_run,
@@ -337,6 +342,15 @@ def api_story(body: dict[str, Any]) -> dict[str, Any]:
 
 def api_animals() -> list[dict[str, Any]]:
     return [load_pack(name).public() for name in animal_names()]
+
+
+def api_concepts() -> dict[str, Any]:
+    """The concept map (content/concepts.json) with every language's names, so the page can
+    switch language without asking again."""
+    return {
+        "modules": list(concepts.modules()),
+        "concepts": [concept.public() for concept in concepts.all_concepts()],
+    }
 
 
 def api_unlock(profile_id: str, body: dict[str, Any], store: ProfileStore) -> dict[str, Any]:
@@ -676,6 +690,8 @@ def dispatch(
             return store.habitat(match["id"])
         if path == "/api/animals":
             return api_animals()
+        if path == "/api/concepts":
+            return api_concepts()
         if path == "/api/games":
             return api_games()
         if path.startswith("/api/games/"):
@@ -709,6 +725,10 @@ def dispatch(
         from mse_codezoo.repl import PONDS
 
         return PONDS.feed(body.get("session"), body.get("line"), _python(body.get("python")))
+    if path == "/api/dance":  # the victory dance after three stars (dance.py)
+        from mse_codezoo.dance import victory_dance
+
+        return victory_dance(body.get("source"), body.get("animal"))
     if path == "/api/profiles":
         return api_add_profile(body, store)
     if match := TIME_PATH.match(path):

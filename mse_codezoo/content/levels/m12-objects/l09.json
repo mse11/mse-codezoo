@@ -3,8 +3,7 @@
   "title": "Who goes first? (MRO)",
   "module": "objects",
   "concepts": [
-    "multiple inheritance",
-    "MRO"
+    "inheritance"
   ],
   "animal": "monkey",
   "world": {

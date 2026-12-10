@@ -3,8 +3,7 @@
   "title": "super() calls the parent",
   "module": "objects",
   "concepts": [
-    "inheritance",
-    "super"
+    "inheritance"
   ],
   "animal": "monkey",
   "world": {

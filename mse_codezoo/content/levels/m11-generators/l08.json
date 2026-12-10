@@ -3,7 +3,7 @@
   "title": "Sum without a list",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "generator expression"
+    "generator_expression"
   ],
   "animal": "monkey",
   "world": {

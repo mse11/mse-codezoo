@@ -3,9 +3,9 @@
   "title": "The hive at work",
   "module": "objects",
   "concepts": [
+    "class",
     "inheritance",
-    "dataclass",
-    "boss"
+    "dataclass"
   ],
   "animal": "bee",
   "signature": true,

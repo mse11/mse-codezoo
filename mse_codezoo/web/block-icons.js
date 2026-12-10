@@ -42,6 +42,30 @@ export const BLOCK_ICONS = {
     "colour": "#4c97ff",
     "draw": "<g transform=\"scale(0.24)\"><path d=\"M22 22 H78 A10 10 0 0 1 88 32 V58 A10 10 0 0 1 78 68 H44 L28 82 V68 H22 A10 10 0 0 1 12 58 V32 A10 10 0 0 1 22 22 Z\" fill=\"#000\" stroke-width=\"4\"/><circle cx=\"38\" cy=\"42\" r=\"4\" fill=\"#000\"/><circle cx=\"62\" cy=\"42\" r=\"4\" fill=\"#000\"/><path d=\"M40 52 Q50 61 60 52\" fill=\"none\" stroke-width=\"4\"/></g>"
   },
+  "💃": {
+    "name": "dance",
+    "about": "dance(move): a dance move on the spot",
+    "colour": "#4c97ff",
+    "draw": "<g transform=\"scale(0.24)\"><circle cx=\"50\" cy=\"17\" r=\"11\" fill=\"#000\"/><path d=\"M50 31 L30 74 L70 74 Z\" fill=\"#000\"/><path d=\"M45 40 L24 22\" fill=\"none\" stroke-width=\"4\"/><path d=\"M55 40 L78 50\" fill=\"none\" stroke-width=\"4\"/><path d=\"M42 74 L38 93\" fill=\"none\" stroke-width=\"4\"/><path d=\"M58 74 L70 91\" fill=\"none\" stroke-width=\"4\"/></g>"
+  },
+  "🎵": {
+    "name": "play-note",
+    "about": "play(note, beats): a note on the animal's own instrument",
+    "colour": "#4c97ff",
+    "draw": "<g transform=\"scale(0.24)\"><ellipse cx=\"30\" cy=\"76\" rx=\"13\" ry=\"10\" transform=\"rotate(-20 30 76)\" fill=\"#000\"/><ellipse cx=\"72\" cy=\"66\" rx=\"13\" ry=\"10\" transform=\"rotate(-20 72 66)\" fill=\"#000\"/><path d=\"M42 72 V22\" fill=\"none\" stroke-width=\"4\"/><path d=\"M84 62 V12\" fill=\"none\" stroke-width=\"4\"/><path d=\"M42 20 L84 10 L84 24 L42 34 Z\" fill=\"#000\"/></g>"
+  },
+  "🥁": {
+    "name": "drum",
+    "about": "drum(sound): a drum beat",
+    "colour": "#4c97ff",
+    "draw": "<g transform=\"scale(0.24)\"><path d=\"M14 46 V74 A36 12 0 0 0 86 74 V46\" fill=\"#000\"/><ellipse cx=\"50\" cy=\"46\" rx=\"36\" ry=\"12\" fill=\"#fff\"/><path d=\"M14 60 L32 84 L50 62 L68 84 L86 60\" fill=\"none\" stroke-width=\"4\"/><path d=\"M34 32 L16 8\" fill=\"none\" stroke-width=\"4\"/><path d=\"M66 32 L84 8\" fill=\"none\" stroke-width=\"4\"/></g>"
+  },
+  "💤": {
+    "name": "rest",
+    "about": "rest(beats): a quiet pause in the music",
+    "colour": "#4c97ff",
+    "draw": "<g transform=\"scale(0.24)\"><path d=\"M16 22 H52 L16 62 H52\" fill=\"none\" stroke-width=\"4\"/><path d=\"M60 48 H86 L60 78 H86\" fill=\"none\" stroke-width=\"4\"/></g>"
+  },
   "🖨️": {
     "name": "print",
     "about": "print(text): write a line under the stage",

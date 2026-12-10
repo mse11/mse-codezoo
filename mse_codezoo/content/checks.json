@@ -126,7 +126,7 @@
       },
       {
         "id": "if-3",
-        "concept": "and_or",
+        "concept": "logic",
         "prompt": {"en": "A banana is here, and nothing is in the way. Does the monkey grab it?", "sk": "Je tu banán a cesta je voľná. Chytí ho opička?"},
         "code": "if item_here() and is_blocked():\n    grab()",
         "choices": [{"en": "yes", "sk": "áno"}, {"en": "no", "sk": "nie"}],

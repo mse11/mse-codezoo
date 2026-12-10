@@ -3,8 +3,7 @@
   "title": "Thin ice",
   "module": "errors",
   "concepts": [
-    "try",
-    "except"
+    "try"
   ],
   "animal": "penguin",
   "signature": true,

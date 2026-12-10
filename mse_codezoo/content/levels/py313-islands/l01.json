@@ -3,7 +3,7 @@
   "title": "With and without the GIL",
   "module": "island-3.13",
   "concepts": [
-    "free threading",
+    "py313",
     "threads"
   ],
   "animal": "octopus",

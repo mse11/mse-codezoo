@@ -3,9 +3,7 @@
   "title": "Nectar pipeline",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "generator",
-    "pipeline",
-    "infinite"
+    "generator"
   ],
   "animal": "bee",
   "signature": true,

@@ -4,7 +4,7 @@
 // Everything stays on the teacher's computer, on the local network.
 
 import { api, getClassCode, setClassCode } from "./api.js";
-import { displayName, FACES } from "./players.js";
+import { displayName, FACES, showPictureTiles } from "./players.js";
 import { t } from "./i18n.js";
 import { encodeShare } from "./share.js";
 
@@ -173,7 +173,7 @@ export class Classroom {
       });
       return button;
     });
-    $("join-pictures").replaceChildren(...buttons);
+    showPictureTiles($("join-pictures"), data.pictures, buttons); // in habitat groups
     if (!$("join-dialog").open) $("join-dialog").showModal();
   }
 

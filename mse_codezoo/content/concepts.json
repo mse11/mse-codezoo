@@ -1,0 +1,762 @@
+{
+  "format": "codezoo-concepts",
+  "version": 1,
+  "_comment": "The programming ideas the course teaches, in course order: the order in which modules first appear here is the order of the course. A level's \"concepts\" name ids from this list; \"needs\" names the ideas learned before it (only ids earlier in this file). Used by the grown-up and class reports, the practice suggestion and `codezoo levels validate`.",
+  "concepts": [
+    {
+      "id": "call",
+      "module": "sequences",
+      "needs": [],
+      "name": "commands",
+      "i18n": {
+        "sk": {
+          "name": "príkazy"
+        }
+      }
+    },
+    {
+      "id": "order",
+      "module": "sequences",
+      "needs": [
+        "call"
+      ],
+      "name": "order",
+      "i18n": {
+        "sk": {
+          "name": "poradie"
+        }
+      }
+    },
+    {
+      "id": "comment",
+      "module": "sequences",
+      "needs": [
+        "call"
+      ],
+      "name": "comments",
+      "i18n": {
+        "sk": {
+          "name": "poznámky"
+        }
+      }
+    },
+    {
+      "id": "debugging",
+      "module": "sequences",
+      "needs": [
+        "call"
+      ],
+      "name": "finding bugs",
+      "i18n": {
+        "sk": {
+          "name": "hľadanie chýb"
+        }
+      }
+    },
+    {
+      "id": "for",
+      "module": "loops-1",
+      "needs": [
+        "order"
+      ],
+      "name": "for loops",
+      "i18n": {
+        "sk": {
+          "name": "cykly for"
+        }
+      }
+    },
+    {
+      "id": "range",
+      "module": "loops-1",
+      "needs": [
+        "for"
+      ],
+      "name": "counting with range",
+      "i18n": {
+        "sk": {
+          "name": "počítanie s range"
+        }
+      }
+    },
+    {
+      "id": "music",
+      "module": "zoo-party",
+      "needs": [
+        "for"
+      ],
+      "name": "dancing and music",
+      "i18n": {
+        "sk": {
+          "name": "tanec a hudba"
+        }
+      }
+    },
+    {
+      "id": "variable",
+      "module": "variables",
+      "needs": [
+        "call"
+      ],
+      "name": "variables",
+      "i18n": {
+        "sk": {
+          "name": "premenné"
+        }
+      }
+    },
+    {
+      "id": "update",
+      "module": "variables",
+      "needs": [
+        "variable"
+      ],
+      "name": "changing variables",
+      "i18n": {
+        "sk": {
+          "name": "zmena premenných"
+        }
+      }
+    },
+    {
+      "id": "text",
+      "module": "text",
+      "needs": [
+        "variable"
+      ],
+      "name": "text",
+      "i18n": {
+        "sk": {
+          "name": "text"
+        }
+      }
+    },
+    {
+      "id": "type",
+      "module": "text",
+      "needs": [
+        "text"
+      ],
+      "name": "types",
+      "i18n": {
+        "sk": {
+          "name": "typy"
+        }
+      }
+    },
+    {
+      "id": "fstring",
+      "module": "text",
+      "needs": [
+        "text"
+      ],
+      "name": "f-strings",
+      "i18n": {
+        "sk": {
+          "name": "f-reťazce"
+        }
+      }
+    },
+    {
+      "id": "text_methods",
+      "module": "text",
+      "needs": [
+        "text"
+      ],
+      "name": "text commands",
+      "i18n": {
+        "sk": {
+          "name": "príkazy textu"
+        }
+      }
+    },
+    {
+      "id": "index",
+      "module": "text",
+      "needs": [
+        "text"
+      ],
+      "name": "picking letters and items",
+      "i18n": {
+        "sk": {
+          "name": "výber písmen a prvkov"
+        }
+      }
+    },
+    {
+      "id": "sensor",
+      "module": "conditions",
+      "needs": [
+        "call"
+      ],
+      "name": "asking the world",
+      "i18n": {
+        "sk": {
+          "name": "otázky na svet"
+        }
+      }
+    },
+    {
+      "id": "if",
+      "module": "conditions",
+      "needs": [
+        "sensor"
+      ],
+      "name": "if",
+      "i18n": {
+        "sk": {
+          "name": "if"
+        }
+      }
+    },
+    {
+      "id": "else",
+      "module": "conditions",
+      "needs": [
+        "if"
+      ],
+      "name": "else and elif",
+      "i18n": {
+        "sk": {
+          "name": "else a elif"
+        }
+      }
+    },
+    {
+      "id": "compare",
+      "module": "conditions",
+      "needs": [
+        "if",
+        "variable"
+      ],
+      "name": "comparing",
+      "i18n": {
+        "sk": {
+          "name": "porovnávanie"
+        }
+      }
+    },
+    {
+      "id": "logic",
+      "module": "conditions",
+      "needs": [
+        "compare"
+      ],
+      "name": "and, or, not",
+      "i18n": {
+        "sk": {
+          "name": "and, or, not"
+        }
+      }
+    },
+    {
+      "id": "while",
+      "module": "loops-2",
+      "needs": [
+        "for",
+        "if"
+      ],
+      "name": "while loops",
+      "i18n": {
+        "sk": {
+          "name": "cykly while"
+        }
+      }
+    },
+    {
+      "id": "break",
+      "module": "loops-2",
+      "needs": [
+        "while"
+      ],
+      "name": "break and continue",
+      "i18n": {
+        "sk": {
+          "name": "break a continue"
+        }
+      }
+    },
+    {
+      "id": "nested_loops",
+      "module": "loops-2",
+      "needs": [
+        "for"
+      ],
+      "name": "loops in loops",
+      "i18n": {
+        "sk": {
+          "name": "cykly v cykloch"
+        }
+      }
+    },
+    {
+      "id": "def",
+      "module": "functions",
+      "needs": [
+        "call"
+      ],
+      "name": "functions",
+      "i18n": {
+        "sk": {
+          "name": "funkcie"
+        }
+      }
+    },
+    {
+      "id": "parameters",
+      "module": "functions",
+      "needs": [
+        "def",
+        "variable"
+      ],
+      "name": "inputs and default values",
+      "i18n": {
+        "sk": {
+          "name": "vstupy a predvolené hodnoty"
+        }
+      }
+    },
+    {
+      "id": "return",
+      "module": "functions",
+      "needs": [
+        "def"
+      ],
+      "name": "return",
+      "i18n": {
+        "sk": {
+          "name": "return"
+        }
+      }
+    },
+    {
+      "id": "import",
+      "module": "functions",
+      "needs": [
+        "def"
+      ],
+      "name": "helper files",
+      "i18n": {
+        "sk": {
+          "name": "pomocné súbory"
+        }
+      }
+    },
+    {
+      "id": "global",
+      "module": "functions",
+      "needs": [
+        "def",
+        "update"
+      ],
+      "name": "global",
+      "i18n": {
+        "sk": {
+          "name": "global"
+        }
+      }
+    },
+    {
+      "id": "try",
+      "module": "errors",
+      "needs": [
+        "debugging"
+      ],
+      "name": "try and except",
+      "i18n": {
+        "sk": {
+          "name": "try a except"
+        }
+      }
+    },
+    {
+      "id": "raise",
+      "module": "errors",
+      "needs": [
+        "try"
+      ],
+      "name": "raise and assert",
+      "i18n": {
+        "sk": {
+          "name": "raise a assert"
+        }
+      }
+    },
+    {
+      "id": "lists",
+      "module": "collections",
+      "needs": [
+        "for",
+        "index"
+      ],
+      "name": "lists",
+      "i18n": {
+        "sk": {
+          "name": "zoznamy"
+        }
+      }
+    },
+    {
+      "id": "tuples",
+      "module": "collections",
+      "needs": [
+        "lists"
+      ],
+      "name": "tuples and unpacking",
+      "i18n": {
+        "sk": {
+          "name": "n-tice a rozbaľovanie"
+        }
+      }
+    },
+    {
+      "id": "dictionaries",
+      "module": "collections",
+      "needs": [
+        "lists"
+      ],
+      "name": "dictionaries",
+      "i18n": {
+        "sk": {
+          "name": "slovníky"
+        }
+      }
+    },
+    {
+      "id": "sets",
+      "module": "collections",
+      "needs": [
+        "lists"
+      ],
+      "name": "sets",
+      "i18n": {
+        "sk": {
+          "name": "množiny"
+        }
+      }
+    },
+    {
+      "id": "recursion",
+      "module": "recursion",
+      "needs": [
+        "def",
+        "if",
+        "return"
+      ],
+      "name": "recursion",
+      "i18n": {
+        "sk": {
+          "name": "rekurzia"
+        }
+      }
+    },
+    {
+      "id": "comprehension",
+      "module": "comprehensions-and-generators",
+      "needs": [
+        "lists"
+      ],
+      "name": "comprehensions",
+      "i18n": {
+        "sk": {
+          "name": "generátorové zápisy"
+        }
+      }
+    },
+    {
+      "id": "lambda",
+      "module": "comprehensions-and-generators",
+      "needs": [
+        "def",
+        "lists"
+      ],
+      "name": "lambda, map and filter",
+      "i18n": {
+        "sk": {
+          "name": "lambda, map a filter"
+        }
+      }
+    },
+    {
+      "id": "generator",
+      "module": "comprehensions-and-generators",
+      "needs": [
+        "def",
+        "for"
+      ],
+      "name": "iterators and generators",
+      "i18n": {
+        "sk": {
+          "name": "iterátory a generátory"
+        }
+      }
+    },
+    {
+      "id": "generator_expression",
+      "module": "comprehensions-and-generators",
+      "needs": [
+        "comprehension",
+        "generator"
+      ],
+      "name": "generator expressions",
+      "i18n": {
+        "sk": {
+          "name": "generátorové výrazy"
+        }
+      }
+    },
+    {
+      "id": "class",
+      "module": "objects",
+      "needs": [
+        "def",
+        "variable"
+      ],
+      "name": "classes and objects",
+      "i18n": {
+        "sk": {
+          "name": "triedy a objekty"
+        }
+      }
+    },
+    {
+      "id": "inheritance",
+      "module": "objects",
+      "needs": [
+        "class"
+      ],
+      "name": "inheritance",
+      "i18n": {
+        "sk": {
+          "name": "dedenie"
+        }
+      }
+    },
+    {
+      "id": "dataclass",
+      "module": "objects",
+      "needs": [
+        "class"
+      ],
+      "name": "data classes",
+      "i18n": {
+        "sk": {
+          "name": "dátové triedy"
+        }
+      }
+    },
+    {
+      "id": "type_hints",
+      "module": "objects",
+      "needs": [
+        "def"
+      ],
+      "name": "type hints",
+      "i18n": {
+        "sk": {
+          "name": "typové anotácie"
+        }
+      }
+    },
+    {
+      "id": "functions_as_values",
+      "module": "decorators",
+      "needs": [
+        "def"
+      ],
+      "name": "functions as values",
+      "i18n": {
+        "sk": {
+          "name": "funkcie ako hodnoty"
+        }
+      }
+    },
+    {
+      "id": "decorator",
+      "module": "decorators",
+      "needs": [
+        "functions_as_values"
+      ],
+      "name": "decorators",
+      "i18n": {
+        "sk": {
+          "name": "dekorátory"
+        }
+      }
+    },
+    {
+      "id": "args_kwargs",
+      "module": "decorators",
+      "needs": [
+        "parameters"
+      ],
+      "name": "*args and **kwargs",
+      "i18n": {
+        "sk": {
+          "name": "*args a **kwargs"
+        }
+      }
+    },
+    {
+      "id": "async",
+      "module": "concurrency",
+      "needs": [
+        "def"
+      ],
+      "name": "async and await",
+      "i18n": {
+        "sk": {
+          "name": "async a await"
+        }
+      }
+    },
+    {
+      "id": "locks",
+      "module": "concurrency",
+      "needs": [
+        "async"
+      ],
+      "name": "races and locks",
+      "i18n": {
+        "sk": {
+          "name": "súbehy a zámky"
+        }
+      }
+    },
+    {
+      "id": "threads",
+      "module": "concurrency",
+      "needs": [
+        "def"
+      ],
+      "name": "threads",
+      "i18n": {
+        "sk": {
+          "name": "vlákna"
+        }
+      }
+    },
+    {
+      "id": "exception_groups",
+      "module": "concurrency",
+      "needs": [
+        "try"
+      ],
+      "name": "exception groups (except*)",
+      "i18n": {
+        "sk": {
+          "name": "skupiny výnimiek (except*)"
+        }
+      }
+    },
+    {
+      "id": "input",
+      "module": "first-project",
+      "needs": [
+        "variable",
+        "type"
+      ],
+      "name": "input()",
+      "i18n": {
+        "sk": {
+          "name": "input()"
+        }
+      }
+    },
+    {
+      "id": "files",
+      "module": "first-project",
+      "needs": [
+        "text"
+      ],
+      "name": "files",
+      "i18n": {
+        "sk": {
+          "name": "súbory"
+        }
+      }
+    },
+    {
+      "id": "context_managers",
+      "module": "first-project",
+      "needs": [
+        "try"
+      ],
+      "name": "with blocks",
+      "i18n": {
+        "sk": {
+          "name": "bloky with"
+        }
+      }
+    },
+    {
+      "id": "main",
+      "module": "first-project",
+      "needs": [
+        "import",
+        "if"
+      ],
+      "name": "real program files",
+      "i18n": {
+        "sk": {
+          "name": "skutočné programy"
+        }
+      }
+    },
+    {
+      "id": "py310",
+      "module": "island-baseline",
+      "needs": [],
+      "name": "Python 3.10 and 3.11",
+      "i18n": {
+        "sk": {
+          "name": "Python 3.10 a 3.11"
+        }
+      }
+    },
+    {
+      "id": "py312",
+      "module": "island-3.12",
+      "needs": [],
+      "name": "Python 3.12",
+      "i18n": {
+        "sk": {
+          "name": "Python 3.12"
+        }
+      }
+    },
+    {
+      "id": "py313",
+      "module": "island-3.13",
+      "needs": [],
+      "name": "Python 3.13",
+      "i18n": {
+        "sk": {
+          "name": "Python 3.13"
+        }
+      }
+    },
+    {
+      "id": "py314",
+      "module": "island-3.14",
+      "needs": [],
+      "name": "Python 3.14",
+      "i18n": {
+        "sk": {
+          "name": "Python 3.14"
+        }
+      }
+    },
+    {
+      "id": "py315",
+      "module": "island-3.15",
+      "needs": [],
+      "name": "Python 3.15",
+      "i18n": {
+        "sk": {
+          "name": "Python 3.15"
+        }
+      }
+    }
+  ]
+}

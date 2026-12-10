@@ -17,6 +17,10 @@ Goal types:
 * ``file`` ``{"name": "scores.txt", "text": "..."}``: the file holds exactly this text;
   ``"contains"`` instead of ``"text"`` asks only for a part of it.
 * ``all`` ``{"goals": [...]}``: every goal in the list.
+* ``dance`` ``{"moves": 4}``: the animal makes at least this many ``dance()`` moves (the
+  Zoo party's dance studio: which moves is the child's own choice).
+* ``tune`` ``{"sounds": ["C", "E", "boom", "rest"]}``: ``play()``, ``drum()`` and ``rest()``
+  make exactly these sounds, in this order (notes as ``play`` names them: ``"C"``, ``"C5"``).
 
 Standard library only.
 """
@@ -30,7 +34,7 @@ from mse_codezoo import ir
 from mse_codezoo.i18n import t
 from mse_codezoo.interpreter import RunResult, is_generator_body
 from mse_codezoo.lang_python import print_program
-from mse_codezoo.world import World
+from mse_codezoo.world import DRUMS, World, parse_note
 
 # "free": story mode (Cub mode), no goal: whatever the child makes the animal do counts
 GOAL_TYPES = (
@@ -44,7 +48,18 @@ GOAL_TYPES = (
     "file",
     "all",
     "free",
+    "dance",
+    "tune",
 )
+
+
+def tune_sound(sound: Any) -> str | None:
+    """A sound of a ``tune`` goal as ``World.played`` records it: a note ("c5" -> "C5"),
+    a drum ("boom") or "rest"; None for anything else."""
+    if sound in DRUMS or sound == "rest":
+        return sound
+    parsed = parse_note(sound)
+    return parsed[0] if parsed else None
 
 
 def concept_name(node_type: str) -> str:
@@ -288,6 +303,30 @@ def goal_met(goal: dict[str, Any], world: World) -> tuple[bool, str]:
                     return False, message
                 messages.append(message)
             return True, messages[0]  # the first goal is the main one
+        case "dance":
+            want, done = int(goal["moves"]), len(world.danced)
+            if done >= want:
+                return True, t("What a dance! The {animal} made {n} moves.", animal=animal, n=done)
+            return False, t(
+                "The dance needs at least {want} moves; the {animal} made {n}.",
+                animal=animal,
+                want=want,
+                n=done,
+            )
+        case "tune":
+            wanted = [tune_sound(sound) for sound in goal["sounds"]]
+            if world.played == wanted:
+                return True, t("What a tune! The {animal} played it just right.", animal=animal)
+            # where the two first differ, so the child knows which sound to look at
+            same = 0
+            while same < min(len(wanted), len(world.played)) and wanted[same] == world.played[same]:
+                same += 1
+            return False, t(
+                "The tune should go {want}. It went {got}. Listen from sound {n}.",
+                want=" ".join(str(s) for s in wanted),
+                got=" ".join(world.played) or t("quiet"),
+                n=same + 1,
+            )
     raise ValueError(f"unknown goal type {goal.get('type')!r}")
 
 
@@ -377,6 +416,17 @@ def goal_errors(goal: Any, world: World | None) -> list[str]:
             if not isinstance(parts, list) or not parts:
                 return ["goal.goals must be a list of goals"]
             return [error for part in parts for error in goal_errors(part, world)]
+        case "dance":
+            moves = goal.get("moves")
+            if isinstance(moves, bool) or not isinstance(moves, int) or moves < 1:
+                return ["goal.moves must be a positive whole number of dance moves"]
+        case "tune":
+            sounds = goal.get("sounds")
+            if not isinstance(sounds, list) or not sounds:
+                return ['goal.sounds must be a list of sounds, like ["C", "E", "boom", "rest"]']
+            bad = [str(sound) for sound in sounds if tune_sound(sound) is None]
+            if bad:
+                return [f"goal.sounds has unknown sounds: {', '.join(bad)}"]
     return []
 
 

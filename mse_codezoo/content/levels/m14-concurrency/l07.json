@@ -3,8 +3,8 @@
   "title": "Threads take turns",
   "module": "concurrency",
   "concepts": [
-    "threading",
-    "Lock"
+    "threads",
+    "locks"
   ],
   "animal": "monkey",
   "world": {

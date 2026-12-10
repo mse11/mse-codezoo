@@ -12,6 +12,7 @@ from typing import Any
 import click
 
 from mse_codezoo import __version__, ir
+from mse_codezoo.concepts import map_errors as concept_map_errors
 from mse_codezoo.game import (
     LevelRun,
     attempt_from_run,
@@ -370,7 +371,7 @@ def _after_attempt(
     suggestion = store.suggest(player, level, levels)
     if suggestion:
         lines.append(
-            f"Want some practice with {suggestion['concept']} first? "
+            f"Want some practice with {suggestion['name']} first? "
             f"Try {suggestion['level']}: {suggestion['title']}"
         )
     return lines
@@ -943,9 +944,9 @@ def parent_report(name: str) -> None:
         f"{_plural(report['minutesThisWeek'], 'minute')} in the last 7 days"
     )
     click.echo("Ideas:")
-    for row in report["concepts"]:
+    for row in report["concepts"]:  # in course order
         done = f"({row['solved']}/{row['levels']} levels)"
-        click.echo(f"  {row['concept']:<10} {row['status']:<10} {done}")
+        click.echo(f"  {row['name']:<26} {row['status']:<10} {done}")
     if report["mistakes"]:
         click.echo("Often:")
         for row in report["mistakes"]:
@@ -1059,6 +1060,9 @@ def levels_validate(paths: tuple[Path, ...], all_levels: bool) -> None:
         raise click.UsageError("give level paths or --all")
 
     failed = skipped = 0
+    map_problems = concept_map_errors()  # the ideas every level's "concepts" name
+    for problem in map_problems:
+        click.echo(f"FAIL  {problem}", err=True)
     for path in targets:
         shown = _short_path(path)
         errors = validate_level(path).errors
@@ -1078,7 +1082,9 @@ def levels_validate(paths: tuple[Path, ...], all_levels: bool) -> None:
             click.echo(f"ok    {shown}")
     note = f" ({skipped} release-island level(s) not run on this Python)" if skipped else ""
     click.echo(f"{len(targets) - failed}/{len(targets)} level(s) valid{note}")
-    if failed:
+    if map_problems:
+        click.echo(f"{len(map_problems)} problem(s) in content/concepts.json", err=True)
+    if failed or map_problems:
         raise SystemExit(1)
 
 

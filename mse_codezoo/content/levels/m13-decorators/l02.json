@@ -3,7 +3,7 @@
   "title": "A hand-made decorator",
   "module": "decorators",
   "concepts": [
-    "closure",
+    "functions_as_values",
     "decorator"
   ],
   "animal": "monkey",

@@ -3,8 +3,9 @@
   "title": "One stack for everything",
   "module": "island-3.12",
   "concepts": [
-    "generics",
-    "type"
+    "py312",
+    "type_hints",
+    "class"
   ],
   "animal": "beaver",
   "minPython": "3.12",

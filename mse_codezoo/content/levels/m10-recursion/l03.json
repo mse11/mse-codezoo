@@ -3,8 +3,7 @@
   "title": "There and back",
   "module": "recursion",
   "concepts": [
-    "recursion",
-    "call stack"
+    "recursion"
   ],
   "animal": "monkey",
   "world": {

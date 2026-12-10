@@ -3,7 +3,7 @@
   "title": "Jars of six",
   "module": "island-3.12",
   "concepts": [
-    "itertools.batched"
+    "py312"
   ],
   "animal": "bee",
   "minPython": "3.12",

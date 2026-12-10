@@ -495,8 +495,30 @@ export class Stage {
         await wait(d * 0.8);
         this.body.classList.remove("sense");
         break;
+      // Zoo party: dance moves on the spot, and a nod for every note and drum beat; a
+      // note or a rest lasts its beats, so a tune keeps its rhythm (at the speed slider's
+      // pace). A stage set to no time at all (jumping along a run) waits for nothing.
+      case "dance":
+        await this.party(`dance-${event.move}`, d ? Math.max(d * 1.6, 700) : 0);
+        break;
+      case "note":
+      case "drum":
+        await this.party("music", d ? Math.max(d, 250) * (event.beats || 1) : 0);
+        break;
+      case "rest":
+        await wait(d ? Math.max(d, 250) * (event.beats || 1) : 0);
+        break;
       default:
         await wait(d / 2);
     }
+  }
+
+  // a CSS animation on the animal for `ms`; the same move twice in a row plays twice
+  async party(move, ms) {
+    this.body.classList.remove(move);
+    void this.body.getBoundingClientRect();
+    this.body.classList.add(move);
+    await wait(ms);
+    this.body.classList.remove(move);
   }
 }

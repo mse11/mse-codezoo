@@ -3,8 +3,8 @@
   "title": "The log scale",
   "module": "island-baseline",
   "concepts": [
-    "union types",
-    "isinstance"
+    "py310",
+    "type_hints"
   ],
   "animal": "monkey",
   "world": {

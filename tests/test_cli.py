@@ -8,7 +8,7 @@ from mse_codezoo.cli import main
 
 GOOD = {
     "id": "t-l01",
-    "module": "test",
+    "module": "sequences",
     "concepts": [],
     "world": {"tiles": [".B"], "start": [0, 0, "east"]},
     "goal": {"type": "collect_all", "item": "B"},

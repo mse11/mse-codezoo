@@ -3,8 +3,9 @@
   "title": "Boss: the fish counter",
   "module": "island-3.13",
   "concepts": [
-    "free threading",
+    "py313",
     "threads",
+    "locks",
     "debugging"
   ],
   "animal": "octopus",

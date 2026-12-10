@@ -3,8 +3,7 @@
   "title": "A flight plan with yield",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "generator",
-    "yield"
+    "generator"
   ],
   "animal": "bee",
   "signature": true,

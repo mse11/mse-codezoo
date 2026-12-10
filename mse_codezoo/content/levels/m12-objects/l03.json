@@ -3,8 +3,7 @@
   "title": "Workers and drones",
   "module": "objects",
   "concepts": [
-    "inheritance",
-    "polymorphism"
+    "inheritance"
   ],
   "animal": "bee",
   "signature": true,

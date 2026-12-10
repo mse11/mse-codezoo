@@ -3,8 +3,8 @@
   "title": "Eight arms, one basket",
   "module": "concurrency",
   "concepts": [
-    "concurrency",
-    "boss"
+    "async",
+    "locks"
   ],
   "animal": "octopus",
   "signature": true,

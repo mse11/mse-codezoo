@@ -4,7 +4,7 @@
   "module": "objects",
   "concepts": [
     "dataclass",
-    "type hints"
+    "type_hints"
   ],
   "animal": "monkey",
   "world": {

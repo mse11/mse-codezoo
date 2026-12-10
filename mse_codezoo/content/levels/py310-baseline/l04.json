@@ -3,8 +3,8 @@
   "title": "Basket and ladder",
   "module": "island-baseline",
   "concepts": [
-    "with",
-    "context managers"
+    "py310",
+    "context_managers"
   ],
   "animal": "monkey",
   "world": {

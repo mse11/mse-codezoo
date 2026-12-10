@@ -3,8 +3,8 @@
   "title": "A real program file",
   "module": "first-project",
   "concepts": [
-    "__name__",
-    "modules"
+    "main",
+    "import"
   ],
   "animal": "monkey",
   "world": {

@@ -4,7 +4,7 @@
 
 - ``engine``  messages of the engine (``locale/<lang>.json``, the ``t()`` calls)
 - ``web``     the web interface (the language table in ``web/i18n.js``)
-- ``concept`` concept names shown in the web (``CONCEPTS`` in ``web/i18n.js``)
+- ``concept`` names of the programming ideas (``content/concepts.json``, the concept map)
 - ``level``   level titles, hints and prompts for the grown-up (``i18n`` in each level)
 - ``animal``  animal, world and item names of each animal pack, with plural forms
 - ``game``    game titles and help texts
@@ -88,9 +88,10 @@ def collect(lang: str = "sk", areas: Iterable[str] = AREAS) -> list[Unit]:
     units: list[Unit] = []
     if "engine" in areas:
         units += _engine(lang)
-    if "web" in areas or "concept" in areas:
-        web, concepts = _web(lang)
-        units += [u for u in web if "web" in areas] + [u for u in concepts if "concept" in areas]
+    if "web" in areas:
+        units += _web(lang)
+    if "concept" in areas:
+        units += _concepts(lang)
     if "level" in areas:
         units += _levels(lang)
     if "animal" in areas:
@@ -114,7 +115,6 @@ def _engine(lang: str) -> list[Unit]:
 
 
 JS_PAIR = re.compile(r'^\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*"),?\s*(?://.*)?$')
-JS_WORD = re.compile(r'("(?:[^"\\]|\\.)*"|[A-Za-z_]\w*)\s*:\s*("(?:[^"\\]|\\.)*")')
 
 
 def _js_block(lines: list[str], opening: str) -> tuple[int, int]:
@@ -123,8 +123,8 @@ def _js_block(lines: list[str], opening: str) -> tuple[int, int]:
     return start, end
 
 
-def _web(lang: str) -> tuple[list[Unit], list[Unit]]:
-    """The interface table and the concept names in web/i18n.js (a JavaScript file)."""
+def _web(lang: str) -> list[Unit]:
+    """The interface table in web/i18n.js (a JavaScript file)."""
     lines = WEB_I18N.read_text(encoding="utf-8").splitlines()
     table: dict[str, str] = {}  # the last one wins, as in JavaScript
     start, end = _js_block(lines, f"const {lang.upper()} = {{")
@@ -132,29 +132,25 @@ def _web(lang: str) -> tuple[list[Unit], list[Unit]]:
         match = JS_PAIR.match(line)
         if match:
             table[json.loads(match[1])] = json.loads(match[2])
-    web = [
+    return [
         Unit(f"web/{_hash(key)}", "web", key, value, NOTES["web"],
              {"kind": "js", "file": _rel(WEB_I18N), "key": key})
         for key, value in table.items()
     ]
-    concepts: dict[str, dict[str, str]] = {"en": {}, lang: {}}
-    start, end = _js_block(lines, "const CONCEPTS = {")
-    block = None
-    for line in lines[start + 1 : end]:
-        heading = re.match(r"^\s{2}(\w+): \{", line)
-        if heading:
-            block = heading[1]
-            continue
-        if block in concepts:
-            for name, value in JS_WORD.findall(line):
-                key = json.loads(name) if name.startswith('"') else name
-                concepts[block][key] = json.loads(value)
-    names = [
-        Unit(f"concept/{key}", "concept", english, concepts[lang].get(key), NOTES["concept"],
-             {"kind": "concept", "file": _rel(WEB_I18N), "key": key})
-        for key, english in concepts["en"].items()
-    ]
-    return web, names
+
+
+def _concepts(lang: str) -> list[Unit]:
+    """The names of the ideas in the concept map (content/concepts.json)."""
+    path = CONTENT / "concepts.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    units = []
+    for i, entry in enumerate(data["concepts"]):
+        theirs = entry.get("i18n", {}).get(lang, {}).get("name")
+        note = f"{NOTES['concept']} Module: {entry.get('module', '')}."
+        units.append(Unit(f"concept/{entry['id']}", "concept", entry["name"], theirs, note,
+                          {"kind": "json", "file": _rel(path),
+                           "path": ["concepts", i, "i18n", lang, "name"]}))
+    return units
 
 
 def _levels(lang: str) -> list[Unit]:
@@ -414,19 +410,6 @@ def _replace(text: str, unit: Unit, new: str, lang: str) -> str | None:
         return None  # no place to put it yet: added by hand
     if kind in ("pair", "js"):
         pattern = re.compile(rf"({re.escape(_lit(unit.where['key']))}\s*:\s*){re.escape(_lit(old))}")
-    elif kind == "concept":
-        key = unit.where["key"]
-        # a key is written bare (`for:`) or quoted (`"comprehension":`), whatever it is
-        name = rf"(?:{re.escape(key)}|{re.escape(_lit(key))})" if re.fullmatch(r"[A-Za-z_]\w*", key) else re.escape(_lit(key))
-        start, end = _js_block(text.splitlines(), "const CONCEPTS = {")
-        lines = text.splitlines(keepends=True)
-        inside = "".join(lines[start:end])
-        head = inside.index(f"  {lang}: {{")
-        pattern = re.compile(rf"((?<![\w\"]){name}\s*:\s*){re.escape(_lit(old))}")
-        part, count = pattern.subn(lambda m: m[1] + _lit(new), inside[head:], count=1)
-        if not count:
-            return None
-        return "".join(lines[:start]) + inside[:head] + part + "".join(lines[end:])
     else:  # a {"en": ..., "<lang>": ...} pair in a hand-formatted JSON file
         pattern = re.compile(re.escape(_lit(old)))
         if len(pattern.findall(text)) != 1:

@@ -3,9 +3,7 @@
   "title": "Nothing left (`StopIteration`)",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "iter",
-    "next",
-    "StopIteration"
+    "generator"
   ],
   "animal": "monkey",
   "world": {

@@ -3,7 +3,7 @@
   "title": "A full basket (@property)",
   "module": "objects",
   "concepts": [
-    "property"
+    "class"
   ],
   "animal": "monkey",
   "world": {

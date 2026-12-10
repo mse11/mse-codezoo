@@ -3,8 +3,7 @@
   "title": "Read the high score",
   "module": "first-project",
   "concepts": [
-    "open",
-    "reading files"
+    "files"
   ],
   "animal": "monkey",
   "world": {

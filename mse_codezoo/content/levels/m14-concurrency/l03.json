@@ -3,8 +3,7 @@
   "title": "Eight tasks",
   "module": "concurrency",
   "concepts": [
-    "asyncio.create_task",
-    "tasks"
+    "async"
   ],
   "animal": "octopus",
   "signature": true,

@@ -3,7 +3,8 @@
   "title": "The dam blueprint",
   "module": "island-3.15",
   "concepts": [
-    "frozendict"
+    "py315",
+    "dictionaries"
   ],
   "animal": "beaver",
   "minPython": "3.15",

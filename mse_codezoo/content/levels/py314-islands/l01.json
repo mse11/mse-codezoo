@@ -3,7 +3,7 @@
   "title": "A safe dance",
   "module": "island-3.14",
   "concepts": [
-    "template strings"
+    "py314"
   ],
   "animal": "bee",
   "minPython": "3.14",

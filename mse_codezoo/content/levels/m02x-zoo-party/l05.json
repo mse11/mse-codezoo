@@ -1,0 +1,56 @@
+{
+  "id": "party-l05",
+  "title": "A wrong note",
+  "module": "zoo-party",
+  "concepts": [
+    "order",
+    "debugging",
+    "music"
+  ],
+  "animal": "monkey",
+  "world": {
+    "tiles": [
+      "..."
+    ],
+    "start": [
+      1,
+      0,
+      "south"
+    ]
+  },
+  "goal": {
+    "type": "tune",
+    "sounds": [
+      "C",
+      "E",
+      "G",
+      "E",
+      "C"
+    ]
+  },
+  "constraints": {
+    "maxLines": 5
+  },
+  "unlockedBlocks": [
+    "play",
+    "drum",
+    "rest"
+  ],
+  "starter": "play(\"C\")\nplay(\"E\")\nplay(\"A\")\nplay(\"E\")\nplay(\"C\")\n",
+  "hints": [
+    "Run it and listen: one note sounds wrong.",
+    "The song goes C E G E C. Which note is different?",
+    "The third note should be G, not A."
+  ],
+  "mode": "blocks_only",
+  "i18n": {
+    "sk": {
+      "title": "Falošný tón",
+      "hints": [
+        "Spusti to a počúvaj: jeden tón znie falošne.",
+        "Pesnička ide C E G E C. Ktorý tón je iný?",
+        "Tretí tón má byť G, nie A."
+      ]
+    }
+  }
+}

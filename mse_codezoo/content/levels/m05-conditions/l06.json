@@ -4,7 +4,7 @@
   "module": "conditions",
   "concepts": [
     "if",
-    "and_or",
+    "logic",
     "compare"
   ],
   "animal": "monkey",

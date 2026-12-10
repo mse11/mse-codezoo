@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from mse_codezoo import concepts as concept_map
 from mse_codezoo.i18n import t
 
 # A player's picture is one of the animals they can play as (content/animals), in the
@@ -73,6 +74,7 @@ MODULE_EMOJI = {
     "cub-story": "📖",
     "sequences": "👣",
     "loops-1": "🔁",
+    "zoo-party": "🎉",
     "variables": "📦",
     "text": "🔤",
     "conditions": "🚦",
@@ -487,23 +489,27 @@ class ProfileStore:
         order = [lv.id for lv in levels]
         if level.id not in order:
             return None
-        before = levels[: order.index(level.id)]
         cub = level.module.startswith("cub-")  # cubs practise on cub levels, others never do
-        shared = [
-            lv
-            for lv in before
-            if set(lv.concepts) & set(level.concepts) and lv.module.startswith("cub-") == cub
-        ]
-        if not shared:
-            return None
+        before = [lv for lv in levels[: order.index(level.id)]
+                  if lv.module.startswith("cub-") == cub]
 
         def rank(candidate: Any) -> tuple[int, int]:
             stars = data["levels"].get(candidate.id, {}).get("stars", 0)
             return (stars, -order.index(candidate.id))  # fewest stars, then the closest
 
-        best = min(shared, key=rank)
-        concept = next(c for c in level.concepts if c in best.concepts)
-        return {"level": best.id, "title": best.shown_title, "concept": concept}
+        # the level's own ideas first (its main idea is listed first), then what they build
+        # on, nearest first (content/concepts.json "needs"): a level whose idea is new still
+        # gets an offer to practise the idea underneath it
+        wanted = list(level.concepts)
+        wanted += [n for c in level.concepts for n in concept_map.prerequisites(c)
+                   if n not in wanted]
+        for concept in dict.fromkeys(wanted):
+            shared = [lv for lv in before if concept in lv.concepts]
+            if shared:
+                best = min(shared, key=rank)
+                return {"level": best.id, "title": best.shown_title, "concept": concept,
+                        "name": concept_map.concept_name(concept)}
+        return None
 
     # --- grown-ups ---------------------------------------------------------------
 
@@ -579,7 +585,7 @@ class ProfileStore:
                     row["solved"] += int(entry.get("solved", False))
                     row["three"] += int(entry.get("stars", 0) >= 3)
         rows = []
-        for concept, row in sorted(concepts.items()):
+        for concept, row in sorted(concepts.items(), key=lambda kv: concept_map.order_key(kv[0])):
             if row["three"] >= min(2, row["levels"]):
                 status = "mastered"
             elif row["solved"]:
@@ -588,7 +594,14 @@ class ProfileStore:
                 status = "met"
             else:
                 status = "not yet"
-            rows.append({"concept": concept, "status": status, **row})
+            found = concept_map.get(concept)
+            rows.append({
+                "concept": concept,
+                "name": concept_map.concept_name(concept),
+                "module": found.module if found else "",
+                "status": status,
+                **row,
+            })
         mistakes = sorted(data["mistakes"].items(), key=lambda kv: -kv[1])
         # ready for the main course: the two core cub modules (the extras are for fun)
         cub_ids = [lv.id for lv in levels if lv.module in CUB_CORE]
@@ -623,6 +636,7 @@ def module_name(module: str) -> str:
         "cub-story": t("Cub: tell a story"),
         "sequences": t("Sequences"),
         "loops-1": t("Loops"),
+        "zoo-party": t("Zoo party"),
         "variables": t("Variables"),
         "text": t("Types and text"),
         "conditions": t("Conditions"),

@@ -3,8 +3,8 @@
   "title": "{B} pipeline",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "generator expression",
-    "boss"
+    "generator_expression",
+    "for"
   ],
   "animal": "monkey",
   "world": {

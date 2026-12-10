@@ -3,7 +3,7 @@
   "title": "Moves are values",
   "module": "decorators",
   "concepts": [
-    "functions as values"
+    "functions_as_values"
   ],
   "animal": "monkey",
   "world": {

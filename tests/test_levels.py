@@ -73,7 +73,7 @@ def write_level(tmp_path, data, solution="step(1)\ngrab()\n"):
 
 GOOD = {
     "id": "t-l01",
-    "module": "test",
+    "module": "sequences",
     "concepts": [],
     "world": {"tiles": [".B"], "start": [0, 0, "east"]},
     "goal": {"type": "collect_all", "item": "B"},

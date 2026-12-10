@@ -3,7 +3,7 @@
   "title": "Look before you grab",
   "module": "conditions",
   "concepts": [
-    "condition",
+    "if",
     "debugging"
   ],
   "animal": "monkey",

@@ -3,8 +3,7 @@
   "title": "match the footprint",
   "module": "island-baseline",
   "concepts": [
-    "match",
-    "case"
+    "py310"
   ],
   "animal": "fox",
   "signature": true,

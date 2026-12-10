@@ -3,8 +3,7 @@
   "title": "All arms at once",
   "module": "concurrency",
   "concepts": [
-    "asyncio.gather",
-    "concurrency"
+    "async"
   ],
   "animal": "octopus",
   "signature": true,

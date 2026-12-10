@@ -3,8 +3,7 @@
   "title": "A decorator class",
   "module": "decorators",
   "concepts": [
-    "__call__",
-    "class decorator"
+    "decorator"
   ],
   "animal": "monkey",
   "world": {

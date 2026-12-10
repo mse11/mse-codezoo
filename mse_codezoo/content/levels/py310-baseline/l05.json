@@ -3,8 +3,8 @@
   "title": "Several errors at once",
   "module": "island-baseline",
   "concepts": [
-    "ExceptionGroup",
-    "except*"
+    "py310",
+    "exception_groups"
   ],
   "animal": "monkey",
   "world": {

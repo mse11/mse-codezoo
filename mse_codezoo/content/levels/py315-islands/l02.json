@@ -3,7 +3,8 @@
   "title": "All the honey in one line",
   "module": "island-3.15",
   "concepts": [
-    "unpacking in comprehensions"
+    "py315",
+    "comprehension"
   ],
   "animal": "bee",
   "minPython": "3.15",

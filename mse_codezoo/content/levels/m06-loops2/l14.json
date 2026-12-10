@@ -4,7 +4,7 @@
   "module": "loops-2",
   "concepts": [
     "while",
-    "variables"
+    "variable"
   ],
   "animal": "giraffe",
   "signature": true,

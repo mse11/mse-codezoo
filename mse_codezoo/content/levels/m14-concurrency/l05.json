@@ -3,7 +3,7 @@
   "title": "Waiting in line (Queue)",
   "module": "concurrency",
   "concepts": [
-    "asyncio.Queue"
+    "async"
   ],
   "animal": "monkey",
   "world": {

@@ -21,7 +21,8 @@ def package(tmp_path, monkeypatch):
     shutil.copy(tr.WEB_I18N, root / "web" / "i18n.js")
     for part in ("levels", "animals", "games"):
         shutil.copytree(tr.CONTENT / part, root / "content" / part)
-    shutil.copy(tr.CONTENT / "checks.json", root / "content" / "checks.json")
+    for name in ("checks.json", "concepts.json"):
+        shutil.copy(tr.CONTENT / name, root / "content" / name)
     monkeypatch.setattr(tr, "PACKAGE", root)
     monkeypatch.setattr(tr, "CONTENT", root / "content")
     monkeypatch.setattr(tr, "WEB_I18N", root / "web" / "i18n.js")
@@ -90,7 +91,7 @@ def test_reviewed_rows_land_in_their_files_and_nothing_else_moves(package):
     changed = {name for name, data in snapshot(package).items() if before[name] != data}
     assert changed == set(review.files)
     # hand-formatted files keep every other line exactly as it was
-    for name in ("locale/sk.json", "web/i18n.js", "content/checks.json"):
+    for name in ("locale/sk.json", "web/i18n.js", "content/checks.json", "content/concepts.json"):
         raw = (package / name).read_bytes()
         assert (b"\r\n" in raw) == (b"\r\n" in before[name]), f"{name}: line endings changed"
         old, new = before[name].decode().splitlines(), raw.decode().splitlines()
@@ -135,7 +136,7 @@ def test_cli_exports_and_imports(package, tmp_path):
     assert dry.exit_code == 0 and "Would change 1" in dry.output
     assert {u.id: u.target for u in tr.collect("sk", ["concept"])}["concept/call"] == "príkazy"
     done = runner.invoke(main, ["translations", "import", str(review)])
-    assert done.exit_code == 0 and "Wrote web/i18n.js" in done.output
+    assert done.exit_code == 0 and "Wrote content/concepts.json" in done.output
     data = json.dumps([u.target for u in tr.collect("sk", ["concept"])], ensure_ascii=False)
     assert "povely" in data
 
@@ -153,12 +154,27 @@ def test_a_translation_fixed_in_place_is_read_like_a_reviewed_one():
     assert texts == {"a": "Ahoj!", "b": "Dovidenia"}  # 'reviewed' wins; empty cells: nothing
 
 
-def test_concept_names_change_whether_their_key_is_quoted_or_not(package):
-    units = {u.id: u for u in tr.collect("sk")}
-    quoted, bare = units["concept/comprehension"], units["concept/call"]  # "comprehension": / call:
-    text = edited_csv({quoted.id: "zápisy", bare.id: "volania"})
-    review = tr.import_review(text, "csv")
-    assert review.problems == []
-    js = (package / "web" / "i18n.js").read_text(encoding="utf-8")
-    assert '"comprehension": "zápisy"' in js and 'call: "volania"' in js
-    assert '"comprehension": "comprehensions"' in js  # the English one stays
+def test_concept_names_live_in_the_concept_map(package):
+    """The names of the ideas come from content/concepts.json, one unit per idea."""
+    units = {u.id: u for u in tr.collect("sk", ["concept"])}
+    data = json.loads((package / "content" / "concepts.json").read_text(encoding="utf-8"))
+    assert list(units) == [f"concept/{c['id']}" for c in data["concepts"]]
+    assert units["concept/for"].source == "for loops" and units["concept/for"].target == "cykly for"
+    assert "Module: loops-1" in units["concept/for"].context
+    review = tr.import_review(edited_csv({"concept/for": "slučky for"}), "csv")
+    assert review.problems == [] and review.files == ["content/concepts.json"]
+    data = json.loads((package / "content" / "concepts.json").read_text(encoding="utf-8"))
+    loops = next(c for c in data["concepts"] if c["id"] == "for")
+    assert loops["i18n"]["sk"]["name"] == "slučky for" and loops["name"] == "for loops"
+
+
+def test_a_concept_without_a_translation_gets_one(package):
+    path = package / "content" / "concepts.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    del data["concepts"][0]["i18n"]
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    unit = {u.id: u for u in tr.collect("sk", ["concept"])}["concept/call"]
+    assert unit.status == "missing"
+    tr.import_review(edited_csv({"concept/call": "príkazy"}), "csv")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["concepts"][0]["i18n"] == {"sk": {"name": "príkazy"}}

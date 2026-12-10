@@ -3,8 +3,7 @@
   "title": "Forgot self",
   "module": "objects",
   "concepts": [
-    "method",
-    "self",
+    "class",
     "debugging"
   ],
   "animal": "monkey",

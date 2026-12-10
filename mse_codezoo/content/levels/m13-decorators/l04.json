@@ -3,7 +3,7 @@
   "title": "@times(3)",
   "module": "decorators",
   "concepts": [
-    "decorator with arguments"
+    "decorator"
   ],
   "animal": "fox",
   "signature": true,

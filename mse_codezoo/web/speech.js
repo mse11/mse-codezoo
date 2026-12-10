@@ -4,6 +4,7 @@
 // everyone else in "Look and feel" (look.js sets <html data-read="true">).
 // Without a voice for the page's language nothing is spoken; look.js says so to the grown-up.
 
+import { hubHeaders } from "./api.js";
 import { lang, t } from "./i18n.js";
 import { loading, prepare, ready, say, supported } from "./neural-voice.js";
 
@@ -58,7 +59,8 @@ function loadVoiceList() {
   if (typeof window === "undefined" || typeof fetch === "undefined") return;
   if (performance.now() - askedAt < 20_000) return;
   askedAt = performance.now();
-  fetch(voiceList())
+  // on a classroom hub the list is the class's: it needs the class code like every request
+  fetch(voiceList(), { headers: window.CODEZOO_OFFLINE ? {} : hubHeaders() })
     .then((response) => (response.ok ? response.json() : { langs: [] }))
     .then((info) => {
       naturalFiles = info.models || {};
@@ -69,6 +71,13 @@ function loadVoiceList() {
     .catch(() => {});
 }
 loadVoiceList();
+// a child who joins a class only now has the code the hub wants: ask again at once
+if (typeof window !== "undefined") {
+  window.addEventListener("codezoo-class", () => {
+    askedAt = -Infinity;
+    loadVoiceList();
+  });
+}
 
 export function hasNaturalVoice(code = lang()) {
   return natural.has(code);

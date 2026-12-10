@@ -3,7 +3,7 @@
   "title": "Spelling bee",
   "module": "text",
   "concepts": [
-    "method",
+    "text_methods",
     "debugging"
   ],
   "animal": "monkey",

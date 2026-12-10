@@ -63,6 +63,7 @@ from http import HTTPStatus
 from typing import Any
 from urllib.parse import unquote
 
+from mse_codezoo import concepts as concept_map
 from mse_codezoo import gamerooms, pilot, qr
 from mse_codezoo.classes import (
     CLASS_PICTURES,
@@ -259,7 +260,7 @@ class Hub:
         assigned = list(info.settings["assigned"])
         locked = bool(info.settings["locked"]) and bool(assigned)
         playing = ("/api/run", "/api/pond", "/api/game/start", "/api/game/tick", "/api/game/test")
-        playing += ("/api/room/open", "/api/room/start", "/api/room/keys")
+        playing += ("/api/room/open", "/api/room/start", "/api/room/keys", "/api/dance")
         if method == "POST" and path in ("/api/room/open", "/api/room/join"):
             if not any(p.id == body.get("profile") for p in self.players().profiles()):
                 raise ApiError(
@@ -557,7 +558,10 @@ class Hub:
                 }
                 for module, ids in modules.items()
             ],  # fmt: skip
-            "concepts": [{"concept": c, **counts} for c, counts in sorted(concepts.items())],
+            "concepts": [  # in course order (content/concepts.json)
+                {"concept": c, "name": concept_map.concept_name(c), **concepts[c]}
+                for c in sorted(concepts, key=concept_map.order_key)
+            ],
             "mistakes": [
                 {"kind": k, "text": t(MISTAKE_KINDS.get(k, k)), "count": n}
                 for k, n in sorted(mistakes.items(), key=lambda kv: -kv[1])[:5]

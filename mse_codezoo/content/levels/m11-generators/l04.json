@@ -3,8 +3,6 @@
   "title": "map and filter",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "map",
-    "filter",
     "lambda"
   ],
   "animal": "monkey",

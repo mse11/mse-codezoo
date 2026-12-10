@@ -1,0 +1,48 @@
+{
+  "id": "party-l01",
+  "title": "Let's dance!",
+  "module": "zoo-party",
+  "concepts": [
+    "call",
+    "order",
+    "music"
+  ],
+  "animal": "monkey",
+  "world": {
+    "tiles": [
+      "..."
+    ],
+    "start": [
+      1,
+      0,
+      "south"
+    ]
+  },
+  "goal": {
+    "type": "dance",
+    "moves": 3
+  },
+  "constraints": {
+    "maxLines": 3
+  },
+  "unlockedBlocks": [
+    "dance",
+    "say"
+  ],
+  "hints": [
+    "Put three dance blocks one under another.",
+    "The moves are \"hop\", \"spin\", \"wiggle\" and \"bow\". Type one into each block.",
+    "dance(\"hop\"), dance(\"spin\"), dance(\"bow\")"
+  ],
+  "mode": "blocks_only",
+  "i18n": {
+    "sk": {
+      "title": "Poďme tancovať!",
+      "hints": [
+        "Polož pod seba tri bloky tancuj.",
+        "Pohyby sú \"hop\", \"spin\", \"wiggle\" a \"bow\". Do každého bloku napíš jeden.",
+        "dance(\"hop\"), dance(\"spin\"), dance(\"bow\")"
+      ]
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "id": "party-l07",
+  "title": "My victory dance",
+  "module": "zoo-party",
+  "concepts": [
+    "for",
+    "music"
+  ],
+  "animal": "monkey",
+  "world": {
+    "tiles": [
+      "..."
+    ],
+    "start": [
+      1,
+      0,
+      "south"
+    ]
+  },
+  "goal": {
+    "type": "dance",
+    "moves": 4
+  },
+  "constraints": {},
+  "unlockedBlocks": [
+    "dance",
+    "play",
+    "drum",
+    "rest",
+    "say",
+    "for_range"
+  ],
+  "hints": [
+    "Make your own dance: at least 4 dance moves. Add drums and notes if you like!",
+    "A repeat block makes a dance longer with fewer blocks.",
+    "When you like it, press \"Keep as my victory dance\": your animal dances it after every level you solve with three stars."
+  ],
+  "mode": "blocks_only",
+  "i18n": {
+    "sk": {
+      "title": "Môj víťazný tanec",
+      "hints": [
+        "Vymysli vlastný tanec: aspoň 4 tanečné pohyby. Ak chceš, pridaj bubny a tóny!",
+        "Blok opakuj predĺži tanec a blokov bude menej.",
+        "Keď sa ti páči, stlač „Odlož si ako víťazný tanec“: zvieratko ho zatancuje po každom leveli, ktorý vyriešiš na tri hviezdičky."
+      ]
+    }
+  }
+}

@@ -3,8 +3,7 @@
   "title": "Count down",
   "module": "recursion",
   "concepts": [
-    "recursion",
-    "base case"
+    "recursion"
   ],
   "animal": "monkey",
   "world": {

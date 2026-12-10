@@ -42,6 +42,11 @@ export function describeGoal(level, goal) {
           return i ? text.charAt(0).toLowerCase() + text.slice(1) : text;
         })
         .join("; ");
+    // Zoo party: the moves are the child's own choice; a tune is notes, drums and rests
+    case "dance":
+      return t("Make up a dance for the {animal} with at least {n} dance moves", { animal, n: goal.moves });
+    case "tune":
+      return t("Help the {animal} play this tune: {sounds}", { animal, sounds: goal.sounds.join(" ") });
   }
   return goal.type;
 }

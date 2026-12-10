@@ -31,8 +31,9 @@ function audio() {
   return ctx;
 }
 
-// one note: a frequency (optionally sliding to `to`), a wave and a short envelope
-function tone({ freq, to, type = "sine", dur = 0.12, vol = 0.12, delay = 0 }) {
+// one note: a frequency (optionally sliding to `to`), a wave and a short envelope (a soft
+// `attack` for a flute-like start)
+function tone({ freq, to, type = "sine", dur = 0.12, vol = 0.12, delay = 0, attack = 0.01 }) {
   const a = audio();
   if (!a) return;
   const start = a.currentTime + delay;
@@ -42,7 +43,7 @@ function tone({ freq, to, type = "sine", dur = 0.12, vol = 0.12, delay = 0 }) {
   osc.frequency.setValueAtTime(freq, start);
   if (to) osc.frequency.exponentialRampToValueAtTime(to, start + dur);
   gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+  gain.gain.exponentialRampToValueAtTime(vol, start + Math.min(attack, dur / 2));
   gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
   osc.connect(gain).connect(a.destination);
   osc.start(start);
@@ -80,6 +81,24 @@ export const animalSounds = new AnimalSoundFX({ getContext: audio });
 
 // a happy scale, so a row of collected items climbs like a little tune
 const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093];
+
+// Zoo party: every habitat plays play("C") on an instrument of its own, made of a main
+// tone and a quiet overtone (`mult` times the note). Comfort limits as everywhere here: the
+// engine keeps notes between C3 and B5, volumes stay soft and no note rings past 1.6 s.
+const INSTRUMENTS = {
+  // marimba: a round, wooden knock
+  jungle: [{ type: "sine", mult: 1, vol: 0.1, dur: 0.45 }, { type: "sine", mult: 4, vol: 0.02, dur: 0.12 }],
+  // flute: a breathy start, held
+  forest: [{ type: "sine", mult: 1, vol: 0.08, dur: 0.7, attack: 0.06 }, { type: "sine", mult: 2, vol: 0.012, dur: 0.5, attack: 0.06 }],
+  // bells: long and shimmering
+  water: [{ type: "sine", mult: 1, vol: 0.08, dur: 1.1 }, { type: "sine", mult: 2.76, vol: 0.02, dur: 0.5 }],
+  // kalimba: a short plucked tine
+  savanna: [{ type: "triangle", mult: 1, vol: 0.1, dur: 0.35 }, { type: "sine", mult: 3, vol: 0.02, dur: 0.15 }],
+  // banjo: a bright pluck
+  farm: [{ type: "triangle", mult: 1, vol: 0.09, dur: 0.3 }, { type: "square", mult: 2, vol: 0.01, dur: 0.12 }],
+  // harp: soft and sparkly
+  fantasy: [{ type: "triangle", mult: 1, vol: 0.08, dur: 0.9 }, { type: "sine", mult: 2, vol: 0.03, dur: 0.6 }],
+};
 
 let foot = 0;
 export const sfx = {
@@ -185,6 +204,46 @@ export const sfx = {
   },
   power() {
     [659, 880, 1047, 1319].forEach((freq, i) => tone({ freq, type: "sine", dur: 0.12, vol: 0.06, delay: i * 0.05 }));
+  },
+  // Zoo party: play("C") in the habitat's instrument; a longer note rings a little longer
+  note(freq, beats = 1, group = "jungle") {
+    const longer = Math.min(1 + (beats - 1) * 0.4, 2);
+    for (const part of INSTRUMENTS[group] || INSTRUMENTS.jungle) {
+      tone({ freq: freq * part.mult, type: part.type, vol: part.vol, attack: part.attack, dur: Math.min(part.dur * longer, 1.6) });
+    }
+  },
+  // drum("boom" | "tick" | "clap" | "shaker")
+  beat(sound) {
+    switch (sound) {
+      case "tick":
+        tone({ freq: 1600, to: 1200, type: "triangle", dur: 0.04, vol: 0.05 });
+        break;
+      case "clap":
+        puff({ dur: 0.08, vol: 0.09, from: 1100, to: 1700, q: 0.9 });
+        puff({ dur: 0.1, vol: 0.07, from: 1200, to: 1800, q: 0.9, delay: 0.025 });
+        break;
+      case "shaker":
+        puff({ dur: 0.12, vol: 0.05, from: 3000, to: 4500, q: 1.2 });
+        break;
+      default:
+        this.drum();
+    }
+  },
+  // dance("hop" | "spin" | "wiggle" | "bow"): a quiet touch for each move
+  move(move) {
+    switch (move) {
+      case "spin":
+        puff({ dur: 0.3, vol: 0.05, from: 400, to: 2000, q: 2 });
+        break;
+      case "wiggle":
+        [0, 0.12, 0.24].forEach((delay) => tone({ freq: 660, to: 590, type: "triangle", dur: 0.05, vol: 0.04, delay }));
+        break;
+      case "bow":
+        tone({ freq: 520, to: 330, type: "sine", dur: 0.35, vol: 0.05 });
+        break;
+      default:
+        tone({ freq: 260, to: 520, type: "sine", dur: 0.16, vol: 0.06 });
+    }
   },
 };
 
@@ -329,6 +388,54 @@ export function confetti(origin, { count = 90, emoji = [], within = null } = {})
   requestAnimationFrame(frame);
 }
 
+// --- the victory dance (Zoo party) -------------------------------------------------------
+// The child's own dance program, kept in this browser only (like a game's draft code), one
+// per player. "Just try it" saves nothing: a guest's dance lasts until the page is closed.
+
+const DANCE_KEY = "codezoo.dance";
+let guestDance = null;
+
+function savedDances() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DANCE_KEY) || "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+export const victoryDance = {
+  get(player) {
+    if (!player) return guestDance;
+    const source = savedDances()[player];
+    return typeof source === "string" && source ? source : null;
+  },
+  keep(player, source) {
+    if (!player) {
+      guestDance = source;
+      return;
+    }
+    try {
+      localStorage.setItem(DANCE_KEY, JSON.stringify({ ...savedDances(), [player]: source }));
+    } catch {
+      guestDance = source; // storage blocked: kept until the page is closed
+    }
+  },
+  forget(player) {
+    if (!player) {
+      guestDance = null;
+      return;
+    }
+    const saved = savedDances();
+    delete saved[player];
+    try {
+      localStorage.setItem(DANCE_KEY, JSON.stringify(saved));
+    } catch {
+      // storage blocked: nothing was kept there
+    }
+  },
+};
+
 // --- poking the animal --------------------------------------------------------------
 
 // each line is its own t() call, so the Slovak check finds it
@@ -349,9 +456,12 @@ const SECRET_POKES = 10;
 // --- the conductor: app.js tells it what happens -----------------------------------------
 
 export class Fun {
-  constructor({ getStage, stageBox }) {
+  constructor({ getStage, stageBox, ownDance = null }) {
     this.getStage = getStage; // the stage on screen (2D or 3D)
     this.stageBox = stageBox; // the stage's element, for banners and confetti
+    // the secret dance (every tenth poke): the child's own victory dance when they kept
+    // one; ownDance() starts it and says whether it did
+    this.ownDance = ownDance;
     this.combo = 0;
     this.solvedToday = new Set(); // levels solved since the page opened (not saved)
     this.pokes = 0;
@@ -443,6 +553,17 @@ export class Fun {
       case "sense":
         sfx.sense();
         break;
+      case "dance":
+        sfx.move(event.move);
+        break;
+      case "note":
+        sfx.note(event.freq, event.beats, this.pack()?.group);
+        floatText(this.where(), `🎵 ${event.note}`, "note");
+        break;
+      case "drum":
+        sfx.beat(event.sound);
+        floatText(this.where(), "🥁", "note");
+        break;
       default:
     }
   }
@@ -506,6 +627,10 @@ export class Fun {
     sfx.poke();
     if (this.pokes % SECRET_POKES === 0) {
       sfx.secret();
+      if (this.ownDance?.()) {
+        floatText(this.where(), "💃", "heart");
+        return;
+      }
       stage.poke(t("🎉 You found my secret dance!"), { dance: true });
       const point = this.where();
       if (point) confetti(point, { count: 40, emoji: ["🎉", "💃", "🕺", "⭐"], within: this.stageBox });

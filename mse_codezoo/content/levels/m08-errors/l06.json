@@ -3,7 +3,7 @@
   "title": "Check with assert",
   "module": "errors",
   "concepts": [
-    "assert",
+    "raise",
     "debugging"
   ],
   "animal": "monkey",

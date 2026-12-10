@@ -4,7 +4,6 @@
   "module": "conditions",
   "concepts": [
     "if",
-    "elif",
     "else",
     "compare"
   ],

@@ -3,7 +3,7 @@
   "title": "Missing or not weighed?",
   "module": "island-3.15",
   "concepts": [
-    "sentinel"
+    "py315"
   ],
   "animal": "penguin",
   "minPython": "3.15",

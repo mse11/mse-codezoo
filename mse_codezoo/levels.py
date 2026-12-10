@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from mse_codezoo import concepts as concept_map
 from mse_codezoo import ir
 from mse_codezoo.goals import PSEUDO_CONCEPTS, goal_errors
 from mse_codezoo.i18n import LANGS, current
@@ -29,6 +30,7 @@ DEFAULT_ANIMAL = "monkey"
 # then runs it; "fix": the starter program has one wrong block; "make": build it yourself.
 CUB_STEPS = ("predict", "fix", "make")
 CUB_PREFIX = "cub-"  # cub levels live in their own modules: "cub-sequences", "cub-loops"
+ISLAND_PREFIX = "island-"  # release islands: "island-baseline", "island-3.12"...
 # What kind of practice a level is, shown to children and teachers (Level.task):
 #   "build":   write the program yourself (the level opens empty)
 #   "fix":     the level opens with a program that has a bug: run it, find it, fix it
@@ -147,7 +149,8 @@ class Level:
             id=data["id"],
             title=data.get("title", data["id"]),
             module=data["module"],
-            concepts=list(data["concepts"]),
+            # ids from content/concepts.json; a module's name stands for its ideas
+            concepts=concept_map.expand(list(data["concepts"])),
             world=data["world"],
             goal=data["goal"],
             constraints=dict(data.get("constraints", {})),
@@ -290,6 +293,7 @@ def validate_level_data(
     if missing:
         return report
 
+    report.errors += _concept_errors(data)
     try:
         world = World.from_spec(data["world"])
     except (ValueError, TypeError) as exc:
@@ -384,6 +388,41 @@ def validate_level_data(
                 'uses terrain or tricks, so it must be a signature level ("signature": true)'
             )
     return report
+
+
+def _concept_errors(data: dict[str, Any]) -> list[str]:
+    """A level's module is one of the course's, and its concepts come from the concept map.
+
+    In the main course a level may use only ideas its own module or an earlier one teaches.
+    The cub modules and the release islands draw on ideas from all over the course.
+    """
+    module, tags = data.get("module"), data.get("concepts")
+    if not isinstance(module, str):
+        return ["module must be a module name like loops-1"]
+    if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+        return ['concepts must be a list of concept ids like ["for", "range"]']
+    errors = []
+    place = concept_map.module_index(module)
+    if place is None and not module.startswith(CUB_PREFIX):
+        known = ", ".join(concept_map.modules())
+        errors.append(f"unknown module {module!r}; the course's modules are: {known}")
+    unknown = [tag for tag in tags if not concept_map.is_known(tag)
+               and tag not in concept_map.modules()]
+    if unknown:
+        errors.append(
+            f"concepts has ids the concept map doesn't know: {', '.join(unknown)} "
+            "(see content/concepts.json)"
+        )
+    if place is not None and not module.startswith(ISLAND_PREFIX):
+        for cid in concept_map.expand([tag for tag in tags if tag not in unknown]):
+            concept = concept_map.get(cid)
+            later = concept_map.module_index(concept.module) if concept else None
+            if later is not None and later > place:
+                errors.append(
+                    f"concept {cid!r} is first taught in module {concept.module!r}, "
+                    f"after this level's module {module!r}"
+                )
+    return errors
 
 
 def _cub_errors(data: dict[str, Any]) -> list[str]:

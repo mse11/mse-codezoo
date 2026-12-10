@@ -14,7 +14,8 @@ DATA_LABEL = re.compile(r'data-i18n-(?:label|title)="([^"]+)"')
 
 def sk_keys() -> set[str]:
     text = (WEB / "i18n.js").read_text(encoding="utf-8")
-    block = text[text.index("const SK = {") : text.index("const CONCEPTS")]
+    start = text.index("const SK = {")
+    block = text[start : text.index("\n};", start)]
     return {json.loads(key) for key in SK_ENTRY.findall(block)}
 
 

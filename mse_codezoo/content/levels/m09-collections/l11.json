@@ -3,7 +3,7 @@
   "title": "Which way?",
   "module": "collections",
   "concepts": [
-    "list",
+    "lists",
     "index"
   ],
   "animal": "lemur",

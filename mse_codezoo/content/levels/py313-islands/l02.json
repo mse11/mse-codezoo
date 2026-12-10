@@ -3,7 +3,7 @@
   "title": "A copy with one change",
   "module": "island-3.13",
   "concepts": [
-    "copy.replace"
+    "py313"
   ],
   "animal": "fox",
   "minPython": "3.13",

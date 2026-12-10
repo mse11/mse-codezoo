@@ -3,7 +3,9 @@
   "title": "The queen knows her workers",
   "module": "island-3.14",
   "concepts": [
-    "deferred annotations"
+    "py314",
+    "type_hints",
+    "class"
   ],
   "animal": "bee",
   "minPython": "3.14",

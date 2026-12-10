@@ -21,7 +21,7 @@ from mse_codezoo.interpreter import RunResult, Step
 from mse_codezoo.lang_python import ParseResult, parse, print_program
 from mse_codezoo.levels import Level, core_animals, fill_items, load_pack, solution_path
 from mse_codezoo.profiles import Attempt, classify_mistakes
-from mse_codezoo.world import TRICKS, Pack, World
+from mse_codezoo.world import FUN_ACTIONS, TRICKS, Pack, World
 
 OnStep = Callable[[Step, World, ParseResult], None]
 
@@ -514,6 +514,8 @@ def _used_blocks(node: Any, actions: dict[str, str], out: set[str]) -> None:
         own = {name: key for key, name in actions.items()}
         if node.func in own:
             out.add(own[node.func])  # step, grab, a trick...
+        elif node.func in FUN_ACTIONS:
+            out.add(node.func)  # the Zoo party's dance, play, drum, rest
         elif node.func in ("print", "str", "len"):
             out.add(node.func)
         elif node.func != "range":

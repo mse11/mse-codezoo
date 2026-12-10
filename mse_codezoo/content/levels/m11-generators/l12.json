@@ -3,7 +3,7 @@
   "title": "Fly as long as the word",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "generator expression"
+    "generator_expression"
   ],
   "animal": "parrot",
   "signature": true,

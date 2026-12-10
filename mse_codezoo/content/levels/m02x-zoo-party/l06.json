@@ -1,0 +1,62 @@
+{
+  "id": "party-l06",
+  "title": "Echo",
+  "module": "zoo-party",
+  "concepts": [
+    "for",
+    "music"
+  ],
+  "animal": "monkey",
+  "world": {
+    "tiles": [
+      "..."
+    ],
+    "start": [
+      1,
+      0,
+      "south"
+    ]
+  },
+  "goal": {
+    "type": "tune",
+    "sounds": [
+      "C",
+      "E",
+      "rest",
+      "C",
+      "E",
+      "rest",
+      "C",
+      "E",
+      "rest"
+    ]
+  },
+  "constraints": {
+    "maxLines": 4,
+    "mustUse": [
+      "For"
+    ]
+  },
+  "unlockedBlocks": [
+    "play",
+    "drum",
+    "rest",
+    "for_range"
+  ],
+  "hints": [
+    "C, E, then a quiet beat: three times.",
+    "rest() is a quiet beat. Put play(\"C\"), play(\"E\") and rest() inside a repeat block.",
+    "Repeat 3 times: play(\"C\"), play(\"E\"), rest()."
+  ],
+  "mode": "blocks_only",
+  "i18n": {
+    "sk": {
+      "title": "Ozvena",
+      "hints": [
+        "C, E a potom tichá doba: trikrát.",
+        "rest() je tichá doba. Vlož play(\"C\"), play(\"E\") a rest() do bloku opakuj.",
+        "Opakuj 3-krát: play(\"C\"), play(\"E\"), rest()."
+      ]
+    }
+  }
+}

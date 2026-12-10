@@ -4,7 +4,7 @@
   "module": "functions",
   "concepts": [
     "def",
-    "parameter"
+    "parameters"
   ],
   "animal": "pig",
   "signature": true,

@@ -1,0 +1,5 @@
+play("C")
+play("E")
+play("G")
+play("E")
+play("C")

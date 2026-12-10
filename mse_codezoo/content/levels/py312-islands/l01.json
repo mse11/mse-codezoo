@@ -3,7 +3,8 @@
   "title": "The signboard",
   "module": "island-3.12",
   "concepts": [
-    "f-strings (PEP 701)"
+    "py312",
+    "fstring"
   ],
   "animal": "monkey",
   "minPython": "3.12",

@@ -3,7 +3,8 @@
   "title": "Tidy handlers",
   "module": "island-3.14",
   "concepts": [
-    "except without brackets"
+    "py314",
+    "try"
   ],
   "animal": "monkey",
   "minPython": "3.14",

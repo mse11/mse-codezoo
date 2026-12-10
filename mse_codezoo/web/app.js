@@ -21,7 +21,7 @@ import { Players } from "./players.js";
 import { decodeShare } from "./share.js";
 import { canSpeak, isMuted, onVoices, readAloudOn, setCub, setMuted, speak } from "./speech.js";
 import { describeGoal } from "./goals.js";
-import { Fun, setupAnimalVoiceButton, setupSoundButton } from "./fun.js";
+import { Fun, setupAnimalVoiceButton, setupSoundButton, victoryDance } from "./fun.js";
 import { setupRecordingPill } from "./anim-export.js";
 import { EMOJI, Stage, animalOptions } from "./stage.js";
 import { keepPageZoom, resetAllZoom, setupBlocksZoom, setupZoom } from "./zoom.js";
@@ -171,8 +171,18 @@ const classroom = new Classroom({
   onPlayLevel: playSharedLevel,
 });
 let inClass = false;
-// sounds, confetti, combos and a pokeable animal (the fun pass); only reacts to runs
-const fun = new Fun({ getStage: () => stage, stageBox: $("stage") });
+// sounds, confetti, combos and a pokeable animal (the fun pass); only reacts to runs. The
+// secret dance (every tenth poke) is the child's own victory dance when they kept one.
+const fun = new Fun({
+  getStage: () => stage,
+  stageBox: $("stage"),
+  ownDance: () => {
+    const kept = victoryDance.get(state.player?.id);
+    if (!kept || state.playing || stage.duration === 0) return false;
+    playVictoryDance(kept);
+    return true;
+  },
+});
 setupSoundButton($("sounds"));
 setupAnimalVoiceButton($("animal-voice"), $("animal-select"));
 setupRecordingPill(); // Settings: Export records the animal; the ● REC pill stops it
@@ -584,7 +594,9 @@ function goalSpeech() {
   const level = state.level;
   if (!level) return "";
   const short = state.cub || level.cub === "predict"; // predict: never say where it stops
-  return `${level.title}. ${short ? cubGoalText(level) : `${describeGoal(level, currentGoal())}.`}`;
+  // only the task, not the level's title: the two often start alike ("Kde zastane?" and
+  // "Kde zastane plameniak? …"), which sounded like the voice saying it twice
+  return short ? cubGoalText(level) : `${describeGoal(level, currentGoal())}.`;
 }
 
 // a predict level's flag would give the answer away
@@ -1578,6 +1590,83 @@ function finish(run) {
   stage.showFeeling(run.feeling);
   fun.finished(run, $("result"));
   if (state.over) setTimeout(() => players.showGoodbye(state.level?.pack), 1500); // let them see the result first
+  else celebrateWithDance(run);
+}
+
+// --- the victory dance (Zoo party) ---------------------------------------------------
+// A level whose goal is a dance, once solved, lets the child keep the program as their
+// victory dance (in this browser only, fun.js victoryDance). After any other level solved
+// with three stars, the animal dances it on its square once the stars have popped: only the
+// dance's moves and sounds (the engine runs it again, dance.py), never moving the animal.
+// Run, Reset, Step or another level stop it (state.token); "less motion" keeps the moves
+// small and the Sounds switch keeps it quiet, as everywhere.
+
+function isDanceLevel(level) {
+  const goal = level?.goal;
+  return goal?.type === "dance" || (goal?.type === "all" && goal.goals.some((g) => g.type === "dance"));
+}
+
+function celebrateWithDance(run) {
+  const kept = victoryDance.get(state.player?.id);
+  const earned = run.check ? run.check.stars.filter((s) => s.earned).length : 0;
+  if (!kept || earned < 3 || isDanceLevel(state.level) || state.shared) return;
+  const token = state.token;
+  const delay = (stage.celebrationDelay?.() ?? 0) + 2200; // after the stars and the hearts
+  setTimeout(() => {
+    if (token === state.token && !state.playing) playVictoryDance(kept);
+  }, delay);
+}
+
+async function playVictoryDance(source) {
+  if (stage.duration === 0) return; // "instant" speed: no time to see a dance
+  const token = state.token;
+  let result;
+  try {
+    result = await api.dance(source, state.level?.pack?.id);
+  } catch {
+    return; // e.g. the teacher paused the class: no dance now
+  }
+  for (const event of result.events || []) {
+    if (token !== state.token || state.playing) return;
+    fun.event(event);
+    await stage.play(event);
+    await new Promise((resolve) => setTimeout(resolve, stage.duration / 2));
+  }
+}
+
+// under a solved dance level: keep this program as the victory dance (or forget the old one)
+function victoryDanceTools() {
+  const player = state.player?.id;
+  const note = el("span", { class: "note", "aria-live": "polite" });
+  const keep = el("button", { type: "button", class: "small" }, t("💃 Keep as my victory dance"));
+  const forget = el("button", { type: "button", class: "small" }, t("🗑️ Forget my victory dance"));
+  forget.hidden = !victoryDance.get(player);
+  keep.addEventListener("click", async () => {
+    keep.disabled = true;
+    const source = state.text;
+    let result;
+    try {
+      result = await api.dance(source, state.level?.pack?.id);
+    } catch (error) {
+      result = { error: error.message };
+    }
+    keep.disabled = false;
+    if (result.error) {
+      note.textContent = result.error;
+      return;
+    }
+    victoryDance.keep(player, source);
+    forget.hidden = false;
+    note.textContent = player
+      ? t("Kept! After every level you solve with three stars, your animal dances it.")
+      : t("Kept until you close the page: “Just try it” saves nothing.");
+  });
+  forget.addEventListener("click", () => {
+    victoryDance.forget(player);
+    forget.hidden = true;
+    note.textContent = t("Your victory dance is forgotten.");
+  });
+  return el("div", { class: "result-tools victory-dance" }, keep, forget, note);
 }
 
 function showFeeling(feeling) {
@@ -1642,7 +1731,11 @@ function showResult(run) {
       el(
         "div",
         { class: "suggestion" },
-        t("Tricky one! Want to practise {concept} on “{title}” first? You can come back any time.", run.suggestion),
+        // the idea by its name ("for loops"), as the engine gives it in the page's language
+        t("Tricky one! Want to practise {concept} on “{title}” first? You can come back any time.", {
+          ...run.suggestion,
+          concept: run.suggestion.name || run.suggestion.concept,
+        }),
         " ",
         go,
       ),
@@ -1665,6 +1758,7 @@ function showResult(run) {
     }
     parts.push(tools);
   }
+  if (run.check?.solved && isDanceLevel(state.level) && !state.shared) parts.push(victoryDanceTools());
   if (run.check?.solved) parts.push(pilotUI.smileyRow());
   const guess = predictFeedback(run);
   if (guess) parts.unshift(el("div", { class: "message ok predict-feedback" }, guess));

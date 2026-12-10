@@ -1130,6 +1130,20 @@ html[data-cub="true"] .gallery-chip { max-width: none; font-size: 1.1em; padding
 .picture-tile .stars { color: var(--star); font-size: 0.85rem; }
 .picture-grid.small .picture-tile { min-height: 3.4rem; padding: 0.3rem; }
 .picture-grid.small .picture-tile .face { font-size: 1.8rem; }
+/* a habitat's name over its pictures (showPictureTiles in players.js), across the whole row */
+.picture-grid .picture-group { grid-column: 1 / -1; margin: 0.4rem 0 -0.2rem; font-size: 0.95rem; font-weight: 700; }
+.picture-grid .picture-group:first-child { margin-top: 0; }
+/* the dialogs that pick a picture are wide enough for a habitat on one row, its name on the
+   left, so every animal shows without scrolling (not on narrow screens or with big targets) */
+#player-dialog, #join-dialog { width: min(56rem, calc(100vw - 32px)); }
+@media (min-width: 58rem) {
+  html:not([data-targets="true"]) .picture-grid.small.grouped {
+    grid-template-columns: 9.5rem repeat(9, 3.6rem); justify-content: start; row-gap: 0.4rem;
+  }
+  html:not([data-targets="true"]) .picture-grid.small.grouped .picture-group {
+    grid-column: 1; margin: 0; align-self: center;
+  }
+}
 .picture-tile[aria-checked="true"] { border: 3px solid var(--accent); }
 .new-player { border-top: 1px solid var(--border); margin-top: 1rem; }
 /* a player in "Who's playing?" with a ✏️ to change their picture */
@@ -1719,6 +1733,18 @@ html[data-motion="reduce"] .snd-toggle-knob, html[data-motion="reduce"] .snd-tog
   62% { transform: rotate(340deg) translateY(0); }
   75% { transform: rotate(380deg) translateY(-10px); }
   87% { transform: rotate(350deg) translateY(0); }
+}
+/* Zoo party (stage.js): dance("hop" | "spin" | "wiggle" | "bow") on the spot, and a small
+   nod for every note and drum beat; "less motion" stops them all (.stage-svg .body above) */
+.stage-svg .body.dance-hop { animation: fun-poke 0.45s ease-out 2; }
+.stage-svg .body.dance-spin { animation: party-spin 0.7s ease-in-out 1; }
+.stage-svg .body.dance-wiggle { animation: shrug 0.25s ease-in-out 3; }
+.stage-svg .body.dance-bow { animation: party-bow 0.8s ease-in-out 1; }
+.stage-svg .body.music { animation: nod 0.3s ease-in-out 1; }
+@keyframes party-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes party-bow {
+  0%, 100% { transform: rotate(0) scale(1); }
+  45%, 60% { transform: rotate(18deg) scale(1, 0.85); }
 }
 .stage-3d { cursor: default; }
 html[data-motion="reduce"] .result .stars .star { animation: none !important; }

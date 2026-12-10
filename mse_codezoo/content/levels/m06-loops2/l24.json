@@ -4,7 +4,8 @@
   "module": "loops-2",
   "concepts": [
     "while",
-    "variables"
+    "variable",
+    "nested_loops"
   ],
   "animal": "snail",
   "signature": true,

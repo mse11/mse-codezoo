@@ -3,9 +3,7 @@
   "title": "A class of your own",
   "module": "objects",
   "concepts": [
-    "class",
-    "__init__",
-    "method"
+    "class"
   ],
   "animal": "monkey",
   "world": {

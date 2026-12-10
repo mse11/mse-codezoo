@@ -3,8 +3,8 @@
   "title": "Keep the name (wraps)",
   "module": "decorators",
   "concepts": [
-    "functools.wraps",
-    "**kwargs"
+    "decorator",
+    "args_kwargs"
   ],
   "animal": "monkey",
   "world": {

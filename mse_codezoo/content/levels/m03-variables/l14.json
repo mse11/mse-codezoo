@@ -3,7 +3,7 @@
   "title": "The chick checks the yard",
   "module": "variables",
   "concepts": [
-    "variables",
+    "variable",
     "for"
   ],
   "animal": "chick",

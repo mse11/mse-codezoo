@@ -589,6 +589,7 @@ const SK = {
   "Level id": "Id levelu",
   "Title": "Názov",
   "Module": "Modul",
+  "Ideas this level practises": "Čo tento level precvičuje",
   "Goal": "Cieľ",
   "collect every item": "zozbierať všetky veci",
   "reach the flag": "dôjsť k vlajke",
@@ -1068,38 +1069,33 @@ const SK = {
   // teacher: built-in and own levels
   "Add or remove our own levels": "Pridať alebo odstrániť vlastné levely",
   "Built-in levels": "Zabudované levely",
+  // Zoo party: dancing and music blocks, and the victory dance
+  "Dancing and music": "Tanec a hudba",
+  "dance %1": "tancuj %1",
+  "play note %1 for %2 beats": "zahraj tón %1 (doby: %2)",
+  "drum %1": "bubon %1",
+  "rest %1 beats": "pauza (doby: %1)",
+  "A dance move on the spot: \"hop\", \"spin\", \"wiggle\" or \"bow\".": "Tanečný pohyb na mieste: \"hop\" (poskok), \"spin\" (otočka), \"wiggle\" (vrtenie) alebo \"bow\" (úklon).",
+  "Play a note from \"C\" to \"B\" (lower: \"C3\", higher: \"C5\") on the animal's own instrument.": "Zahraj tón od \"C\" po \"B\" (nižšie: \"C3\", vyššie: \"C5\") na vlastnom nástroji zvieratka. Tón H môžeš písať aj ako \"H\".",
+  "A drum beat: \"boom\", \"tick\", \"clap\" or \"shaker\".": "Úder bubna: \"boom\", \"tick\", \"clap\" (tlesk) alebo \"shaker\" (chrastítko).",
+  "A quiet pause in the music.": "Tichá pauza v hudbe.",
+  "💃 Keep as my victory dance": "💃 Odlož si ako víťazný tanec",
+  "🗑️ Forget my victory dance": "🗑️ Zabudni môj víťazný tanec",
+  "Kept! After every level you solve with three stars, your animal dances it.": "Odložené! Po každom leveli, ktorý vyriešiš na tri hviezdičky, ho zvieratko zatancuje.",
+  "Kept until you close the page: “Just try it” saves nothing.": "Odložené, kým nezavrieš stránku: „Len skúsim“ nič neukladá.",
+  "Your victory dance is forgotten.": "Víťazný tanec je zabudnutý.",
+  "Make up a dance for the {animal} with at least {n} dance moves": "Vymysli tanec, v ktorom zvieratko {animal} spraví aspoň toľko tanečných pohybov: {n}",
+  "Help the {animal} play this tune: {sounds}": "Pomôž zvieratku {animal} zahrať túto melódiu: {sounds}",
 };
 
-const CONCEPTS = {
-  en: {
-    call: "commands", order: "order", comment: "comments", for: "for loops", range: "range",
-    variable: "variables", update: "changing variables", text: "text", type: "types",
-    fstring: "f-strings", method: "text commands", index: "picking letters", if: "if",
-    else: "else", elif: "elif", compare: "comparing", and_or: "and / or", not: "not",
-    sensor: "asking the world", debugging: "finding bugs", while: "while loops",
-    break: "break", continue: "continue", "nested loops": "loops in loops", variables: "variables",
-    def: "functions", parameters: "inputs", defaults: "default values", return: "return",
-    import: "helper files", global: "global", try: "try", except: "except", ValueError: "ValueError",
-    raise: "raise", assert: "assert", lists: "lists", types: "types", tuples: "tuples",
-    unpacking: "unpacking", dictionaries: "dictionaries", append: "append", sets: "sets",
-    recursion: "recursion", "base case": "base cases", "call stack": "the call stack",
-    "comprehension": "comprehensions", "lambda": "lambda", "generator": "generators", "yield": "yield", "class": "classes", "inheritance": "inheritance", "decorator": "decorators", "async def": "async functions", "await": "await", "threading": "threads", "input": "input()", "open": "files", "match": "match / case",
-  },
-  sk: {
-    call: "príkazy", order: "poradie", comment: "poznámky", for: "cykly for", range: "range",
-    variable: "premenné", update: "zmena premenných", text: "text", type: "typy",
-    fstring: "f-reťazce", method: "príkazy textu", index: "výber písmen", if: "if",
-    else: "else", elif: "elif", compare: "porovnávanie", and_or: "and / or", not: "not",
-    sensor: "otázky na svet", debugging: "hľadanie chýb", while: "cykly while",
-    break: "break", continue: "continue", "nested loops": "cykly v cykloch", variables: "premenné",
-    def: "funkcie", parameters: "vstupy", defaults: "predvolené hodnoty", return: "return",
-    import: "pomocné súbory", global: "global", try: "try", except: "except", ValueError: "ValueError",
-    raise: "raise", assert: "assert", lists: "zoznamy", types: "typy", tuples: "n-tice",
-    unpacking: "rozbaľovanie", dictionaries: "slovníky", append: "append", sets: "množiny",
-    recursion: "rekurzia", "base case": "základné prípady", "call stack": "zásobník volaní",
-    "comprehension": "generátorové zápisy", "lambda": "lambda", "generator": "generátory", "yield": "yield", "class": "triedy", "inheritance": "dedenie", "decorator": "dekorátory", "async def": "asynchrónne funkcie", "await": "await", "threading": "vlákna", "input": "input()", "open": "súbory", "match": "match / case",
-  },
-};
+// The concept map (content/concepts.json, from /api/concepts): each idea's name in every
+// language, so a language switch needs no new request. Pages that show concepts load it
+// once with setConcepts(await api.concepts()) before drawing them.
+let CONCEPTS = {};
+
+export function setConcepts(map) {
+  CONCEPTS = Object.fromEntries((map?.concepts || []).map((c) => [c.id, c.names || {}]));
+}
 
 let current = "en";
 
@@ -1156,7 +1152,7 @@ export function t(text, values = {}) {
 }
 
 export function concept(id) {
-  return CONCEPTS[current]?.[id] || CONCEPTS.en[id] || id;
+  return CONCEPTS[id]?.[current] || CONCEPTS[id]?.en || id;
 }
 
 // Translate static markup: data-i18n (text), data-i18n-label (aria-label), data-i18n-title,

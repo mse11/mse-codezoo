@@ -3,7 +3,8 @@
   "title": "Unpack the map later",
   "module": "island-3.15",
   "concepts": [
-    "lazy import"
+    "py315",
+    "import"
   ],
   "animal": "monkey",
   "minPython": "3.15",

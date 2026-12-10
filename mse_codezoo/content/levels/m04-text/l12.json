@@ -5,7 +5,7 @@
   "concepts": [
     "text",
     "fstring",
-    "method",
+    "text_methods",
     "variable"
   ],
   "animal": "monkey",

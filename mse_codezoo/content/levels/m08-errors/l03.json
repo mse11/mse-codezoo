@@ -3,8 +3,7 @@
   "title": "If nothing went wrong",
   "module": "errors",
   "concepts": [
-    "try",
-    "else"
+    "try"
   ],
   "animal": "penguin",
   "signature": true,

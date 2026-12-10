@@ -1,9 +1,10 @@
 {
   "id": "m02-l04b",
   "title": "Where does i start?",
-  "module": "loops",
+  "module": "loops-1",
   "concepts": [
-    "loop",
+    "for",
+    "range",
     "debugging"
   ],
   "animal": "monkey",

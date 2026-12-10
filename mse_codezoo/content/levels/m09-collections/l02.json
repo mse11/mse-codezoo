@@ -3,8 +3,7 @@
   "title": "Fill a list",
   "module": "collections",
   "concepts": [
-    "lists",
-    "append"
+    "lists"
   ],
   "animal": "monkey",
   "world": {

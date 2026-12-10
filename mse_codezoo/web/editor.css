@@ -33,3 +33,8 @@
 .library { padding-left: 1.2rem; }
 .library li { margin: 4px 0; }
 .check { display: flex; gap: 6px; align-items: center; }
+
+/* the ideas the level practises (concept map): a row of ticks under the module */
+.concept-picks { display: flex; flex-wrap: wrap; gap: 4px 16px; border: 1px solid #c8c2b2; border-radius: 8px; padding: 6px 10px 8px; margin: 0; }
+.concept-picks legend { font-size: 14px; padding: 0 4px; }
+.editor-main .concept-picks label { flex-direction: row; align-items: center; gap: 6px; }

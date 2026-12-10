@@ -3,8 +3,10 @@
   "title": "The zoo keeper's quiz",
   "module": "first-project",
   "concepts": [
-    "project",
-    "boss"
+    "input",
+    "dictionaries",
+    "files",
+    "context_managers"
   ],
   "animal": "monkey",
   "world": {

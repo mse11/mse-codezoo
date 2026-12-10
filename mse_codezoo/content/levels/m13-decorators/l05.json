@@ -3,7 +3,7 @@
   "title": "Order matters",
   "module": "decorators",
   "concepts": [
-    "stacking decorators",
+    "decorator",
     "debugging"
   ],
   "animal": "monkey",

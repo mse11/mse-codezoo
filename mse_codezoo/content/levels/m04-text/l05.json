@@ -4,7 +4,7 @@
   "module": "text",
   "concepts": [
     "text",
-    "method"
+    "text_methods"
   ],
   "animal": "monkey",
   "world": {

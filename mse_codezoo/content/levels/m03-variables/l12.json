@@ -3,7 +3,7 @@
   "title": "How many are left?",
   "module": "variables",
   "concepts": [
-    "variables",
+    "variable",
     "for"
   ],
   "animal": "hyena",

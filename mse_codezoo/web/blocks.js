@@ -35,6 +35,9 @@ const COLOURS = {
   set: "#A55B7F",
   tuple: "#5BA58A",
   trick: "#E6732E",
+  // Zoo party: dancing and making music (dance, play, drum, rest); the animal does it, so
+  // it wears the animal's colour too (this one only tells the family apart)
+  party: "#D9539B",
   // the animal's own commands (moving, grabbing, saying, looking around, its tricks) all
   // wear this one colour: they are what the animal itself can do; the families above still
   // sort them into subgroups (animalColour); print, not the animal's, keeps its own
@@ -48,7 +51,7 @@ const COLOURS = {
 };
 // families that share their group's colour, the gallery showing them as its subgroups
 const SHARED_COLOURS = {
-  animal: ["motion", "action", "say", "sensor", "trick"],
+  animal: ["motion", "action", "say", "sensor", "trick", "party"],
   data: ["variable", "math"],
   container: ["text", "list", "tuple", "dict", "set", "index"],
 };
@@ -179,6 +182,11 @@ const PALETTE = {
   peek: { type: "cz_trick_value", fields: { TRICK: "peek" } },
   scout: { type: "cz_trick_value", fields: { TRICK: "scout" } },
   look_around: { type: "cz_trick_value", fields: { TRICK: "look_around" } },
+  // Zoo party: every animal dances and makes music on the spot (world.py)
+  dance: { type: "cz_dance", inputs: { MOVE: txt("hop") } },
+  play: { type: "cz_play", inputs: { NOTE: txt("C"), BEATS: num(1) } },
+  drum: { type: "cz_drum", inputs: { SOUND: txt("boom") } },
+  rest: { type: "cz_rest", inputs: { BEATS: num(1) } },
   // phase 4
   yield: { type: "cz_yield", inputs: { VALUE: num(1) } },
   class: { type: "cz_class" },
@@ -715,6 +723,43 @@ export function defineBlocks() {
       inputsInline: true,
       colour: COLOURS.say,
       tooltip: `say() · ${t("Show a speech bubble.")}`,
+      ...statement,
+    },
+    // Zoo party (world.py): on the spot, with the same names for every animal
+    {
+      type: "cz_dance",
+      message0: pic("💃", "dance %1"),
+      args0: [{ type: "input_value", name: "MOVE" }],
+      inputsInline: true,
+      colour: COLOURS.party,
+      tooltip: `dance() · ${t("A dance move on the spot: \"hop\", \"spin\", \"wiggle\" or \"bow\".")}`,
+      ...statement,
+    },
+    {
+      type: "cz_play",
+      message0: pic("🎵", "play note %1 for %2 beats"),
+      args0: [{ type: "input_value", name: "NOTE" }, { type: "input_value", name: "BEATS" }],
+      inputsInline: true,
+      colour: COLOURS.party,
+      tooltip: `play() · ${t("Play a note from \"C\" to \"B\" (lower: \"C3\", higher: \"C5\") on the animal's own instrument.")}`,
+      ...statement,
+    },
+    {
+      type: "cz_drum",
+      message0: pic("🥁", "drum %1"),
+      args0: [{ type: "input_value", name: "SOUND" }],
+      inputsInline: true,
+      colour: COLOURS.party,
+      tooltip: `drum() · ${t("A drum beat: \"boom\", \"tick\", \"clap\" or \"shaker\".")}`,
+      ...statement,
+    },
+    {
+      type: "cz_rest",
+      message0: pic("💤", "rest %1 beats"),
+      args0: [{ type: "input_value", name: "BEATS" }],
+      inputsInline: true,
+      colour: COLOURS.party,
+      tooltip: `rest() · ${t("A quiet pause in the music.")}`,
       ...statement,
     },
     {
@@ -1640,7 +1685,7 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       Blockly.Events.disable();
       try {
         workspace.clear();
-        const context = { names, sourceText, positions, game };
+        const context = { names, sourceText, positions, game, own: ownNames(program) };
         // a function or a class stands on its own, like in the code: the program's own
         // statements between them are a stack of their own. Top to bottom in code order,
         // which is the order toProgram() reads them back in (getTopBlocks(true))
@@ -1896,6 +1941,7 @@ export const GROUP_NAMES = {
   motion: "Moving",
   action: "Actions",
   trick: "Tricks",
+  party: "Dancing and music",
   say: "Saying",
   print: "Console",
   loop: "Loops",
@@ -1921,7 +1967,7 @@ export const GROUP_NAMES = {
   note: "Notes and more",
 };
 export const GALLERY_GROUPS = [
-  "motion", "action", "say", "sensor", "trick", "print", "loop", "logicop", "logic", "variable",
+  "motion", "action", "say", "sensor", "trick", "party", "print", "loop", "logicop", "logic", "variable",
   "bool", "math", "arith", "text", "list", "tuple", "dict", "set", "index", "func", "async", "class",
   "module", "error", "note",
 ];
@@ -2358,6 +2404,44 @@ function withArgs(state, args, context) {
   return { ...state, inputs: Object.fromEntries(args.map((a, i) => [["A", "B"][i], input(a, context)])) };
 }
 
+// Zoo party: dance("hop"), play("C", 2), drum("boom"), rest(2) as their blocks; a left-out
+// input gets the command's own default (one beat, "hop", "boom"), as Python would
+function partyState(base, func, args, context) {
+  const at = (i, fallback) => (args.length > i ? input(args[i], context) : fallback);
+  switch (func) {
+    case "dance":
+      return args.length <= 1 ? { ...base, type: "cz_dance", inputs: { MOVE: at(0, txt("hop")) } } : null;
+    case "play":
+      return args.length === 1 || args.length === 2
+        ? { ...base, type: "cz_play", inputs: { NOTE: at(0, txt("C")), BEATS: at(1, num(1)) } }
+        : null;
+    case "drum":
+      return args.length <= 1 ? { ...base, type: "cz_drum", inputs: { SOUND: at(0, txt("boom")) } } : null;
+    case "rest":
+      return args.length <= 1 ? { ...base, type: "cz_rest", inputs: { BEATS: at(0, num(1)) } } : null;
+    default:
+      return null;
+  }
+}
+
+// The names a program teaches itself (def, class, import): its own `def dance(...)` is its
+// own command, not the Zoo party's (a call to it stays a "run dance" block)
+function ownNames(program) {
+  const found = new Set();
+  const walk = (node) => {
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (!node || typeof node !== "object") return;
+    if ((node.type === "FunctionDef" || node.type === "ClassDef") && node.name) found.add(node.name);
+    if (node.type === "Import") for (const item of node.names || []) found.add(typeof item === "string" ? item : item.asname || item.name);
+    for (const value of Object.values(node)) if (value && typeof value === "object") walk(value);
+  };
+  walk(program?.body);
+  return found;
+}
+
 const simpleName = (node) => node && node.type === "Name";
 
 function blockState(stmt, context) {
@@ -2424,6 +2508,8 @@ function blockState(stmt, context) {
     const trick = TRICK_STATEMENTS.find((t) => names[t] === func);
     if (trick && args.length === 0) return { ...base, type: "cz_trick", fields: { TRICK: trick } };
     if (func === names.build && args.length === 1) return { ...base, type: "cz_build", inputs: { LOG: input(args[0], context) } };
+    const party = !context.own?.has(func) && partyState(base, func, args, context);
+    if (party) return party;
     if (isUserCall(stmt.value, context)) return withArgs({ ...base, type: "cz_call", fields: { NAME: func } }, args, context);
   }
   if (
@@ -2650,6 +2736,14 @@ function exprAt(block, inputName, fallback, names) {
   return child ? exprOf(child, names) : constant(`${block.id}.${inputName.toLowerCase()}`, fallback);
 }
 
+// the BEATS socket of play / rest: [] for the default one beat (an empty socket, or its
+// own number left at 1), else [the beats]
+function beatsAt(block, names) {
+  const child = block.getInputTargetBlock("BEATS");
+  const one = !child || (child.isShadow() && child.type === "cz_number" && Number(child.getFieldValue("NUM")) === 1);
+  return one ? [] : [exprOf(child, names)];
+}
+
 function exprOf(block, names) {
   const id = block.id;
   switch (block.type) {
@@ -2806,6 +2900,20 @@ function blockToStmt(block, names) {
       break;
     case "cz_say":
       stmt = call(id, names.say, [exprAt(block, "TEXT", "", names)]);
+      break;
+    // Zoo party: one beat is play()'s and rest()'s own default, so the code leaves it out
+    // (`play("C")`) unless a beat count or a block is put in its socket
+    case "cz_dance":
+      stmt = call(id, "dance", [exprAt(block, "MOVE", "hop", names)]);
+      break;
+    case "cz_play":
+      stmt = call(id, "play", [exprAt(block, "NOTE", "C", names), ...beatsAt(block, names)]);
+      break;
+    case "cz_drum":
+      stmt = call(id, "drum", [exprAt(block, "SOUND", "boom", names)]);
+      break;
+    case "cz_rest":
+      stmt = call(id, "rest", beatsAt(block, names));
       break;
     case "cz_print":
       stmt = call(id, "print", [exprAt(block, "TEXT", "", names)]);

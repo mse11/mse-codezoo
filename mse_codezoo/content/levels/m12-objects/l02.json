@@ -3,9 +3,7 @@
   "title": "A picker object",
   "module": "objects",
   "concepts": [
-    "class",
-    "attribute",
-    "method"
+    "class"
   ],
   "animal": "monkey",
   "world": {

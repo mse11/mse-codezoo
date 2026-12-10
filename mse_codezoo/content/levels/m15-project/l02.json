@@ -3,8 +3,7 @@
   "title": "Numbers from input",
   "module": "first-project",
   "concepts": [
-    "input",
-    "int"
+    "input"
   ],
   "animal": "monkey",
   "world": {

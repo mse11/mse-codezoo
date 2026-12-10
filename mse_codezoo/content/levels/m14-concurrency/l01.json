@@ -3,8 +3,7 @@
   "title": "One arm at a time",
   "module": "concurrency",
   "concepts": [
-    "async def",
-    "await"
+    "async"
   ],
   "animal": "octopus",
   "signature": true,

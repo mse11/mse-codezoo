@@ -3,8 +3,7 @@
   "title": "Longer and longer",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "generator",
-    "yield"
+    "generator"
   ],
   "animal": "butterfly",
   "signature": true,

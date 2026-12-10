@@ -3,9 +3,9 @@
 // this browser, or download the level JSON and solution for mse_codezoo/content/levels/.
 // Shared levels only ever run in the zoo's own interpreter, like every other level.
 
-import { api } from "./api.js";
+import { api, loadConcepts } from "./api.js";
 import "./look.js"; // the "Look and feel" settings apply here too
-import { initialLang, setLang, t, translatePage } from "./i18n.js";
+import { concept, initialLang, setLang, t, translatePage } from "./i18n.js";
 import { EMOJI } from "./stage.js";
 import { encodeShare } from "./share.js";
 
@@ -46,7 +46,8 @@ function blankWorld(width = 6, height = 3) {
   };
 }
 
-const state = { animals: [], tool: "#", worlds: [blankWorld()], current: 0 };
+// concepts: the concept map's ideas (/api/concepts); picks: the ids ticked for this level
+const state = { animals: [], tool: "#", worlds: [blankWorld()], current: 0, concepts: [], picks: [] };
 const world = () => state.worlds[state.current];
 const pack = () => state.animals.find((a) => a.id === $("animal").value) || state.animals[0];
 
@@ -55,6 +56,49 @@ function el(tag, attrs = {}, ...children) {
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
   node.append(...children);
   return node;
+}
+
+// --- the ideas the level practises ---------------------------------------------------------
+
+// Offered: the module's own ideas (from the concept map), "finding bugs" for a bug to fix,
+// and any other the opened level already had. The module's ideas come first, so the level's
+// main idea leads its list (the practice suggestion looks at that one first).
+function offeredConcepts() {
+  const module = $("module").value;
+  const own = state.concepts.filter((c) => c.module === module);
+  const more = state.concepts.filter(
+    (c) => c.module !== module && (c.id === "debugging" || state.picks.includes(c.id)),
+  );
+  return [...own, ...more];
+}
+
+function modulePicks() {
+  const first = state.concepts.find((c) => c.module === $("module").value);
+  return first ? [first.id] : [];
+}
+
+// a level's "concepts" as ids; a module's name stands for that module's ideas (older files)
+function picksFrom(tags) {
+  return tags.flatMap((tag) =>
+    state.concepts.some((c) => c.id === tag) ? [tag] : state.concepts.filter((c) => c.module === tag).map((c) => c.id),
+  );
+}
+
+function conceptBoxes() {
+  const offered = offeredConcepts();
+  $("concepts").replaceChildren(
+    el("legend", {}, t("Ideas this level practises")),
+    ...offered.map((c) => {
+      const box = el("input", { type: "checkbox", value: c.id });
+      box.checked = state.picks.includes(c.id);
+      box.addEventListener("change", () => {
+        const ticked = new Set([...$("concepts").querySelectorAll("input:checked")].map((b) => b.value));
+        state.picks = offered.map((o) => o.id).filter((id) => ticked.has(id));
+        render();
+      });
+      return el("label", {}, box, concept(c.id));
+    }),
+  );
 }
 
 // --- worlds -----------------------------------------------------------------------------
@@ -209,7 +253,8 @@ function levelData() {
     id: $("level-id").value.trim() || "my-l01",
     title: $("title").value.trim() || "My level",
     module: $("module").value,
-    concepts: [$("module").value],
+    // the ticked ideas; with none, the module's name (it stands for the module's ideas)
+    concepts: state.picks.length ? [...state.picks] : [$("module").value],
     animal: animal?.id || "monkey",
     world: worldSpec(first),
     goal: goalFor(first),
@@ -392,6 +437,8 @@ function load(data, solution) {
   $("title-sk").value = data.i18n?.sk?.title || "";
   $("hints-sk").value = (data.i18n?.sk?.hints || []).join("\n");
   $("module").value = data.module;
+  state.picks = picksFrom(data.concepts || []);
+  conceptBoxes();
   $("min-python").value = data.minPython || "";
   $("animal").value = data.animal || "monkey";
   tools();
@@ -465,6 +512,11 @@ $("animal").addEventListener("change", () => {
   tools();
   render();
 });
+$("module").addEventListener("change", () => {
+  state.picks = modulePicks(); // another module's ideas may come later in the course
+  conceptBoxes();
+  render();
+});
 $("goal-type").addEventListener("change", () => {
   goalRows();
   render();
@@ -494,6 +546,9 @@ async function start() {
   state.animals = await api.animals();
   $("animal").replaceChildren(...state.animals.map((a) => el("option", { value: a.id }, `${a.emoji} ${a.animalName}`)));
   $("module").replaceChildren(...MODULES.map((m) => el("option", { value: m }, m)));
+  state.concepts = (await loadConcepts())?.concepts || [];
+  state.picks = modulePicks();
+  conceptBoxes();
   $("min-python").replaceChildren(
     ...RELEASES.map((v) => el("option", { value: v }, v ? `Python ${v}+` : t("any (3.11)"))),
   );

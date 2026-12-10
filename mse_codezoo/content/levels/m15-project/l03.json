@@ -3,9 +3,8 @@
   "title": "Keep the scores",
   "module": "first-project",
   "concepts": [
-    "open",
-    "with",
-    "files"
+    "files",
+    "context_managers"
   ],
   "animal": "monkey",
   "world": {

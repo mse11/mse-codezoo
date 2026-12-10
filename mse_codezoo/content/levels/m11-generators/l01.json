@@ -3,8 +3,7 @@
   "title": "Every second {B}",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "comprehension",
-    "filter"
+    "comprehension"
   ],
   "animal": "monkey",
   "world": {

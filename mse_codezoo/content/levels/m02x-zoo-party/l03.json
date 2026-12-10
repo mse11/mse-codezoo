@@ -1,0 +1,56 @@
+{
+  "id": "party-l03",
+  "title": "Up the stairs",
+  "module": "zoo-party",
+  "concepts": [
+    "order",
+    "music"
+  ],
+  "animal": "monkey",
+  "world": {
+    "tiles": [
+      "....."
+    ],
+    "start": [
+      2,
+      0,
+      "south"
+    ]
+  },
+  "goal": {
+    "type": "tune",
+    "sounds": [
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "A",
+      "B",
+      "C5"
+    ]
+  },
+  "constraints": {
+    "maxLines": 8
+  },
+  "unlockedBlocks": [
+    "play",
+    "dance"
+  ],
+  "hints": [
+    "The notes climb like stairs: C D E F G A B, and the high C5 at the top.",
+    "Eight notes, eight play blocks. Listen: each one is a little higher.",
+    "... play(\"A\"), play(\"B\"), play(\"C5\")"
+  ],
+  "mode": "blocks_only",
+  "i18n": {
+    "sk": {
+      "title": "Hore po schodoch",
+      "hints": [
+        "Tóny stúpajú ako schody: C D E F G A B (B je po slovensky H) a navrchu vysoké C5.",
+        "Osem tónov, osem blokov zahraj. Počúvaj: každý je o kúsok vyšší.",
+        "... play(\"A\"), play(\"B\"), play(\"C5\")"
+      ]
+    }
+  }
+}

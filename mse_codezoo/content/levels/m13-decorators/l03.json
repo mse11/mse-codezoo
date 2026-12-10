@@ -4,7 +4,7 @@
   "module": "decorators",
   "concepts": [
     "decorator",
-    "*args"
+    "args_kwargs"
   ],
   "animal": "fox",
   "signature": true,

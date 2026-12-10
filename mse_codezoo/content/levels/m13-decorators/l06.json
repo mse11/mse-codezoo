@@ -3,7 +3,7 @@
   "title": "Remember the answers",
   "module": "decorators",
   "concepts": [
-    "functools.cache",
+    "decorator",
     "recursion"
   ],
   "animal": "monkey",

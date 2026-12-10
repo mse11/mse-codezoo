@@ -1,7 +1,7 @@
 // Players (picture login), the grown-up gate and panel, and the daily goodbye screen.
 // Everything is stored by the local server in the user's data folder; nothing leaves the device.
 
-import { api } from "./api.js";
+import { api, loadConcepts } from "./api.js";
 import { concept, lang, t } from "./i18n.js";
 
 export const FACES = {
@@ -85,6 +85,43 @@ function el(tag, attrs = {}, ...children) {
 }
 
 const $ = (id) => document.getElementById(id);
+
+// A grid of picture tiles in habitat groups, as in the animal menu (jungle, forest and
+// meadow, ...): a heading over each group, in the page's language. The tiles show at once;
+// the headings come as soon as the animals' habitats are known (/api/animals, asked once per
+// language). Without them (no answer, an unknown picture) the grid stays as one block.
+// Used by the family's new player, "a new picture" and joining a class (classroom.js).
+const habitatsByLang = new Map();
+export function showPictureTiles(grid, pictures, tiles) {
+  grid.replaceChildren(...tiles);
+  grid.classList.remove("grouped"); // style.css: with headings, a habitat per row
+  const round = String(Number(grid.dataset.round || 0) + 1);
+  grid.dataset.round = round;
+  const want = lang();
+  if (!habitatsByLang.has(want)) {
+    habitatsByLang.set(want, api.animals().catch(() => {
+      habitatsByLang.delete(want); // ask again next time
+      return [];
+    }));
+  }
+  habitatsByLang.get(want).then((packs) => {
+    if (grid.dataset.round !== round) return; // the grid was drawn again meanwhile
+    const byId = new Map(packs.map((pack) => [pack.id, pack]));
+    if (!pictures.every((picture) => byId.has(picture))) return;
+    const groups = new Map(); // in the pictures' own order, which is the animal menu's
+    pictures.forEach((picture, i) => {
+      const pack = byId.get(picture);
+      const key = pack.group || "other";
+      if (!groups.has(key)) groups.set(key, { name: pack.groupName || key, tiles: [] });
+      groups.get(key).tiles.push(tiles[i]);
+    });
+    if (groups.size < 2) return;
+    grid.classList.add("grouped");
+    grid.replaceChildren(
+      ...[...groups.values()].flatMap(({ name, tiles: own }) => [el("h4", { class: "picture-group" }, name), ...own]),
+    );
+  });
+}
 const plural = (n, word) => `${n} ${t(n === 1 ? word : `${word}s`)}`;
 
 export class Players {
@@ -232,7 +269,7 @@ export class Players {
       });
       return button;
     });
-    $("new-picture").replaceChildren(...buttons);
+    showPictureTiles($("new-picture"), pictures, buttons);
   }
 
   // ✏️ on a player: pick another picture for them; their name and stars stay
@@ -252,7 +289,7 @@ export class Players {
       return button;
     });
     $("change-title").textContent = t("A new picture for {name}", { name: profile.name });
-    $("change-grid").replaceChildren(...buttons);
+    showPictureTiles($("change-grid"), pictures, buttons);
     $("change-error").textContent = "";
     $("change-picture").hidden = false;
     $("new-player").hidden = true; // one thing at a time: no "fill out this field" for the name
@@ -367,6 +404,7 @@ export class Players {
   }
 
   async renderReports() {
+    await loadConcepts(); // the ideas' names, in course order with the report's rows
     const data = await api.profiles();
     if (!data.profiles.length) {
       $("reports").replaceChildren(el("p", {}, t("No players yet.")));

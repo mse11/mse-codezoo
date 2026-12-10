@@ -3,8 +3,7 @@
   "title": "A race for the count",
   "module": "concurrency",
   "concepts": [
-    "race condition",
-    "asyncio.Lock"
+    "locks"
   ],
   "animal": "monkey",
   "world": {

@@ -3,8 +3,7 @@
   "title": "A plan of pairs",
   "module": "collections",
   "concepts": [
-    "tuples",
-    "unpacking"
+    "tuples"
   ],
   "animal": "monkey",
   "world": {

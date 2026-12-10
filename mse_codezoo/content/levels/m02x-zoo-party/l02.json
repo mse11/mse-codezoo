@@ -1,0 +1,51 @@
+{
+  "id": "party-l02",
+  "title": "First notes",
+  "module": "zoo-party",
+  "concepts": [
+    "call",
+    "music"
+  ],
+  "animal": "monkey",
+  "world": {
+    "tiles": [
+      "..."
+    ],
+    "start": [
+      1,
+      0,
+      "south"
+    ]
+  },
+  "goal": {
+    "type": "tune",
+    "sounds": [
+      "C",
+      "D",
+      "E"
+    ]
+  },
+  "constraints": {
+    "maxLines": 3
+  },
+  "unlockedBlocks": [
+    "play",
+    "dance"
+  ],
+  "hints": [
+    "Play three notes, one after another: first C, then D, then E.",
+    "Each play block plays one note. Type the note's letter into it.",
+    "play(\"C\"), play(\"D\"), play(\"E\")"
+  ],
+  "mode": "blocks_only",
+  "i18n": {
+    "sk": {
+      "title": "Prvé tóny",
+      "hints": [
+        "Zahraj tri tóny po sebe: najprv C, potom D, potom E.",
+        "Každý blok zahraj zahrá jeden tón. Napíš doň písmeno tónu.",
+        "play(\"C\"), play(\"D\"), play(\"E\")"
+      ]
+    }
+  }
+}

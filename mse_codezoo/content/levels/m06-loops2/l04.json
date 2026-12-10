@@ -4,7 +4,7 @@
   "module": "loops-2",
   "concepts": [
     "for",
-    "nested loops"
+    "nested_loops"
   ],
   "animal": "monkey",
   "world": {

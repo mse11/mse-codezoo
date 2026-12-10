@@ -3,8 +3,8 @@
   "title": "Stung! (TaskGroup)",
   "module": "concurrency",
   "concepts": [
-    "asyncio.TaskGroup",
-    "except*"
+    "async",
+    "exception_groups"
   ],
   "animal": "octopus",
   "signature": true,

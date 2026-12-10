@@ -3,7 +3,7 @@
   "title": "Text is not a number",
   "module": "errors",
   "concepts": [
-    "types",
+    "type",
     "debugging"
   ],
   "animal": "monkey",

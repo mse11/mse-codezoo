@@ -21,7 +21,13 @@ world's ``items`` list.
 Some tricks take time: the octopus's ``await reach(arm)`` stretches one of its eight arms
 while the other arms keep working, and ``stretch(arm)`` does the same for threads. A world
 can also hold answers for ``input()`` (``inputs``), files for ``open()`` (``data``) and
-whether threads share the GIL (``gil``). Standard library only.
+whether threads share the GIL (``gil``).
+
+Every animal can also have fun, wherever it stands (the "Zoo party" levels and the victory
+dance): ``dance("hop")`` (a ``dance`` event; moves in DANCE_MOVES), ``play("C")`` a note
+in the animal's own instrument (``note``), ``drum("boom")`` (``drum``) and ``rest()``
+(``rest``). They never move the animal off its square, keep the same names for every
+animal, and a run may hold at most MAX_FUN of them. Standard library only.
 """
 
 from __future__ import annotations
@@ -81,6 +87,36 @@ MISS_LOOK = 5  # how far a missed grab looks for the item the animal was after
 SIDE_TURN = {"ahead": 0, "behind": 2, "left": -1, "right": 1}
 SIDES = (("left", -1), ("ahead", 0), ("right", 1))
 MAX_SAY = 200
+# --- fun for every animal: dancing and making music --------------------------------------
+# Same names for every animal (packs don't rename them), and not in Pack.all_actions(), so
+# a program's own `def dance(...)` is still the program's own command in blocks too.
+FUN_ACTIONS = ("dance", "play", "drum", "rest")
+DANCE_MOVES = ("hop", "spin", "wiggle", "bow")
+DRUMS = ("boom", "tick", "clap", "shaker")
+# notes from C3 to B5 (about 131 to 988 Hz: comfortable, never shrill); "H" is the Slovak
+# name of B. A note is its letter, and its octave when it isn't the middle one: "C", "C5".
+NOTE_STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11, "H": 11}
+NOTE_OCTAVES = (3, 4, 5)
+MAX_BEATS = 4
+MAX_FUN = 64  # dances, notes, drums and rests in one run: a long song, not an endless one
+
+
+def parse_note(value: Any) -> tuple[str, float] | None:
+    """``"c5"`` -> ``("C5", 523.25)``; ``"H"`` -> ``("B", 493.88)``; None if it isn't a note."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().upper()
+    if not 1 <= len(text) <= 2 or text[0] not in NOTE_STEPS:
+        return None
+    octave = 4
+    if len(text) == 2:
+        if not text[1].isdigit() or int(text[1]) not in NOTE_OCTAVES:
+            return None
+        octave = int(text[1])
+    letter = "B" if text[0] == "H" else text[0]
+    midi = 12 * (octave + 1) + NOTE_STEPS[letter]
+    freq = round(440 * 2 ** ((midi - 69) / 12), 2)
+    return (letter if octave == 4 else f"{letter}{octave}"), freq
 
 
 class CrackError(Exception):
@@ -262,6 +298,8 @@ class World:
         self.timed: list[Timed] = []
         self.printed: list[str] = []  # the program's output, filled in after the run
         self.misses: list[dict[str, Any]] = []  # grab() where there was nothing to grab
+        self.danced: list[str] = []  # dance moves, in order: ["hop", "spin"]
+        self.played: list[str] = []  # notes, drums and rests, in order: ["C", "boom", "rest"]
 
     @classmethod
     def from_spec(cls, spec: dict[str, Any], pack: Pack = DEFAULT_PACK) -> World:
@@ -333,10 +371,10 @@ class World:
     # --- actions (called by learner programs) ----------------------------------
 
     def actions(self) -> dict[str, Callable[..., Any]]:
-        """Callable actions, sensors and tricks under the pack's names, plus ``CrackError``."""
-        found: dict[str, Any] = {
-            self.pack.action_name(n): getattr(self, n) for n in self.pack.all_actions()
-        }
+        """Callable actions, sensors and tricks under the pack's names, plus ``CrackError``
+        and the fun every animal has (``dance``, ``play``, ``drum``, ``rest``)."""
+        found: dict[str, Any] = {name: getattr(self, name) for name in FUN_ACTIONS}
+        found |= {self.pack.action_name(n): getattr(self, n) for n in self.pack.all_actions()}
         if "slide" in self.pack.tricks or self.terrain_used(THIN_ICE):
             found["CrackError"] = CrackError
         return found
@@ -452,6 +490,81 @@ class World:
         said = str(text)[:MAX_SAY]
         self.said.append(said)
         self.events.append({"type": "say", "text": said})
+
+    # --- fun: every animal dances and plays music, right where it stands ----------------
+
+    def _fun(self, event: dict[str, Any]) -> None:
+        if len(self.danced) + len(self.played) >= MAX_FUN:
+            raise LearnerError(
+                t(
+                    "What a long show! The {animal} can dance and play {max} times in one go.",
+                    animal=self.pack.animal_name(),
+                    max=MAX_FUN,
+                ),
+                kind="other",
+            )
+        self.events.append(event)
+
+    def _beats(self, example: str, beats: Any) -> int:
+        """``example``: the command with 2 beats, as the message shows it."""
+        if isinstance(beats, bool) or not isinstance(beats, int) or not 1 <= beats <= MAX_BEATS:
+            raise LearnerError(
+                t(
+                    "A sound lasts 1 to {max} beats, like `{example}`.",
+                    max=MAX_BEATS,
+                    example=example,
+                ),
+                kind="type",
+            )
+        return beats
+
+    def dance(self, move: Any = "hop") -> None:
+        """A dance move on the spot: ``dance("spin")``."""
+        if move not in DANCE_MOVES:
+            raise LearnerError(
+                t(
+                    '`dance` knows these moves: {moves}. Try `dance("hop")`.',
+                    moves=", ".join(f'"{m}"' for m in DANCE_MOVES),
+                ),
+                kind="type",
+            )
+        self._fun({"type": "dance", "move": move})
+        self.danced.append(move)
+
+    def play(self, note: Any = "C", beats: Any = 1) -> None:
+        """One note in the animal's own instrument: ``play("C")``, ``play("G", 2)``."""
+        parsed = parse_note(note)
+        if parsed is None:
+            raise LearnerError(
+                t(
+                    '`play` needs a note from "C" to "B", like `play("C")`, '
+                    'or a lower or higher one like `play("C3")` or `play("C5")`.'
+                ),
+                kind="type",
+            )
+        beats = self._beats('play("G", 2)', beats)
+        name, freq = parsed
+        self._fun({"type": "note", "note": name, "freq": freq, "beats": beats})
+        self.played.append(name)
+
+    def drum(self, sound: Any = "boom") -> None:
+        """A drum beat: ``drum("boom")``, ``drum("tick")``, ``drum("clap")``, ``drum("shaker")``."""
+        if sound not in DRUMS:
+            raise LearnerError(
+                t(
+                    '`drum` knows these sounds: {sounds}. Try `drum("boom")`.',
+                    sounds=", ".join(f'"{s}"' for s in DRUMS),
+                ),
+                kind="type",
+            )
+        self._fun({"type": "drum", "sound": sound})
+        self.played.append(sound)
+
+    def rest(self, beats: Any = 1) -> None:
+        """A quiet pause in the music: ``rest()``, ``rest(2)``."""
+        beats = self._beats("rest(2)", beats)
+        self._fun({"type": "rest", "beats": beats})
+        self.played.append("rest")
 
     # --- tricks: only animals whose pack lists them have these ---------------------------
 

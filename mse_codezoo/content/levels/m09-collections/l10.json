@@ -4,7 +4,8 @@
   "module": "collections",
   "concepts": [
     "dictionaries",
-    "while"
+    "while",
+    "nested_loops"
   ],
   "animal": "beaver",
   "signature": true,

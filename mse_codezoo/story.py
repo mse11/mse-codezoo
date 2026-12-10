@@ -45,6 +45,7 @@ TERRAIN_STYLE = {
     "o": ("#fde2e2", "👁"),
     "=": ("#c79a6b", ""),
 }
+MUSIC = ("note", "drum", "rest")  # the Zoo party's sounds: a run of them is one sentence
 
 
 def narrate(data: dict[str, Any], pack: Pack) -> list[tuple[str, list[dict[str, Any]]]]:
@@ -82,6 +83,21 @@ def narrate(data: dict[str, Any], pack: Pack) -> list[tuple[str, list[dict[str, 
             beats.append((text, list(done)))
             i = j
             continue
+        if kind in MUSIC:
+            # a run of notes, drums and rests is one line of the story: the tune itself
+            j = i
+            while j < len(events) and events[j]["type"] in MUSIC:
+                j += 1
+            done += events[i:j]
+            sounds = [
+                e["note"] if e["type"] == "note" else e["sound"]
+                for e in events[i:j]
+                if e["type"] != "rest"
+            ]
+            if sounds:
+                beats.append((t("It made music: {sounds}.", sounds=" ".join(sounds)), list(done)))
+            i = j
+            continue
         done.append(event)
         text = None
         match kind:
@@ -110,6 +126,8 @@ def narrate(data: dict[str, Any], pack: Pack) -> list[tuple[str, list[dict[str, 
                 text = t("It built a {noun} into the dam.", noun=pack.noun(event["item"]))
             case "hide":
                 text = t("It hid, quiet as a mouse.")
+            case "dance":
+                text = t("It danced: {move}!", move=event["move"])
             case "call" if event.get("depth") == 1:
                 text = t("It used its trick `{name}`.", name=event["name"])
         if text:

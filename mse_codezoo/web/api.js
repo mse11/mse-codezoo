@@ -2,7 +2,7 @@
 // Every request carries the interface language, so titles, hints and messages match it.
 
 import { rememberArt } from "./art.js";
-import { lang, t } from "./i18n.js";
+import { lang, setConcepts, t } from "./i18n.js";
 
 // The Python release programs are written for (null: the newest the engine can read).
 let python = null;
@@ -39,8 +39,19 @@ let teacherKey = stored(localStorage, TEACHER_KEY); // the teacher's own compute
 export function setClassCode(code) {
   classCode = code || null;
   store(localStorage, CLASS_KEY, classCode);
+  // pages that ask the hub with plain fetch (speech.js: the natural voices) ask again now
+  window.dispatchEvent(new Event("codezoo-class"));
 }
 export const getClassCode = () => classCode;
+
+// What lets a request through on a classroom hub: the class code, and on the teacher's
+// computer the teacher's key. For call() below and for plain fetches (speech.js).
+export function hubHeaders() {
+  const headers = {};
+  if (classCode) headers["X-Class-Code"] = classCode;
+  if (teacherKey) headers["X-Teacher-Token"] = teacherKey;
+  return headers;
+}
 
 export function setTeacherKey(key) {
   teacherKey = key || null;
@@ -66,9 +77,7 @@ async function call(method, path, body) {
     }
     return data;
   }
-  const options = { method, headers: {} };
-  if (classCode) options.headers["X-Class-Code"] = classCode;
-  if (teacherKey) options.headers["X-Teacher-Token"] = teacherKey;
+  const options = { method, headers: hubHeaders() };
   const separator = path.includes("?") ? "&" : "?";
   let url = `${path}${separator}lang=${encodeURIComponent(lang())}`;
   if (python) url += `&python=${encodeURIComponent(python)}`;
@@ -143,6 +152,24 @@ if (!offline) {
 
 const gameRef = (game) => (typeof game === "string" ? { game } : game);
 
+// The concept map (content/concepts.json), asked for once per page: its names go to i18n.js,
+// whose concept(id) then names an idea in the current language. Pages that show ideas await
+// this before drawing them; if it can't be had, the ideas show their ids and it is asked again.
+let conceptsOnce = null;
+export function loadConcepts() {
+  conceptsOnce ??= call("GET", "/api/concepts").then(
+    (map) => {
+      setConcepts(map);
+      return map;
+    },
+    () => {
+      conceptsOnce = null;
+      return null;
+    },
+  );
+  return conceptsOnce;
+}
+
 export const api = {
   info: () => call("GET", "/api/info"),
   levels: (animal) => call("GET", `/api/levels${animal ? `?animal=${encodeURIComponent(animal)}` : ""}`),
@@ -164,6 +191,8 @@ export const api = {
   checkLevel: (level, solution) => call("POST", "/api/levels/check", { level, solution }),
   previewLevel: (level, animal) => call("POST", "/api/levels/preview", { level, animal }),
   story: (run) => call("POST", "/api/story", { run }),
+  // Zoo party: the kept victory dance, run again on a square of its own (dance.py)
+  dance: (source, animal) => call("POST", "/api/dance", { source, animal }),
 
   // game mode (phase 8): the running game stays in the engine between ticks
   games: () => call("GET", "/api/games"),

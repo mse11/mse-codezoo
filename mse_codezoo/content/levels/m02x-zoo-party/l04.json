@@ -1,0 +1,62 @@
+{
+  "id": "party-l04",
+  "title": "Drum loop",
+  "module": "zoo-party",
+  "concepts": [
+    "for",
+    "range",
+    "music"
+  ],
+  "animal": "monkey",
+  "world": {
+    "tiles": [
+      "..."
+    ],
+    "start": [
+      1,
+      0,
+      "south"
+    ]
+  },
+  "goal": {
+    "type": "tune",
+    "sounds": [
+      "boom",
+      "tick",
+      "boom",
+      "tick",
+      "boom",
+      "tick",
+      "boom",
+      "tick"
+    ]
+  },
+  "constraints": {
+    "maxLines": 3,
+    "mustUse": [
+      "For"
+    ]
+  },
+  "unlockedBlocks": [
+    "drum",
+    "rest",
+    "play",
+    "for_range"
+  ],
+  "hints": [
+    "boom, tick, boom, tick... the same two beats again and again: that's a loop!",
+    "Put drum(\"boom\") and drum(\"tick\") inside a repeat block.",
+    "Repeat 4 times: drum(\"boom\"), drum(\"tick\")."
+  ],
+  "mode": "blocks_only",
+  "i18n": {
+    "sk": {
+      "title": "Bubnová slučka",
+      "hints": [
+        "boom, tick, boom, tick... stále tie isté dva údery: to je cyklus!",
+        "Vlož drum(\"boom\") a drum(\"tick\") do bloku opakuj.",
+        "Opakuj 4-krát: drum(\"boom\"), drum(\"tick\")."
+      ]
+    }
+  }
+}

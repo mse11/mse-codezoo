@@ -3,8 +3,7 @@
   "title": "lambda sorts the logs",
   "module": "comprehensions-and-generators",
   "concepts": [
-    "lambda",
-    "sorted"
+    "lambda"
   ],
   "animal": "monkey",
   "world": {

@@ -3,7 +3,7 @@
   "title": "The owl turns its head",
   "module": "collections",
   "concepts": [
-    "dict"
+    "dictionaries"
   ],
   "animal": "owl",
   "signature": true,
