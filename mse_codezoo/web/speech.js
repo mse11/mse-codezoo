@@ -90,6 +90,18 @@ export function prepareNaturalVoice(code = lang()) {
   return hasNaturalVoice(code) ? prepare(naturalVoice(code)) : Promise.resolve(false);
 }
 
+// The natural voice's WAV for `text`, at the chosen speed, made but not played: a tutorial
+// video's narrator (tutor.js). Waits a little for the server's voice list, which arrives
+// after the page opens; null when the language has no natural voice.
+export async function synthesize(text, code = lang()) {
+  for (let tries = 0; !hasNaturalVoice(code) && tries < 50; tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  const voice = naturalVoice(code);
+  if (!voice || !(await prepare(voice))) return null;
+  return say(voice, sentence(speakable(text)), speed().pace);
+}
+
 function naturalVoice(code = lang()) {
   const files = naturalFiles[code];
   return files ? { name: naturalNames[code] || code, ...files } : null;

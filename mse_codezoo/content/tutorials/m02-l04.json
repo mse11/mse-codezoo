@@ -1,0 +1,36 @@
+{
+  "level": "m02-l04",
+  "steps": [
+    {"say": {"sk": "Ahoj! Dnes spolu opravíme jeden cyklus.", "en": "Hi! Today we'll fix a loop together."}},
+    {"say": "@goal", "point": {"element": "#goal"}},
+    {
+      "say": {
+        "sk": "Pozrime sa na program. Tento cyklus trikrát zopakuje: urob krok a zober banán.",
+        "en": "Let's look at the program. This loop repeats three times: take a step and grab a banana."
+      },
+      "point": {"block": "cz_repeat"}
+    },
+    {"say": {"sk": "Skúsme ho spustiť.", "en": "Let's run it."}, "click": {"button": "run"}},
+    {"wait": "run"},
+    {"pause": 0.8},
+    {"say": {"sk": "Ups! Jeden banán zostal ležať.", "en": "Oops! One banana is still there."}, "point": {"element": "#stage"}},
+    {
+      "say": {
+        "sk": "Spočítajme banány. Jeden, dva, tri, štyri. Sú štyri, ale cyklus beží len trikrát.",
+        "en": "Let's count the bananas. One, two, three, four. There are four, but the loop runs only three times."
+      }
+    },
+    {
+      "say": {"sk": "Zmeníme trojku na štvorku.", "en": "Let's change the three into a four."},
+      "edit": {"block": "cz_repeat", "input": "COUNT"},
+      "value": "4"
+    },
+    {"say": {"sk": "Aj kód v Pythone sa zmenil.", "en": "The Python code changed too."}, "point": {"element": "#code"}},
+    {"click": {"button": "reset"}},
+    {"say": {"sk": "Spustíme to znova.", "en": "Let's run it again."}, "click": {"button": "run"}},
+    {"wait": "run"},
+    {"pause": 0.8},
+    {"say": {"sk": "Hurá! Opička pozbierala všetky banány.", "en": "Hooray! The monkey collected every banana."}},
+    {"pause": 2.5}
+  ]
+}

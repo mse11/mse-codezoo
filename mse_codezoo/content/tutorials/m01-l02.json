@@ -1,0 +1,34 @@
+{
+  "level": "m01-l02",
+  "steps": [
+    {"say": {"sk": "Ahoj! Poďme spolu zahnúť za roh.", "en": "Hi! Let's turn the corner together."}},
+    {"say": "@goal", "point": {"element": "#stage"}},
+    {
+      "say": {"sk": "Najprv dva kroky doprava. Vezmeme blok krok.", "en": "First, two steps to the right. Let's take the step block."},
+      "drag": {"from": {"palette": "cz_step"}, "to": {"workspace": true}}
+    },
+    {
+      "say": {"sk": "Jeden krok nestačí, tak zmeníme jednotku na dvojku.", "en": "One step is not enough, so let's change the one into a two."},
+      "edit": {"block": "cz_step", "input": "N"},
+      "value": "2"
+    },
+    {
+      "say": {"sk": "Teraz sa otočíme doprava, smerom dole.", "en": "Now we turn right, to face down."},
+      "drag": {"from": {"palette": "cz_turn_right"}, "to": {"below": "cz_step"}}
+    },
+    {
+      "say": {"sk": "A znova dva kroky.", "en": "And two steps again."},
+      "drag": {"from": {"palette": "cz_step"}, "to": {"below": "cz_step", "nth": 0}}
+    },
+    {"edit": {"block": "cz_step", "nth": -1, "input": "N"}, "value": "2"},
+    {
+      "say": {"sk": "Nakoniec banán zoberieme.", "en": "Finally, we grab the banana."},
+      "drag": {"from": {"palette": "cz_grab"}, "to": {"below": "cz_step", "nth": 0}}
+    },
+    {"say": {"sk": "Spustíme to.", "en": "Let's run it."}, "click": {"button": "run"}},
+    {"wait": "run"},
+    {"pause": 0.8},
+    {"say": {"sk": "Výborne! Program funguje.", "en": "Well done! The program works."}},
+    {"pause": 2.5}
+  ]
+}

@@ -60,7 +60,7 @@ HELP_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Print and share", ("story", "cards", "graduate")),
     ("At home (grown-ups)", ("profile", "parent", "voices")),
     ("In the classroom", ("teacher", "class", "pilot")),
-    ("Make content", ("levels", "world", "blocks", "translations", "icons")),
+    ("Make content", ("levels", "world", "blocks", "translations", "icons", "tutorial")),
     ("For developers", ("schema", "build-web")),
 )
 
@@ -504,6 +504,79 @@ def serve(
         click.echo("\nBye!")
     finally:
         server.server_close()
+
+
+@main.command()
+@click.option("--level", "level_id", help="The level (an id such as m02-l04).")
+@click.option("--lang", default="sk", show_default=True, help="The narrator's language.")
+@click.option(
+    "--out",
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="The video file (default: <level>-<lang>.mp4 here); subtitles go beside it (.srt).",
+)
+@click.option(
+    "--set",
+    "pairs",
+    multiple=True,
+    metavar="NAME=VALUE",
+    help="A visual setting, such as view=3d or theme=night-safari (repeat for several).",
+)
+@click.option(
+    "--config",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Visual settings from a JSON file ({\"view\": \"3d\", ...}); --set wins over it.",
+)
+@click.option("--view", type=click.Choice(["2d", "3d"]), help="Short for --set view=...")
+@click.option("--list-settings", is_flag=True, help="Show every visual setting and stop.")
+@click.option("--headed", is_flag=True, help="Show the browser while it records, with sound.")
+@click.option("--seed", default=1, show_default=True, help="Changes how the hand moves.")
+def tutorial(
+    level_id: str | None,
+    lang: str,
+    out: Path | None,
+    pairs: tuple[str, ...],
+    config: Path | None,
+    view: str | None,
+    list_settings: bool,
+    headed: bool,
+    seed: int,
+) -> None:
+    """Record a level's tutorial video: the level solved on the screen, with a narrator.
+
+    The script is content/tutorials/<level>.json. How the page looks (2D or 3D, colours,
+    panes, zoom...) comes from the script's "settings", then --config, then --set.
+    Needs the tutorial extra: uv sync --extra tutorial
+    """
+    from mse_codezoo import tutorial as tutorials
+    from mse_codezoo import tutorial_settings as looks
+
+    if list_settings:
+        click.echo(looks.listing())
+        return
+    if not level_id:
+        raise click.UsageError("Missing option '--level'.")
+    layers = []
+    try:
+        if config:
+            layer = json.loads(config.read_text(encoding="utf-8"))
+            if not isinstance(layer, dict):
+                raise looks.SettingError(f"{config.name}: a JSON object of settings")
+            layers.append(layer)
+        cli_layer = looks.from_pairs(pairs)
+        if view:
+            cli_layer["view"] = view
+        layers.append(cli_layer)
+        looks.resolve(*layers)  # a wrong setting stops here, before the browser opens
+    except (looks.SettingError, json.JSONDecodeError) as exc:
+        raise click.ClickException(str(exc)) from None
+    out = out or Path(f"{level_id}-{lang}.mp4")
+    try:
+        made = tutorials.record(
+            level_id, lang, out, headed=headed, settings=tuple(layers), seed=seed, log=click.echo
+        )
+    except tutorials.TutorialError as exc:
+        raise click.ClickException(str(exc)) from None
+    click.echo(f"Saved {made} and {made.with_suffix('.srt')}")
 
 
 def _cannot_listen(host: str, port: int, exc: OSError) -> str:

@@ -39,6 +39,8 @@ const PYTHON_KEY = "codezoo.python";
 const BLOCK_FILTER_KEY = "codezoo.blockFilter";
 const BLOCK_FILTERS = ["solution", "needed", "soFar", "all"];
 let allowedFilters = BLOCK_FILTERS;
+// ?tutor in the address: `codezoo tutorial` is recording a tutorial video (tutor.js)
+const TUTOR = new URLSearchParams(location.search).has("tutor");
 
 setLang(initialLang(), { save: false });
 
@@ -2140,6 +2142,12 @@ async function start() {
     // any level in the address; Cub mode (known once the player is) moves on if it isn't theirs
     const first = visibleLevels().find((l) => l.assigned) || visibleLevels()[0]; // today's first
     await loadLevel(state.levels.some((l) => l.id === wanted) ? wanted : first.id);
+  }
+  if (TUTOR) {
+    // a tutorial video being recorded (tutor.js): no player, so nothing is saved
+    const { setupTutor } = await import("./tutor.js");
+    setupTutor({ state, blocks, goalSpeech });
+    return;
   }
   if (!inClass) await players.start(); // in a class, joining picked the player
 }

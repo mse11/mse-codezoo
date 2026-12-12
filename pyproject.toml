@@ -10,6 +10,13 @@ dependencies = [
     "click>=8.5.1",
 ]
 
+[project.optional-dependencies]
+# `codezoo tutorial`: records a level's tutorial video (a browser and ffmpeg)
+tutorial = [
+    "imageio-ffmpeg>=0.8.2",
+    "playwright>=1.66.0",
+]
+
 [project.scripts]
 codezoo = "mse_codezoo.cli:main"
 
