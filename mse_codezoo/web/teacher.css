@@ -103,3 +103,41 @@ html[data-motion="reduce"] #t-save-levels.attention { animation: none; }
 .t-own-manage { margin: 0.4rem 0; }
 .t-own-manage > summary { cursor: pointer; }
 .t-levels-save { margin-top: 0.8rem; }
+
+/* "Look": a child's program, as their page last sent it (teacher.js openWatch) */
+.t-watch-run.ok { color: var(--ok, #2e9e5b); }
+.t-watch-run.err { color: var(--err, #d64545); }
+.t-watch-code {
+  margin: 0; padding: 0.6rem 0.6rem 0.6rem 3.2rem; max-height: 60vh; overflow: auto;
+  font: 0.95rem/1.45 ui-monospace, Consolas, monospace; white-space: pre;
+  background: rgba(127, 127, 127, 0.1); border-radius: 8px;
+}
+.t-watch-code li::marker { color: rgba(127, 127, 127, 0.8); }
+.t-watch-code li.bad { background: rgba(214, 69, 69, 0.18); }
+
+/* "Look" with the child's screen: the whole window's size and no more; the screen on top
+   takes the room that is left (scaled to fit it, teacher.js fitScreen), program and chat
+   side by side below, each scrolling on its own */
+.dialog.t-watch { width: min(90rem, calc(100vw - 32px)); height: calc(100vh - 32px); max-height: calc(100vh - 32px); box-sizing: border-box; padding: 0.8rem 1.1rem; }
+.dialog.t-watch[open] { display: flex; flex-direction: column; overflow: hidden; }
+.dialog.t-watch h2 { margin: 0 0 0.2rem; flex: none; }
+.dialog.t-watch h3 { margin: 0.2rem 0 0.4rem; }
+.dialog.t-watch #t-screen-note, .dialog.t-watch .dialog-buttons { flex: none; margin-top: 0.4rem; }
+.t-screen { position: relative; flex: 1 1 0; min-height: 8rem; overflow: hidden; border-radius: 8px; border: 1px solid rgba(127, 127, 127, 0.4); margin-bottom: 0.6rem; }
+.t-screen[hidden] { display: none; }
+.t-screen-frame {
+  position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0;
+  visibility: hidden; pointer-events: none; background: var(--bg, #fff);
+}
+.t-screen-frame.shown { visibility: visible; }
+.t-watch-columns { flex: none; height: clamp(11rem, 32vh, 20rem); display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; }
+.t-watch-columns > div { display: flex; flex-direction: column; min-height: 0; }
+.t-watch-columns #t-watch-body { flex: 1; min-height: 0; overflow: auto; }
+.t-watch-columns .t-watch-code { max-height: none; }
+.t-watch-columns #t-chat-list { flex: 1; min-height: 0; max-height: none; margin-bottom: 0.4rem; }
+.t-watch-columns #t-chat-error { min-height: 0; }
+/* no copy of the screen yet: program and chat use the room */
+.t-screen[hidden] + .t-watch-columns { flex: 1 1 0; height: auto; }
+@media (max-width: 800px) {
+  .t-watch-columns { height: 45vh; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+}

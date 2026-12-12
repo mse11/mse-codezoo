@@ -53,6 +53,7 @@ const state = {
   text: "",
   sourceMap: {}, // statement id -> {line, ...} in the current text
   run: null, // last run result from the engine
+  lastRun: null, // {level, text, summary} of the last run, for the teacher's "Watch" (screenNow)
   stepIndex: 0,
   playing: false,
   token: 0, // bumps to cancel playback
@@ -150,6 +151,9 @@ const players = new Players({ onChoose: playerChosen, onSettingsChanged: checkTo
 // on a classroom hub (`codezoo class serve`); stays unused at home
 const classroom = new Classroom({
   players,
+  // the teacher's "Look" copies the page (snapshot.js); the 3D stage gives a frame of its own
+  snapshotFrames: async () =>
+    stage3d && stage === stage3d ? new Map([[stage3d.renderer.domElement, await stage3d.frame()]]) : new Map(),
   onLevelsChanged: refreshLevels,
   onPause: stopPlayback,
   onViews: applyViews,
@@ -1289,6 +1293,31 @@ function invalidateRun({ keepPlace = false } = {}) {
   if (state.askAnswer) state.askAnswer.textContent = "";
   updateButtons();
   showStart();
+  classroom.screenChanged(screenNow);
+}
+
+// What the teacher sees with "Watch" (classroom.js): the open level, the program, and how
+// its last run went ("changed" once the program is no longer the one that ran).
+function screenNow() {
+  const level = state.level;
+  const ran = state.lastRun;
+  return {
+    level: level?.id || "",
+    title: level?.title || "",
+    animal: level?.pack?.animalName || "",
+    text: state.text,
+    run: ran?.level === level?.id ? { ...ran.summary, changed: ran.text !== state.text } : null,
+  };
+}
+
+function runSummary(run) {
+  const check = run.check;
+  return {
+    solved: Boolean(check?.solved),
+    stars: check ? check.stars.filter((s) => s.earned).length : 0,
+    message: check ? check.message : t("Python can't read this program yet. Look under the code."),
+    line: run.error?.line || null,
+  };
 }
 
 // The call stack as nested burrows: one box for every function that is still running.
@@ -1477,6 +1506,8 @@ async function ensureRun() {
     ? await api.runLevelData(state.shared, state.text, state.variant)
     : await api.run(state.level.id, state.text, state.player?.id, state.variant, { animal: state.level.pack.id, hints: state.hintsShown, watch: state.watchExpressions });
   state.run = result;
+  state.lastRun = { level: state.level.id, text: state.text, summary: runSummary(result) };
+  classroom.screenChanged(screenNow);
   state.stepIndex = 0;
   renderLanes(result);
   showDiagnostics(result.diagnostics || []);

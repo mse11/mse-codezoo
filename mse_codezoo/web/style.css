@@ -1300,6 +1300,42 @@ html[data-motion="reduce"] .stage-svg .ghost-target, html[data-motion="reduce"] 
   display: none;
 }
 
+/* the chat between the teacher and a child (classroom.js, teacher.js): theirs on the left,
+   mine on the right */
+.chat-list {
+  list-style: none; margin: 0 0 0.6rem; padding: 0.5rem; max-height: 40vh; overflow: auto;
+  display: flex; flex-direction: column; gap: 0.4rem;
+  background: rgba(127, 127, 127, 0.1); border-radius: 8px;
+}
+.chat-message { max-width: 80%; padding: 0.35rem 0.6rem; border-radius: 10px; background: var(--panel, rgba(127, 127, 127, 0.18)); }
+.chat-message .chat-who { display: block; font-size: 0.75em; opacity: 0.7; }
+.chat-message .chat-text { overflow-wrap: anywhere; }
+#chat-list .from-child, #t-chat-list .from-teacher { align-self: flex-end; background: rgba(46, 158, 91, 0.22); }
+.chat-quick { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.chat-form { display: flex; gap: 0.4rem; }
+.chat-form input { flex: 1; min-width: 0; }
+.chat-form[hidden] { display: none; }
+/* the child's chat can be dragged by its title (classroom.js makeDraggable); the page behind
+   stays easy to see */
+.drag-handle { cursor: grab; touch-action: none; user-select: none; }
+.drag-handle.dragging { cursor: grabbing; }
+.drag-grip { opacity: 0.6; }
+#chat-dialog::backdrop { background: rgba(0, 0, 0, 0.15); }
+/* the teacher wrote: the chat button's border blinks until the child opens the chat
+   (with less motion it stays lit instead) */
+#chat-button.chat-new { animation: chat-blink 1s ease-in-out infinite; border-color: var(--err); }
+@keyframes chat-blink {
+  50% { border-color: transparent; box-shadow: 0 0 0 3px color-mix(in srgb, var(--err) 45%, transparent); }
+}
+html[data-motion="reduce"] #chat-button.chat-new { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--err) 45%, transparent); }
+/* a picture or a sound from the teacher, in a chat message */
+.chat-file { display: flex; flex-direction: column; gap: 0.3rem; }
+.chat-picture { max-width: 100%; max-height: 40vh; border-radius: 8px; object-fit: contain; }
+.chat-sound { width: min(18rem, 100%); }
+.chat-file-name { font-size: 0.8em; opacity: 0.75; overflow-wrap: anywhere; }
+.chat-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.chat-tools button.recording { background: var(--err); color: #fff; }
+
 .gallery {
   display: grid;
   gap: 8px;

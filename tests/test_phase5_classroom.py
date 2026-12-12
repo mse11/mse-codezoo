@@ -224,6 +224,141 @@ def test_teacher_routes_need_the_teacher_key(hub_server):
     assert call(base, "/api/levels", key=hub.teacher_token)[0] == 200
 
 
+def test_the_teacher_looks_at_what_a_child_has_open(hub_server):
+    base, hub, _ = hub_server
+    _, me = call(base, "/api/class/me", {"picture": "fox"}, code=hub.code)
+    look = {"profile": me["id"]}
+    _, nothing = call(base, "/api/teacher/player/screen", look, key=hub.teacher_token)
+    assert nothing == {"screen": None, "snapshot": None}
+    screen = {
+        "profile": me["id"],
+        "level": "m01-l02",
+        "title": "Two steps",
+        "text": "step()\n" + "x" * 30_000,
+        "run": {"solved": False, "stars": 9, "message": "Not there yet", "line": 1, "changed": True},
+        "extra": "dropped",
+    }
+    assert call(base, "/api/class/screen", screen, code=hub.code)[0] == 200
+    # only the teacher may look
+    assert call(base, "/api/teacher/player/screen", look, code=hub.code)[0] == 403
+    _, seen = call(base, "/api/teacher/player/screen", look, key=hub.teacher_token)
+    seen = seen["screen"]
+    assert seen["level"] == "m01-l02" and seen["title"] == "Two steps"
+    assert seen["text"].startswith("step()\n") and len(seen["text"]) == 20_000
+    assert seen["run"] == {"solved": False, "stars": 0, "message": "Not there yet", "line": 1, "changed": True}
+    assert "extra" not in seen and seen["ago"] >= 0
+    # an unknown player can't send a screen; a removed one's screen is gone
+    assert call(base, "/api/class/screen", {**screen, "profile": "nobody"}, code=hub.code)[0] == 400
+    call(base, "/api/teacher/pause", {"paused": True}, key=hub.teacher_token)
+    call(base, "/api/teacher/player/remove", look, key=hub.teacher_token)
+    assert hub.screens == {}
+
+
+def test_a_child_sends_copies_of_their_page_only_while_the_teacher_looks(hub_server):
+    base, hub, _ = hub_server
+    _, me = call(base, "/api/class/me", {"picture": "fox"}, code=hub.code)
+    mine = {"profile": me["id"]}
+    state_path = f"/api/class/state?profile={me['id']}"
+    _, state = call(base, state_path, code=hub.code)
+    assert state["snapshot"] is False  # nobody looks: the page sends nothing
+    _, look = call(base, "/api/teacher/player/screen", mine, key=hub.teacher_token)
+    assert look["snapshot"] is None
+    _, state = call(base, state_path, code=hub.code)
+    assert state["snapshot"] is True
+    page = {**mine, "html": "<!DOCTYPE html><html><body>zoo</body></html>", "width": 1280, "height": -5}
+    assert call(base, "/api/class/snapshot", page, code=hub.code)[0] == 200
+    _, look = call(base, "/api/teacher/player/screen", mine, key=hub.teacher_token)
+    first = look["snapshot"]["id"]
+    _, copy = call(base, "/api/teacher/player/snapshot", mine, key=hub.teacher_token)
+    copy = copy["snapshot"]
+    assert copy["id"] == first and copy["html"].endswith("zoo</body></html>")
+    assert (copy["width"], copy["height"]) == (1280, 0)
+    # only the teacher sees the copies; a copy too big for the hub is refused
+    assert call(base, "/api/teacher/player/snapshot", mine, code=hub.code)[0] == 403
+    assert call(base, "/api/class/snapshot", {**page, "html": "x" * 2_000_000}, code=hub.code)[0] in (400, 413)
+    # the teacher stopped looking a while ago: the page stops sending
+    hub.looked[me["id"]] -= 60
+    _, state = call(base, state_path, code=hub.code)
+    assert state["snapshot"] is False
+    call(base, "/api/teacher/pause", {"paused": True}, key=hub.teacher_token)
+    call(base, "/api/teacher/player/remove", mine, key=hub.teacher_token)
+    assert hub.snapshots == {} and hub.looked == {}
+
+
+def test_the_teacher_sends_a_child_pictures_and_sounds(hub_server):
+    base, hub, _ = hub_server
+    _, me = call(base, "/api/class/me", {"picture": "fox"}, code=hub.code)
+    _, other = call(base, "/api/class/me", {"picture": "cat"}, code=hub.code)
+    mine = {"profile": me["id"]}
+    teacher = {"key": hub.teacher_token}
+    picture = {**mine, "kind": "image", "name": "  map.png ", "data": "data:image/png;base64,iVBORw0KGgo="}
+    status, sent = call(base, "/api/teacher/player/file", picture, **teacher)
+    assert status == 200 and sent["attachment"] == {"kind": "image", "name": "map.png"}
+    # the child sees the message with their state poll and fetches the picture itself
+    _, state = call(base, f"/api/class/state?profile={me['id']}", code=hub.code)
+    assert state["messages"][-1]["id"] == sent["id"] and "data" not in state["messages"][-1]
+    _, got = call(base, "/api/class/file", {**mine, "message": sent["id"]}, code=hub.code)
+    assert got["data"] == picture["data"]
+    _, again = call(base, "/api/teacher/player/file/get", {**mine, "message": sent["id"]}, **teacher)
+    assert again["data"] == picture["data"]
+    # not for another child; only pictures and sounds; not too big; only from the teacher
+    assert call(base, "/api/class/file", {"profile": other["id"], "message": sent["id"]}, code=hub.code)[0] == 400
+    assert call(base, "/api/teacher/player/file", {**picture, "kind": "video"}, **teacher)[0] == 400
+    assert call(base, "/api/teacher/player/file", {**picture, "kind": "audio"}, **teacher)[0] == 400
+    big = {**picture, "data": "data:image/png;base64," + "A" * 1_500_000}
+    assert call(base, "/api/teacher/player/file", big, **teacher)[0] in (400, 413)
+    assert call(base, "/api/teacher/player/file", picture, code=hub.code)[0] == 403
+    sound = {**mine, "kind": "audio", "name": "Voice message", "data": "data:audio/webm;base64,GkXfo0="}
+    assert call(base, "/api/teacher/player/file", sound, **teacher)[0] == 200
+    # only the newest files are kept; the rest say they are gone
+    for _ in range(12):
+        call(base, "/api/teacher/player/file", picture, **teacher)
+    assert len(hub.files) == 10
+    assert call(base, "/api/class/file", {**mine, "message": sent["id"]}, code=hub.code)[0] == 400
+    call(base, "/api/teacher/pause", {"paused": True}, **teacher)
+    call(base, "/api/teacher/player/remove", mine, **teacher)
+    assert hub.files == {}
+
+
+def test_the_teacher_and_a_child_chat(hub_server):
+    base, hub, store = hub_server
+    _, me = call(base, "/api/class/me", {"picture": "fox"}, code=hub.code)
+    mine = {"profile": me["id"]}
+    teacher = {"key": hub.teacher_token}
+    # a child taps a quick answer; the teacher sees one unread message on the players list
+    assert call(base, "/api/class/message", {**mine, "quick": "stuck"}, code=hub.code)[0] == 200
+    _, overview = call(base, "/api/teacher/overview", **teacher)
+    assert overview["players"][0]["unread"] == 1
+    # typing needs a class where children may type names (a workshop's default: no names)
+    names = store.find(hub.class_id).settings["names"]
+    status, _ = call(base, "/api/class/message", {**mine, "text": "help me"}, code=hub.code)
+    assert status == (200 if names else 400)
+    assert call(base, "/api/class/message", {**mine, "quick": "nonsense"}, code=hub.code)[0] == 400
+    # opening the chat marks it read; the teacher answers in free text, cut short
+    _, chat = call(base, "/api/teacher/player/messages", mine, **teacher)
+    assert chat["messages"][0]["from"] == "child" and chat["messages"][0]["quick"] == "stuck"
+    _, overview = call(base, "/api/teacher/overview", **teacher)
+    assert overview["players"][0]["unread"] == 0
+    status, sent = call(base, "/api/teacher/player/message", {**mine, "text": "  Try   a loop " + "!" * 400}, **teacher)
+    assert status == 200 and sent["from"] == "teacher" and sent["text"].startswith("Try a loop !")
+    assert len(sent["text"]) == 300
+    assert call(base, "/api/teacher/player/message", {**mine, "text": "   "}, **teacher)[0] == 400
+    # only the teacher sends as the teacher
+    assert call(base, "/api/teacher/player/message", {**mine, "text": "hi"}, code=hub.code)[0] == 403
+    # the child's page gets the chat with its state poll
+    _, state = call(base, f"/api/class/state?profile={me['id']}", code=hub.code)
+    assert state["messages"][-1]["text"] == sent["text"]
+    _, other = call(base, "/api/class/state", code=hub.code)
+    assert "messages" not in other
+    # the chat keeps the newest 50; a removed child's chat is gone
+    for _ in range(60):
+        call(base, "/api/class/message", {**mine, "quick": "ok"}, code=hub.code)
+    assert len(hub.chats[me["id"]]) == 50
+    call(base, "/api/teacher/pause", {"paused": True}, **teacher)
+    call(base, "/api/teacher/player/remove", mine, **teacher)
+    assert hub.chats == {} and hub.unread == {}
+
+
 def test_runs_count_for_the_class_player_and_the_teacher_sees_who_is_stuck(hub_server):
     base, hub, _ = hub_server
     _, me = call(base, "/api/class/me", {"picture": "fox"}, code=hub.code)

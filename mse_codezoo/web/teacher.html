@@ -186,6 +186,38 @@
     </div>
   </dialog>
 
+  <dialog id="t-watch-dialog" class="dialog wide t-watch" aria-labelledby="t-watch-name">
+    <h2 id="t-watch-name"></h2>
+    <p id="t-screen-note" class="note"></p>
+    <!-- the child's screen: still copies of their page, in frames that run no scripts -->
+    <div id="t-screen" class="t-screen" hidden>
+      <iframe class="t-screen-frame" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
+      <iframe class="t-screen-frame" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
+    </div>
+    <div class="t-watch-columns">
+      <div>
+        <h3 data-i18n>Program</h3>
+        <div id="t-watch-body" aria-live="polite"></div>
+      </div>
+      <div>
+        <h3 data-i18n>Chat</h3>
+        <ol id="t-chat-list" class="chat-list" aria-live="polite"></ol>
+        <form id="t-chat-form" class="chat-form">
+          <input id="t-chat-text" type="text" maxlength="300" autocomplete="off" data-i18n-placeholder="Write to this child" data-i18n-label="Write to this child">
+          <button type="submit" data-i18n>Send</button>
+        </form>
+        <!-- a picture, a sound file or a voice message for the child (teacher.js) -->
+        <div class="chat-tools">
+          <button type="button" id="t-chat-picture" class="small"><span aria-hidden="true">🖼️</span> <span data-i18n>Picture</span></button>
+          <button type="button" id="t-chat-sound" class="small"><span aria-hidden="true">🎵</span> <span data-i18n>Sound</span></button>
+          <button type="button" id="t-chat-record" class="small" hidden><span aria-hidden="true">🎙️</span> <span id="t-chat-record-label" data-i18n>Record</span></button>
+          <input type="file" id="t-chat-file" hidden>
+        </div>
+        <p id="t-chat-error" class="error" role="alert"></p>
+      </div>
+    </div>
+    <div class="dialog-buttons"><button type="button" id="t-watch-close" class="primary" data-i18n>Close</button></div>
+  </dialog>
   <dialog id="t-report-dialog" class="dialog wide" aria-labelledby="t-report-name">
     <h2 id="t-report-name"></h2>
     <div id="t-report-body"></div>

@@ -24,6 +24,15 @@ Routes on top of ``server.dispatch``:
     GET  /api/class/shares                  -> programs and levels the teacher approved
     POST /api/class/share {profile, kind, title, payload}
     POST /api/class/report {share}          -> hides a share until the teacher looks at it
+    POST /api/class/screen {profile, level, title?, animal?, text, run?}
+                                            -> what this child has open now, for "Watch"
+    POST /api/class/message {profile, quick | text}  a message to the teacher: one of the quick
+                                            replies, or text when children may type names
+    POST /api/class/snapshot {profile, html, width, height}
+                                            -> a still copy of this child's page, sent while
+                                               the teacher looks (state says "snapshot": true)
+    POST /api/class/file {profile, message} -> a picture or sound the teacher sent this child
+    (GET /api/class/state?profile= also gives that child's messages with the teacher)
 
 Game mode on the hub (phase 8): games and shared worlds (``/api/room/*``, see
 ``gamerooms.py``) need the class code like everything else; the event stream
@@ -40,6 +49,13 @@ game and every shared world; ending the class closes the worlds.
                                       lang?: class|device|en|sk}  one child's own settings
     POST /api/teacher/pause {paused}
     POST /api/teacher/player {name, picture}          (also /rename, /remove, /report, /export)
+    POST /api/teacher/player/screen {profile}  -> that child's open level, program, last run
+    POST /api/teacher/player/snapshot {profile}  -> the latest copy of that child's page
+    POST /api/teacher/player/messages {profile}  -> the chat with that child (marks it read)
+    POST /api/teacher/player/message {profile, text}  a message to that child
+    POST /api/teacher/player/file {profile, kind, name, data}  a picture or sound for that
+                                            child (`data`: a data: URL); /player/file/get
+                                            {profile, message} gives one back
     POST /api/teacher/level {level, solution}         (also /remove {id})
     POST /api/teacher/share {share, status}           approved | rejected | deleted
     POST /api/teacher/export                -> the whole class as one file
@@ -118,6 +134,21 @@ class Hub:
         self.ended = False
         self.lock = threading.RLock()  # one request at a time: files stay consistent
         self.failures: dict[str, list[float]] = {}
+        # "Watch" on the teacher's screen: each child's open level, program and last run, as
+        # their page last sent it. Kept in memory only: it is gone when the hub stops.
+        self.screens: dict[str, dict[str, Any]] = {}
+        # the chat between the teacher and each child, also in memory only; `unread` counts
+        # the child's messages the teacher hasn't opened yet
+        self.chats: dict[str, list[dict[str, Any]]] = {}
+        self.unread: dict[str, int] = {}
+        self.chat_seq = 0
+        # the pictures and sounds in the chats, by message id: {"profile", "data"}
+        self.files: dict[int, dict[str, str]] = {}
+        # the copy of each child's page ("Look"), and when the teacher last looked: a child's
+        # page sends copies only while the teacher is looking at that child
+        self.snapshots: dict[str, dict[str, Any]] = {}
+        self.looked: dict[str, float] = {}
+        self.snapshot_seq = 0
         # shared game worlds stop ticking while the class is paused
         gamerooms.ROOMS.paused = lambda: self.paused
 
@@ -302,6 +333,8 @@ class Hub:
             profile = next((p for p in store.profiles() if p.id == player), None) if player else None
             if profile:
                 state |= self.classes.effective(self.class_id, player)
+                state["messages"] = self.chats.get(player, [])
+                state["snapshot"] = time.time() - self.looked.get(player, 0) < LOOK_SECONDS
                 # the teacher may have renamed the child: their page shows the new name
                 state["name"] = profile.name
             elif player:
@@ -352,6 +385,43 @@ class Hub:
                 body.get("title"),
                 body.get("payload"),
             )
+        if route == "screen":
+            profile = _text(body, "profile")
+            if not any(p.id == profile for p in store.profiles()):
+                raise ClassError(t("Pick your picture first."))
+            self.screens[profile] = _screen(body)
+            return {"ok": True}
+        if route == "snapshot":
+            profile = _text(body, "profile")
+            if not any(p.id == profile for p in store.profiles()):
+                raise ClassError(t("Pick your picture first."))
+            html = _text(body, "html")
+            if len(html) > MAX_SNAPSHOT:
+                raise ClassError("snapshot too large")
+            self.snapshot_seq += 1
+            self.snapshots[profile] = {
+                "id": self.snapshot_seq,
+                "html": html,
+                "width": _size(body.get("width")),
+                "height": _size(body.get("height")),
+                "at": time.time(),
+            }
+            return {"ok": True}
+        if route == "file":
+            return {"data": self._file(_text(body, "profile"), body.get("message"))}
+        if route == "message":
+            profile = _text(body, "profile")
+            if not any(p.id == profile for p in store.profiles()):
+                raise ClassError(t("Pick your picture first."))
+            quick = body.get("quick")
+            if quick in QUICK_REPLIES:
+                message = self._say(profile, "child", quick=quick)
+            elif info.settings["names"]:  # typing only where children may type their name
+                message = self._say(profile, "child", text=_message_text(body))
+            else:
+                raise ClassError(t("Pick one of the answers."))
+            self.unread[profile] = self.unread.get(profile, 0) + 1
+            return message
         if route == "report":
             share_id = _text(body, "share")
             approved = {s["id"] for s in self.classes.shares(self.class_id, "approved")}
@@ -421,8 +491,49 @@ class Hub:
                 views if isinstance(views, str) else None,
                 lang if isinstance(lang, str) else None,
             )
+        if route == "player/screen":  # "Watch": what the child has open now
+            profile = _text(body, "profile")
+            self.looked[profile] = time.time()  # their page sends copies of itself for a while
+            snapshot = self.snapshots.get(profile)
+            screen = self.screens.get(profile)
+            return {
+                "screen": None if screen is None else {**screen, "ago": _ago(screen["at"])},
+                # which copy of their page is the latest (fetched with player/snapshot)
+                "snapshot": None if snapshot is None else {"id": snapshot["id"], "ago": _ago(snapshot["at"])},
+            }
+        if route == "player/snapshot":
+            snapshot = self.snapshots.get(_text(body, "profile"))
+            return {"snapshot": None if snapshot is None else {**snapshot, "ago": _ago(snapshot["at"])}}
+        if route == "player/messages":  # the chat with one child: now read
+            profile = _text(body, "profile")
+            self.unread.pop(profile, None)
+            return {"messages": self.chats.get(profile, [])}
+        if route == "player/message":
+            profile = store.find(_text(body, "profile")).id
+            return self._say(profile, "teacher", text=_message_text(body))
+        if route == "player/file":
+            profile = store.find(_text(body, "profile")).id
+            kind = body.get("kind")
+            data = _text(body, "data")
+            if kind not in ("image", "audio") or not data.startswith(f"data:{kind}/"):
+                raise ClassError(t("Send a picture or a sound."))
+            if len(data) > MAX_FILE:
+                raise ClassError(t("This file is too big. Pick one up to 1 MB."))
+            name = " ".join(str(body.get("name") or "").split())[:80]
+            message = self._say(profile, "teacher", attachment={"kind": kind, "name": name})
+            self.files[message["id"]] = {"profile": profile, "data": data}
+            self._forget_files(profile)
+            return message
+        if route == "player/file/get":
+            return {"data": self._file(_text(body, "profile"), body.get("message"))}
         if route == "player/remove":
             removed = store.remove(_text(body, "profile"))
+            self.screens.pop(removed.id, None)
+            self.chats.pop(removed.id, None)
+            self.files = {k: v for k, v in self.files.items() if v["profile"] != removed.id}
+            self.snapshots.pop(removed.id, None)
+            self.looked.pop(removed.id, None)
+            self.unread.pop(removed.id, None)
             self.classes.forget_player(self.class_id, removed.id)
             return {"removed": removed.id}
         if route == "player/report":
@@ -457,12 +568,41 @@ class Hub:
             return self.end()
         raise ApiError(HTTPStatus.NOT_FOUND, "no such API")
 
+    def _say(self, profile: str, sender: str, **content: str) -> dict[str, Any]:
+        """Add a message to the chat with one child; the oldest go once there are too many."""
+        self.chat_seq += 1
+        message = {"id": self.chat_seq, "from": sender, **content, "at": time.time()}
+        chat = self.chats.setdefault(profile, [])
+        chat.append(message)
+        del chat[:-MAX_MESSAGES]
+        self._forget_files(profile)
+        return message
+
+    def _forget_files(self, profile: str) -> None:
+        """A child's chat keeps the files of its newest messages only (MAX_FILES)."""
+        kept = [m["id"] for m in self.chats.get(profile, []) if m.get("attachment")][-MAX_FILES:]
+        for message_id in [k for k, v in self.files.items() if v["profile"] == profile]:
+            if message_id not in kept:
+                del self.files[message_id]
+
+    def _file(self, profile: str, message_id: Any) -> str:
+        file = self.files.get(message_id) if isinstance(message_id, int) else None
+        if file is None or file["profile"] != profile:
+            raise ClassError(t("This picture or sound isn't here any more."))
+        return file["data"]
+
     def end(self) -> dict[str, Any]:
         """End the class: the code stops working; a workshop also deletes its data."""
         info = self.info()
         deleted = bool(info.settings["deleteAtEnd"])
         self.paused = False
         gamerooms.ROOMS.close_all(t("This class has ended. Thank you for playing!"))
+        self.screens.clear()
+        self.chats.clear()
+        self.unread.clear()
+        self.files.clear()
+        self.snapshots.clear()
+        self.looked.clear()
         if deleted:
             self.classes.delete(self.class_id)
             self.ended = True
@@ -532,6 +672,7 @@ class Hub:
                     "minutesToday": store.today_status(profile.id)["minutesToday"],
                     "cub": profile.cub,
                     "own": own_settings.get(profile.id, {}),  # this child's own settings
+                    "unread": self.unread.get(profile.id, 0),  # their chat messages not read yet
                     "ageBand": data.get("pilot", {}).get("ageBand"),
                 }
             )
@@ -595,6 +736,60 @@ def _numbered(picture: str, store: ProfileStore) -> str:
     while name.casefold() in taken:
         name, number = f"{picture} {number}", number + 1
     return name
+
+
+MAX_SCREEN_TEXT = 20_000  # characters of a child's program kept for "Watch"
+MAX_MESSAGES = 50  # per child: the chat keeps the newest
+MAX_SNAPSHOT = 1_900_000  # characters of a page copy (the server takes 2 MiB per request)
+LOOK_SECONDS = 6  # a child's page sends copies this long after the teacher last asked
+
+
+def _ago(at: float) -> int:
+    return max(0, round(time.time() - at))
+
+
+def _size(value: Any) -> int:
+    return value if isinstance(value, int) and 0 < value < 20_000 else 0
+MAX_MESSAGE_TEXT = 300
+MAX_FILE = 1_450_000  # characters of a data: URL, about 1 MB of picture or sound
+MAX_FILES = 10  # per child: the pictures and sounds of the newest messages are kept
+# what a child can always answer with one tap (the page shows them in its language)
+QUICK_REPLIES = ("stuck", "done", "look", "ok", "thanks")
+
+
+def _message_text(body: dict[str, Any]) -> str:
+    text = " ".join(_text(body, "text").split())[:MAX_MESSAGE_TEXT]
+    if not text:
+        raise ClassError(t("Write a message first."))
+    return text
+
+
+def _short(value: Any, limit: int) -> str:
+    return value[:limit] if isinstance(value, str) else ""
+
+
+def _screen(body: dict[str, Any]) -> dict[str, Any]:
+    """A child's screen for "Watch", from what their page sent: only known fields, cut short."""
+    run = body.get("run")
+    summary = None
+    if isinstance(run, dict):
+        stars = run.get("stars")
+        line = run.get("line")
+        summary = {
+            "solved": run.get("solved") is True,
+            "stars": stars if isinstance(stars, int) and 0 <= stars <= 3 else 0,
+            "message": _short(run.get("message"), 500),
+            "line": line if isinstance(line, int) and line > 0 else None,
+            "changed": run.get("changed") is True,  # the program changed since that run
+        }
+    return {
+        "level": _short(body.get("level"), 200),
+        "title": _short(body.get("title"), 200),
+        "animal": _short(body.get("animal"), 50),
+        "text": _short(body.get("text"), MAX_SCREEN_TEXT),
+        "run": summary,
+        "at": time.time(),
+    }
 
 
 def _text(body: dict[str, Any], key: str) -> str:

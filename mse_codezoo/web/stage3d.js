@@ -2562,7 +2562,26 @@ export class Stage3D {
     }
     this.positionOverlay();
     animationExporter.capture(this, now); // Settings: Export (returns at once unless recording)
+    if (this.frameWanted) {
+      // read now: once the frame is shown, a WebGL drawing can't be read any more
+      const resolve = this.frameWanted;
+      this.frameWanted = null;
+      // WebP keeps the transparent sky (the page draws it behind); PNG where there is no WebP
+      this.lastFrame = this.renderer.domElement.toDataURL("image/webp", 0.75);
+      resolve(this.lastFrame);
+    }
     requestAnimationFrame(this.loop);
+  }
+
+  // The next frame as a picture (a WebP data URL), for the teacher's "Look" (snapshot.js)
+  frame() {
+    return new Promise((resolve) => {
+      this.frameWanted = resolve;
+      setTimeout(() => {
+        if (this.frameWanted === resolve) this.frameWanted = null;
+        resolve(this.lastFrame || null); // no frame drawn (a hidden tab): the last one there was
+      }, 1000);
+    });
   }
 
   tween(duration, step) {

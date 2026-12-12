@@ -237,6 +237,12 @@ export const api = {
   classExport: (profile) => call("POST", "/api/class/export", { profile }),
   classShares: () => call("GET", "/api/class/shares"),
   share: (profile, kind, title, payload) => call("POST", "/api/class/share", { profile, kind, title, payload }),
+  // "Watch" on the teacher's screen: the level this child has open, their program, last run
+  classScreen: (profile, screen) => call("POST", "/api/class/screen", { profile, ...screen }),
+  // the chat with the teacher: {quick: "stuck"} or {text}
+  classFile: (profile, message) => call("POST", "/api/class/file", { profile, message }),
+  classSnapshot: (profile, snapshot) => call("POST", "/api/class/snapshot", { profile, ...snapshot }),
+  classMessage: (profile, content) => call("POST", "/api/class/message", { profile, ...content }),
   reportShare: (share) => call("POST", "/api/class/report", { share }),
   teacher: (route, body) =>
     body === undefined ? call("GET", `/api/teacher/${route}`) : call("POST", `/api/teacher/${route}`, body),

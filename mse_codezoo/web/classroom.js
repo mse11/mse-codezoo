@@ -7,9 +7,91 @@ import { api, getClassCode, setClassCode } from "./api.js";
 import { displayName, FACES, showPictureTiles } from "./players.js";
 import { t } from "./i18n.js";
 import { encodeShare } from "./share.js";
+import { pageSnapshot } from "./snapshot.js";
 
 const $ = (id) => document.getElementById(id);
 const POLL_MS = 4000;
+// One tap answers a child can always send the teacher (the hub knows the same keys)
+export const QUICK_REPLIES = {
+  stuck: "😟 I don't know what to do next",
+  done: "🎉 Done!",
+  look: "👀 Look at my program",
+  ok: "👍 OK",
+  thanks: "🙏 Thank you",
+};
+// a chat message's text in the reader's language
+export const messageText = (message) => (message.quick ? t(QUICK_REPLIES[message.quick] || message.quick) : message.text);
+const SCREEN_MS = 1500;
+const SNAPSHOT_MS = 2500; // while the teacher looks: a new copy of the page this often
+const MAX_SNAPSHOT = 1_900_000; // the hub's limit (hub.py MAX_SNAPSHOT) // "Watch": the program goes to the teacher this long after a change
+
+// A dialog moved by dragging its handle (mouse, finger or pen), so it can be put aside when it
+// covers something; it stays inside the window and opens again where it was left.
+function makeDraggable(dialog, handle) {
+  let start = null;
+  const place = (left, top) => {
+    const box = dialog.getBoundingClientRect();
+    left = Math.min(Math.max(0, left), Math.max(0, window.innerWidth - box.width));
+    top = Math.min(Math.max(0, top), Math.max(0, window.innerHeight - box.height));
+    Object.assign(dialog.style, { margin: "0", left: `${left}px`, top: `${top}px` });
+  };
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    const box = dialog.getBoundingClientRect();
+    start = { x: event.clientX - box.left, y: event.clientY - box.top };
+    handle.setPointerCapture(event.pointerId);
+    handle.classList.add("dragging");
+    event.preventDefault();
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (start) place(event.clientX - start.x, event.clientY - start.y);
+  });
+  const stop = () => {
+    start = null;
+    handle.classList.remove("dragging");
+  };
+  handle.addEventListener("pointerup", stop);
+  handle.addEventListener("pointercancel", stop);
+  // a smaller window: a moved dialog comes back inside it
+  window.addEventListener("resize", () => {
+    if (dialog.open && dialog.style.left) place(parseFloat(dialog.style.left), parseFloat(dialog.style.top));
+  });
+}
+
+// A chat message's body: its text, or the picture or sound the teacher sent. A file comes
+// from the hub once (`getFile(messageId)` -> a data: URL) and is kept for this page's life.
+const chatFiles = new Map();
+export function messageBody(message, getFile) {
+  const file = message.attachment;
+  if (!file) return el("span", { class: "chat-text" }, messageText(message));
+  const box = el("span", { class: "chat-file" }, file.name ? el("span", { class: "chat-file-name" }, file.name) : null);
+  if (!chatFiles.has(message.id)) {
+    const loading = getFile(message.id);
+    chatFiles.set(message.id, loading);
+    loading.catch(() => chatFiles.delete(message.id)); // asked again next time
+  }
+  chatFiles
+    .get(message.id)
+    .then((url) => {
+      const shown =
+        file.kind === "image"
+          ? el("img", { class: "chat-picture", src: url, alt: file.name || t("A picture") })
+          : el("audio", { class: "chat-sound", src: url, controls: "", preload: "metadata" });
+      // a picture makes the list taller once drawn: the newest message stays in sight
+      shown.addEventListener(file.kind === "image" ? "load" : "loadedmetadata", () => {
+        const list = box.closest(".chat-list");
+        if (list) scrollToNewest(list);
+      });
+      box.prepend(shown);
+    })
+    .catch((error) => box.append(el("span", { class: "note" }, error.message)));
+  return box;
+}
+
+// a chat list shows its newest message (at the bottom)
+export function scrollToNewest(list) {
+  list.scrollTop = list.scrollHeight;
+}
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -31,8 +113,11 @@ function download(name, text) {
 }
 
 export class Classroom {
-  constructor({ players, onLevelsChanged, onPause, onPlayProgram, onPlayLevel, onViews, onSounds, onThemes, onPanes, onBlockFilters, onLang }) {
+  constructor({ players, snapshotFrames, onLevelsChanged, onPause, onPlayProgram, onPlayLevel, onViews, onSounds, onThemes, onPanes, onBlockFilters, onLang }) {
     this.players = players;
+    // canvas -> picture for canvases that can't be read at any moment (the 3D stage, app.js)
+    this.snapshotFrames = snapshotFrames;
+    this.snapshotting = false;
     this.onLang = onLang; // the language the teacher set for the class or this child changed
     this.onThemes = onThemes; // colours the teacher allows: ["light", "dark"], or just one
     this.onPanes = onPanes; // the panes the teacher allows: ["blocks", "code", "console"] or fewer
@@ -45,6 +130,10 @@ export class Classroom {
     this.onPlayLevel = onPlayLevel;
     this.state = null;
     this.joined = null; // the answer to /api/class/join
+    this.screenTimer = null;
+    this.screenRead = null;
+    this.screenSent = ""; // what went to the teacher last, so the same screen isn't sent again
+    this.messages = []; // the chat with the teacher, from the last poll
     this.picture = null;
     this.seenShares = 0;
     this.ready = new Promise((resolve) => (this.markReady = resolve)); // the code was right
@@ -73,12 +162,20 @@ export class Classroom {
       this.choose();
     });
     $("class-export").addEventListener("click", () => this.exportMine());
+    $("chat-button").addEventListener("click", () => this.openChat());
+    $("chat-close").addEventListener("click", () => $("chat-dialog").close());
+    makeDraggable($("chat-dialog"), $("chat-title"));
+    $("chat-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      this.sendMessage({ text: $("chat-text").value });
+    });
   }
 
   // --- joining ---------------------------------------------------------------------
 
   async start(info) {
     $("class-button").hidden = false;
+    $("chat-button").hidden = false;
     $("class-name").textContent = info.hub.name;
     $("class-name").hidden = false;
     const params = new URLSearchParams(location.search);
@@ -228,7 +325,7 @@ export class Classroom {
     }
     // the teacher renamed this child: show the new name
     const current = this.players.current;
-    if (state.name && current?.id === asked && state.name !== current.name) {
+    if (state.name && asked && current?.id === asked && state.name !== current.name) {
       this.players.current = { ...current, name: state.name };
       this.players.relabel();
     }
@@ -266,6 +363,11 @@ export class Classroom {
     const levelsChanged =
       before && (before.locked !== state.locked || before.assigned.join() !== state.assigned.join());
     if (levelsChanged) this.onLevelsChanged();
+    if (asked && this.players.current?.id === asked) {
+      this.showMessages(state.messages || []);
+      if (this.screenRead) this.sendScreen(this.screenRead()); // sent only if it changed
+      if (state.snapshot) this.sendSnapshots(); // the teacher is looking at this child
+    }
     const fresh = state.shares - this.seenShares;
     $("class-badge").textContent = fresh > 0 ? String(fresh) : "";
     $("class-badge").hidden = fresh <= 0;
@@ -275,6 +377,139 @@ export class Classroom {
     for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
     setClassCode(null);
     if (!$("ended-dialog").open) $("ended-dialog").showModal();
+  }
+
+  // --- "Watch" on the teacher's screen --------------------------------------------------
+
+  // The child's level, program or run changed: in a moment, what they have open goes to the
+  // hub, where the teacher can look at it ("Watch"). `read()` gives it then:
+  // {level, title, animal, text, run}. Only in a class, with a player picked.
+  screenChanged(read) {
+    this.screenRead = read; // also asked on every poll: a player picked after the level opened
+    clearTimeout(this.screenTimer);
+    this.screenTimer = setTimeout(() => this.sendScreen(read()), SCREEN_MS);
+  }
+
+  async sendScreen(screen) {
+    const player = this.players.current;
+    if (!this.joined || !player || !screen?.level) return;
+    const key = JSON.stringify([player.id, screen]);
+    if (key === this.screenSent) return;
+    try {
+      await api.classScreen(player.id, screen);
+      this.screenSent = key;
+    } catch {
+      // not important enough to bother the child: the next change tries again
+    }
+  }
+
+  // While the teacher's "Look" is open for this child (the hub says so with each poll): a
+  // still copy of the whole page every few seconds (snapshot.js), so the teacher sees what
+  // the child sees. Nothing is sent when nobody looks.
+  async sendSnapshots() {
+    if (this.snapshotting) return;
+    this.snapshotting = true;
+    try {
+      while (this.state?.snapshot && this.players.current) {
+        const player = this.players.current;
+        const frames = (await this.snapshotFrames?.()) || new Map();
+        const snapshot = pageSnapshot(frames);
+        if (snapshot.html.length <= MAX_SNAPSHOT) await api.classSnapshot(player.id, snapshot);
+        await new Promise((resolve) => setTimeout(resolve, SNAPSHOT_MS));
+      }
+    } catch {
+      // the next poll tries again
+    } finally {
+      this.snapshotting = false;
+    }
+  }
+
+  // --- the chat with the teacher ---------------------------------------------------------
+  // The hub keeps it; every poll brings it. The badge counts the teacher's messages this
+  // child hasn't seen (the last one seen is kept per player in this browser).
+
+  seenKey() {
+    return `codezoo.chatSeen.${this.players.current?.id}`;
+  }
+
+  seen() {
+    try {
+      return Number(localStorage.getItem(this.seenKey()) || 0);
+    } catch {
+      return 0;
+    }
+  }
+
+  markSeen() {
+    const last = this.messages.at(-1)?.id || 0;
+    try {
+      localStorage.setItem(this.seenKey(), String(last));
+    } catch {
+      // storage blocked: the badge comes back after a reload
+    }
+  }
+
+  showMessages(messages) {
+    const changed = JSON.stringify(messages.map((m) => m.id)) !== JSON.stringify(this.messages.map((m) => m.id));
+    this.messages = messages;
+    if ($("chat-dialog").open) {
+      if (changed) this.renderChat();
+      this.markSeen();
+    }
+    const seen = this.seen();
+    const fresh = messages.filter((m) => m.from === "teacher" && m.id > seen).length;
+    $("chat-badge").textContent = fresh > 0 ? String(fresh) : "";
+    $("chat-badge").hidden = fresh <= 0;
+    $("chat-button").classList.toggle("chat-new", fresh > 0); // its border blinks (style.css)
+  }
+
+  openChat() {
+    if (!this.players.current) return this.choose();
+    $("chat-error").textContent = "";
+    $("chat-quick").replaceChildren(
+      ...Object.entries(QUICK_REPLIES).map(([key, label]) =>
+        el("button", { type: "button", class: "small", onclick: () => this.sendMessage({ quick: key }) }, t(label)),
+      ),
+    );
+    // typing only where the teacher lets children type their name
+    $("chat-form").hidden = !this.joined?.class?.names;
+    this.renderChat();
+    this.markSeen();
+    $("chat-badge").hidden = true;
+    $("chat-button").classList.remove("chat-new");
+    $("chat-dialog").showModal();
+    scrollToNewest($("chat-list")); // only now: a closed dialog's list has no height
+  }
+
+  renderChat() {
+    const list = $("chat-list");
+    list.replaceChildren(
+      ...(this.messages.length
+        ? this.messages.map((m) =>
+            el(
+              "li",
+              { class: `chat-message from-${m.from}` },
+              el("span", { class: "chat-who" }, m.from === "teacher" ? `🧑‍🏫 ${t("Teacher")}` : t("Me")),
+              messageBody(m, (id) => api.classFile(this.players.current.id, id).then((r) => r.data)),
+            ),
+          )
+        : [el("li", { class: "note" }, t("Tap an answer below to send it to the teacher."))]),
+    );
+    scrollToNewest(list);
+  }
+
+  async sendMessage(content) {
+    const player = this.players.current;
+    if (!player) return;
+    try {
+      const message = await api.classMessage(player.id, content);
+      $("chat-text").value = "";
+      $("chat-error").textContent = "";
+      this.messages = [...this.messages, message];
+      this.renderChat();
+    } catch (error) {
+      $("chat-error").textContent = error.message;
+    }
   }
 
   // --- sharing ------------------------------------------------------------------------

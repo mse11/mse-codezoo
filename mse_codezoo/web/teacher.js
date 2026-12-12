@@ -5,12 +5,14 @@
 
 import { api, loadConcepts, setTeacherKey } from "./api.js";
 import { describeGoal } from "./goals.js";
-import { LANGS, concept, initialLang, lang, langLabel, setLang, t, translatePage } from "./i18n.js";
+import { LANGS, concept, fillLangSelect, initialLang, lang, langLabel, setLang, t, translatePage } from "./i18n.js";
 import { fillIcons } from "./icons.js";
 import { TASKS, taskIcon, taskName } from "./tasks.js";
 import { openLook, setupThemeButton } from "./look.js";
 import { displayName, FACES } from "./players.js";
 import { encodeShare } from "./share.js";
+import { animalOptions } from "./stage.js";
+import { messageBody, scrollToNewest } from "./classroom.js";
 
 // a shared game opens on the game page of this computer, ready for the projector
 const gameLink = (payload) => `game.html#play=${encodeShare(payload)}`;
@@ -188,6 +190,12 @@ function renderPlayers() {
       el(
         "td",
         { class: "t-actions" },
+        el(
+          "button",
+          { type: "button", class: "small", onclick: () => openWatch(p) },
+          t("Look"),
+          p.unread ? el("span", { class: "badge", title: t("New messages") }, ` 💬 ${p.unread}`) : null,
+        ),
         el("button", { type: "button", class: "small", onclick: () => openReport(p) }, t("Report")),
         el("button", { type: "button", class: "small", onclick: () => renamePlayer(p) }, t("Rename")),
         el("button", { type: "button", class: "small", onclick: () => exportPlayer(p) }, t("Save to a file")),
@@ -199,13 +207,35 @@ function renderPlayers() {
     el("thead", {}, head),
     el("tbody", {}, ...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "9" }, t("Nobody has joined yet.")))])),
   );
+  fillPictureSelect(data.pictures);
+}
+
+// The new player's picture menu: grouped by habitat, as the animal menu on "Learn"
+// (stage.js). Until the animals' habitats are known (/api/animals, asked once per language),
+// or without them, one plain list.
+const animalsByLang = new Map();
+function fillPictureSelect(pictures) {
   const select = $("t-add-picture");
-  const keep = select.value;
-  select.replaceChildren(
-    ...data.pictures
-      .map((picture) => el("option", { value: picture }, `${face(picture)} ${displayName({ name: picture, picture })}`)),
-  );
-  if ([...select.options].some((o) => o.value === keep)) select.value = keep;
+  const label = (picture) => `${face(picture)} ${displayName({ name: picture, picture })}`;
+  const fill = (children) => {
+    const keep = select.value;
+    select.replaceChildren(...children);
+    if ([...select.options].some((o) => o.value === keep)) select.value = keep;
+  };
+  fill(pictures.map((picture) => el("option", { value: picture }, label(picture))));
+  const want = lang();
+  if (!animalsByLang.has(want)) {
+    animalsByLang.set(want, api.animals().catch(() => {
+      animalsByLang.delete(want); // ask again next time
+      return [];
+    }));
+  }
+  animalsByLang.get(want).then((packs) => {
+    if (want !== lang()) return; // the teacher switched language meanwhile
+    const byId = new Map(packs.map((pack) => [pack.id, pack]));
+    if (!pictures.every((picture) => byId.has(picture))) return;
+    fill(animalOptions(pictures.map((picture) => byId.get(picture)), (pack) => label(pack.id)));
+  });
 }
 
 // Cub mode (ages 6-8, phase 7) per child: picture blocks, read aloud, the cub levels
@@ -575,6 +605,314 @@ async function addLevelFiles(files) {
   }
 }
 
+// "Look": the level a child has open, their program and how its last run went, as their
+// page last sent it (classroom.js); asked again every few seconds while the dialog is open.
+const WATCH_MS = 2000;
+let watchTimer = null;
+let watching = null; // the player whose "Look" dialog is open (and whose chat it shows)
+let chatShown = ""; // the message ids drawn, so the list isn't drawn again for nothing
+let screenShown = 0; // the id of the copy of the child's page on show
+let screenLoading = 0; // ... and of the one loading
+
+async function openWatch(player) {
+  clearTimeout(watchTimer);
+  watching = player;
+  chatShown = "";
+  screenShown = 0;
+  screenLoading = 0;
+  $("t-screen").hidden = true;
+  $("t-screen-note").textContent = t("Waiting for this child's screen…");
+  $("t-watch-name").textContent = `${face(player.picture)} ${displayName(player)}`;
+  $("t-watch-body").replaceChildren(el("p", { class: "note" }, "…"));
+  $("t-chat-list").replaceChildren();
+  $("t-chat-error").textContent = "";
+  $("t-watch-dialog").showModal();
+  $("t-chat-text").focus();
+  const update = async () => {
+    if (!$("t-watch-dialog").open) return;
+    try {
+      const [{ screen, snapshot }, { messages }] = await Promise.all([
+        api.teacher("player/screen", { profile: player.id }),
+        api.teacher("player/messages", { profile: player.id }), // also marks them read
+      ]);
+      if (!$("t-watch-dialog").open || watching !== player) return;
+      renderWatch(screen);
+      renderChat(messages);
+      showScreen(player, snapshot);
+    } catch (error) {
+      $("t-watch-body").replaceChildren(el("p", { class: "error" }, error.message));
+    }
+    watchTimer = setTimeout(update, WATCH_MS);
+  };
+  await update();
+}
+
+function renderWatch(screen) {
+  if (!screen) {
+    $("t-watch-body").replaceChildren(
+      el("p", { class: "note" }, t("Nothing to show yet. The program shows up here once this child opens a level or changes their program.")),
+    );
+    return;
+  }
+  const run = screen.run;
+  const lines = screen.text.replace(/\n$/, "").split("\n");
+  const badLine = run && !run.changed ? run.line : null;
+  $("t-watch-body").replaceChildren(
+    el(
+      "p",
+      { class: "t-watch-level" },
+      el("strong", {}, screen.title || screen.level),
+      screen.animal ? ` · ${screen.animal}` : "",
+      el("span", { class: "note" }, ` · ${screen.ago < 5 ? t("just now") : t("{n} s ago", { n: screen.ago })}`),
+    ),
+    run
+      ? el(
+          "p",
+          { class: `t-watch-run ${run.solved ? "ok" : "err"}` },
+          `${t("Last run:")} ${"★".repeat(run.stars)}${"☆".repeat(3 - run.stars)} `,
+          run.line ? t("Line {line}: ", { line: run.line }) : "",
+          run.message,
+          run.changed ? el("span", { class: "note" }, ` (${t("the program changed since")})`) : null,
+        )
+      : el("p", { class: "note" }, t("Not run yet.")),
+    screen.text.trim()
+      ? el(
+          "ol",
+          { class: "t-watch-code" },
+          ...lines.map((line, i) => el("li", { class: i + 1 === badLine ? "bad" : "" }, line || " ")),
+        )
+      : el("p", { class: "note" }, t("The program is empty.")),
+  );
+}
+
+// The child's screen: their page sends a copy of itself every few seconds while this
+// dialog is open (classroom.js, snapshot.js). A new copy loads in the hidden frame and
+// takes the shown one's place once it is drawn, so the picture doesn't flash.
+async function showScreen(player, latest) {
+  if (!latest) {
+    $("t-screen-note").textContent = $("t-screen").hidden
+      ? t("Waiting for this child's screen…")
+      : $("t-screen-note").textContent;
+    return;
+  }
+  const age = latest.ago < 5 ? t("just now") : t("{n} s ago", { n: latest.ago });
+  $("t-screen-note").textContent = `${t("Their screen")} · ${age}`;
+  if (latest.id === screenShown || latest.id === screenLoading) return;
+  screenLoading = latest.id;
+  const { snapshot } = await api.teacher("player/snapshot", { profile: player.id });
+  if (!snapshot || watching !== player || screenLoading !== latest.id) return;
+  const frames = [...document.querySelectorAll(".t-screen-frame")];
+  const shown = frames.find((frame) => frame.classList.contains("shown")) || frames[1];
+  const spare = frames.find((frame) => frame !== shown);
+  spare.onload = () => {
+    if (watching !== player || screenLoading !== snapshot.id) return;
+    restoreScroll(spare.contentDocument);
+    fitScreen(spare, snapshot);
+    spare.classList.add("shown");
+    shown.classList.remove("shown");
+    screenShown = snapshot.id;
+    $("t-screen").hidden = false;
+  };
+  spare.srcdoc = snapshot.html;
+}
+
+// The copy at the child's own window size, scaled down to fit the room the dialog leaves
+// for it (both ways), in the middle
+let screenSize = null;
+function fitScreen(frame, size = screenSize) {
+  if (!frame || !size) return;
+  screenSize = size;
+  const box = $("t-screen");
+  const w = size.width || 1024;
+  const h = size.height || 768;
+  frame.style.width = `${w}px`;
+  frame.style.height = `${h}px`;
+  box.hidden = false;
+  const scale = Math.min(1, box.clientWidth / w, box.clientHeight / h);
+  frame.style.transform = `translate(${Math.max(0, (box.clientWidth - w * scale) / 2)}px, 0) scale(${scale})`;
+}
+// the teacher's window changed size: the screen fits it again
+new ResizeObserver(() => {
+  if (!$("t-screen").hidden) fitScreen(document.querySelector(".t-screen-frame.shown"));
+}).observe($("t-screen"));
+
+// panes the child had scrolled (snapshot.js marks them)
+function restoreScroll(doc) {
+  for (const node of doc?.querySelectorAll("[data-snap-scroll]") || []) {
+    const [top, left] = node.dataset.snapScroll.split(",").map(Number);
+    node.scrollTop = top;
+    node.scrollLeft = left;
+  }
+}
+
+function renderChat(messages) {
+  const key = messages.map((m) => m.id).join();
+  if (key === chatShown) return;
+  chatShown = key;
+  const list = $("t-chat-list");
+  list.replaceChildren(
+    ...(messages.length
+      ? messages.map((m) =>
+          el(
+            "li",
+            { class: `chat-message from-${m.from}` },
+            el("span", { class: "chat-who" }, m.from === "teacher" ? t("Me") : displayName(watching)),
+            messageBody(m, (id) => api.teacher("player/file/get", { profile: watching.id, message: id }).then((r) => r.data)),
+          ),
+        )
+      : [el("li", { class: "note" }, t("No messages yet."))]),
+  );
+  scrollToNewest(list);
+  chatAtNewest = true;
+}
+
+// The chat stays at its newest message when it changes size (the child's screen showing up
+// makes it shorter), unless the teacher scrolled up to read older ones
+let chatAtNewest = true;
+$("t-chat-list").addEventListener("scroll", () => {
+  const list = $("t-chat-list");
+  chatAtNewest = list.scrollTop + list.clientHeight >= list.scrollHeight - 8;
+});
+new ResizeObserver(() => {
+  if (chatAtNewest) scrollToNewest($("t-chat-list"));
+}).observe($("t-chat-list"));
+
+$("t-chat-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!watching) return;
+  try {
+    await api.teacher("player/message", { profile: watching.id, text: $("t-chat-text").value });
+    $("t-chat-text").value = "";
+    $("t-chat-error").textContent = "";
+    const { messages } = await api.teacher("player/messages", { profile: watching.id });
+    renderChat(messages);
+  } catch (error) {
+    $("t-chat-error").textContent = error.message;
+  }
+});
+
+// --- pictures, sound files and voice messages for the child ---------------------------
+const MAX_FILE = 1_450_000; // characters of a data: URL (hub.py MAX_FILE), about 1 MB
+
+const readAsDataURL = (blob) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+
+// A photo straight from a camera is several MB: drawn again at most 1600 px wide or high
+async function pictureData(file) {
+  const data = await readAsDataURL(file);
+  if (data.length <= MAX_FILE / 2 || file.type === "image/gif") return data; // small, or animated
+  const img = new Image();
+  img.src = data;
+  await img.decode();
+  const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+async function sendFile(kind, name, data, player = watching) {
+  if (!player) return;
+  try {
+    if (data.length > MAX_FILE) throw new Error(t("This file is too big. Pick one up to 1 MB."));
+    await api.teacher("player/file", { profile: player.id, kind, name, data });
+    $("t-chat-error").textContent = "";
+    if (watching !== player) return; // the dialog was closed meanwhile: sent all the same
+    const { messages } = await api.teacher("player/messages", { profile: player.id });
+    renderChat(messages);
+  } catch (error) {
+    $("t-chat-error").textContent = error.message;
+  }
+}
+
+let fileKind = "image";
+for (const [button, kind] of [["t-chat-picture", "image"], ["t-chat-sound", "audio"]]) {
+  $(button).addEventListener("click", () => {
+    fileKind = kind;
+    $("t-chat-file").accept = `${kind}/*`;
+    $("t-chat-file").click();
+  });
+}
+$("t-chat-file").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  if (!file.type.startsWith(`${fileKind}/`)) {
+    $("t-chat-error").textContent = t("Send a picture or a sound.");
+    return;
+  }
+  try {
+    const data = fileKind === "image" ? await pictureData(file) : await readAsDataURL(file);
+    await sendFile(fileKind, file.name, data);
+  } catch (error) {
+    $("t-chat-error").textContent = error.message;
+  }
+});
+
+// A voice message: the browser lets a page use the microphone only on https or on this
+// computer (localhost), which is where the teacher's screen runs. Up to a minute.
+const MAX_RECORDING_MS = 60_000;
+let recorder = null;
+if (window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
+  $("t-chat-record").hidden = false;
+}
+$("t-chat-record").addEventListener("click", async () => {
+  if (recorder) {
+    recorder.stop();
+    return;
+  }
+  try {
+    const player = watching; // the message goes to this child, even if the dialog closes
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    const started = Date.now();
+    recorder = new MediaRecorder(stream);
+    const tick = setInterval(() => {
+      const seconds = Math.round((Date.now() - started) / 1000);
+      $("t-chat-record-label").textContent = `${t("Stop")} ${seconds} s`;
+      if (Date.now() - started >= MAX_RECORDING_MS) recorder?.stop();
+    }, 250);
+    recorder.addEventListener("dataavailable", (event) => chunks.push(event.data));
+    recorder.addEventListener("stop", async () => {
+      clearInterval(tick);
+      for (const track of stream.getTracks()) track.stop();
+      const type = recorder.mimeType || "audio/webm";
+      recorder = null;
+      $("t-chat-record").classList.remove("recording");
+      $("t-chat-record-label").textContent = t("Record");
+      const data = await readAsDataURL(new Blob(chunks, { type }));
+      await sendFile("audio", t("Voice message"), data, player);
+    });
+    recorder.start();
+    $("t-chat-record").classList.add("recording");
+    $("t-chat-record-label").textContent = `${t("Stop")} 0 s`;
+  } catch (error) {
+    recorder = null;
+    $("t-chat-error").textContent = t("The microphone can't be used: {error}", { error: error.message });
+  }
+});
+
+$("t-watch-close").addEventListener("click", () => $("t-watch-dialog").close());
+$("t-watch-dialog").addEventListener("close", () => {
+  // the event comes a moment after closing: the dialog may be open again (another child)
+  if ($("t-watch-dialog").open) return;
+  clearTimeout(watchTimer);
+  if (recorder) recorder.stop(); // a voice message being recorded is still sent
+  watching = null;
+  for (const frame of document.querySelectorAll(".t-screen-frame")) {
+    frame.onload = null;
+    frame.removeAttribute("srcdoc"); // the copies can be big: let them go
+    frame.classList.remove("shown");
+  }
+  refresh(); // the unread badge on the row goes away
+});
+
 async function openReport(player) {
   const report = await act("player/report", { profile: player.id }, () => {});
   if (!report) return;
@@ -779,13 +1117,13 @@ setupThemeButton($("theme"));
 fillIcons(); // the sound icons in the class settings (icons.js)
 $("t-projector-close").addEventListener("click", () => $("t-projector").close());
 $("t-report-close").addEventListener("click", () => $("t-report-dialog").close());
-$("lang").addEventListener("change", (event) => {
-  setLang(event.target.value);
+function pickLang(code) {
+  setLang(code);
   translatePage();
   fillClassLang();
   levelsDrawn = false;
   refresh();
-});
+}
 
 // the class's language menu, in the teacher's language; keeps what is picked
 function fillClassLang() {
@@ -808,9 +1146,8 @@ function hasKey() {
 function start() {
   setLang(initialLang(), { save: false });
   translatePage();
-  $("lang").replaceChildren(...Object.keys(LANGS).map((code) => el("option", { value: code }, langLabel(code))));
+  fillLangSelect($("lang"), pickLang); // a drawn flag and "SK", as on the children's pages
   fillClassLang();
-  $("lang").value = lang();
   const key = new URLSearchParams(location.hash.slice(1)).get("key");
   if (key) {
     setTeacherKey(key);

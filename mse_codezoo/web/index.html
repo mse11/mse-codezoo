@@ -44,6 +44,7 @@
       <button id="reset-view" type="button" class="look-button" data-i18n-title="Everything back to normal size" aria-label="Everything back to normal size" data-i18n-label="Everything back to normal size"><span aria-hidden="true">⤢</span> 100%</button>
       <button id="zoo" type="button" class="zoo" hidden data-i18n>My zoo</button>
       <button id="class-button" type="button" class="zoo" hidden>🏫 <span data-i18n>Our class</span> <span id="class-badge" class="badge" hidden></span></button>
+      <button id="chat-button" type="button" class="zoo" hidden>💬 <span data-i18n>Teacher</span> <span id="chat-badge" class="badge" hidden></span></button>
       <!-- ⚙️ settings last, at the group's right end (its "Advanced" opens the grown-ups' area) -->
       <button id="look" type="button" class="look-button" data-i18n-title="Settings" aria-label="Settings" data-i18n-label="Settings">⚙️</button>
     </div>
@@ -301,6 +302,19 @@
   <dialog id="ended-dialog" class="dialog goodbye" aria-labelledby="ended-title">
     <div class="goodbye-animal" aria-hidden="true">🎉</div>
     <h2 id="ended-title" data-i18n>This class has ended. Thank you for playing!</h2>
+  </dialog>
+
+  <dialog id="chat-dialog" class="dialog" aria-labelledby="chat-title">
+    <!-- the title is a handle: drag it to move the chat off what it covers (classroom.js) -->
+    <h2 id="chat-title" class="drag-handle" data-i18n-title="Drag to move"><span class="drag-grip" aria-hidden="true">✥</span> <span data-i18n>Chat with the teacher</span></h2>
+    <ol id="chat-list" class="chat-list" aria-live="polite"></ol>
+    <div id="chat-quick" class="chat-quick"></div>
+    <form id="chat-form" class="chat-form" hidden>
+      <input id="chat-text" type="text" maxlength="300" autocomplete="off" data-i18n-placeholder="Write to the teacher" data-i18n-label="Write to the teacher">
+      <button type="submit" data-i18n>Send</button>
+    </form>
+    <p id="chat-error" class="error" role="alert"></p>
+    <div class="dialog-buttons"><button id="chat-close" type="button" class="primary" data-i18n>Back to the zoo</button></div>
   </dialog>
 
   <dialog id="class-dialog" class="dialog wide" aria-labelledby="class-title">
