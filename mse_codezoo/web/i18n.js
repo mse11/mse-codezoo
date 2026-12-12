@@ -686,6 +686,7 @@ const SK = {
   "The teacher paused the class for a moment. Your program is safe.": "Učiteľ na chvíľu zastavil hru. Tvoj program je v bezpečí.",
   "This class has ended. Thank you for playing!": "Hodina sa skončila. Ďakujeme, že si sa hral!",
   "The class has a new code. Look at the teacher's screen.": "Trieda má nový kód. Pozri sa na obrazovku učiteľa.",
+  "The teacher removed your player. Pick your picture again.": "Učiteľ odstránil tvojho hráča. Vyber si obrázok znova.",
   "Shared by classmates": "Od spolužiakov",
   "My progress": "Môj pokrok",
   "Take your stars home: save them to a file, then load it at home in the Grown-ups area.": "Vezmi si hviezdičky domov: ulož ich do súboru a doma ho nahraj v časti Dospelí.",

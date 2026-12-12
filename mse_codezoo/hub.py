@@ -299,8 +299,13 @@ class Hub:
             # have set them for this child only)
             state = self._state()
             player = (query or {}).get("profile")
-            if player and any(p.id == player for p in store.profiles()):
+            profile = next((p for p in store.profiles() if p.id == player), None) if player else None
+            if profile:
                 state |= self.classes.effective(self.class_id, player)
+                # the teacher may have renamed the child: their page shows the new name
+                state["name"] = profile.name
+            elif player:
+                state["removed"] = True  # the teacher removed this child: they pick again
             return state
         if method == "GET" and route == "shares":
             return {"shares": self.classes.shares(self.class_id, "approved")}

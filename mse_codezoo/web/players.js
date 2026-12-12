@@ -200,6 +200,14 @@ export class Players {
     this.onChoose(profile);
   }
 
+  // the player is gone (the teacher removed them): nobody is picked, and not remembered
+  forget() {
+    this.current = null;
+    this.guest = false;
+    remember(null);
+    this.relabel();
+  }
+
   // On the main page the button sits joined to the animal menu (".player-pick"), which shows
   // the animal's emoji, so the button shows only the name; elsewhere the player's picture too.
   relabel() {

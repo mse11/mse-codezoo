@@ -3,3 +3,5 @@ step(4)
 grab()
 
  
+###
+- when I delete player existing one stays connected - I think should be reseted

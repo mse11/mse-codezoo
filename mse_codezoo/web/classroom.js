@@ -209,8 +209,9 @@ export class Classroom {
 
   async poll() {
     let state;
+    const asked = this.players.current?.id;
     try {
-      state = await api.classState(this.players.current?.id);
+      state = await api.classState(asked);
     } catch (error) {
       if (error.status === 410) this.showEnded();
       else if (error.status === 403 && !$("join-dialog").open) this.showJoin(t("The class has a new code. Look at the teacher's screen."));
@@ -218,6 +219,19 @@ export class Classroom {
     }
     const before = this.state;
     this.state = state;
+    // the teacher removed this child's player: back to the picture list
+    if (state.removed && asked && this.players.current?.id === asked) {
+      this.onPause();
+      this.players.forget();
+      await this.choose();
+      $("join-error").textContent = t("The teacher removed your player. Pick your picture again.");
+    }
+    // the teacher renamed this child: show the new name
+    const current = this.players.current;
+    if (state.name && current?.id === asked && state.name !== current.name) {
+      this.players.current = { ...current, name: state.name };
+      this.players.relabel();
+    }
     if (state.paused !== Boolean(before?.paused)) {
       if (state.paused) {
         this.onPause();
