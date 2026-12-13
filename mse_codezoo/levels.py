@@ -25,21 +25,19 @@ ANIMALS_DIR = CONTENT_DIR / "animals"
 
 REQUIRED_KEYS = ("id", "module", "concepts", "world", "goal")
 DEFAULT_ANIMAL = "monkey"
-# Cub mode (ages 6-8, phase 7): a cub level is one step of the simplified PRIMM pattern.
-# "predict": the reference solution is shown, the child taps where the animal will stop,
-# then runs it; "fix": the starter program has one wrong block; "make": build it yourself.
-CUB_STEPS = ("predict", "fix", "make")
+# Cub mode (ages 6-8, phase 7): a cub level is a step of its module.
+# "fix": the starter program has one wrong block; "make": build it yourself.
+CUB_STEPS = ("fix", "make")
 CUB_PREFIX = "cub-"  # cub levels live in their own modules: "cub-sequences", "cub-loops"
 ISLAND_PREFIX = "island-"  # release islands: "island-baseline", "island-3.12"...
 # What kind of practice a level is, shown to children and teachers (Level.task):
 #   "build":   write the program yourself (the level opens empty)
 #   "fix":     the level opens with a program that has a bug: run it, find it, fix it
 #   "finish":  the level opens with a program to finish or improve (nothing is wrong yet)
-#   "predict": read a program and say what it will do before running it (a cub step)
 # A level may name its kind ("task"); else it follows from the level: a cub step's own
 # kind, a starter in a level about "debugging" is a bug to fix, any other starter is to
 # finish, and no starter is a program to build.
-TASKS = ("build", "fix", "finish", "predict")
+TASKS = ("build", "fix", "finish")
 
 
 # `{B}`, `{B.few}`, `{B.many}` in a title or hint: the item on tile B, named by the animal
@@ -89,7 +87,7 @@ class Level:
     files: dict[str, str] = field(default_factory=dict)  # helper files: {"tricks": "def ..."}
     i18n: dict[str, dict[str, Any]] = field(default_factory=dict)  # lang -> title, hints
     min_python: tuple[int, int] | None = None  # a release island: "minPython": "3.12"
-    cub: str | None = None  # Cub mode step: "predict", "fix" or "make" (CUB_STEPS)
+    cub: str | None = None  # Cub mode step: "fix" or "make" (CUB_STEPS)
     # a level about the debugger: the page turns the 🐞 switches on when it opens
     debug: bool = False
     # a debugger question: {"line": 13, "name": "a"} asks what `a` holds after line 13 runs
@@ -102,11 +100,9 @@ class Level:
 
     @property
     def task(self) -> str:
-        """The kind of practice: "build", "fix", "finish" or "predict" (TASKS)."""
+        """The kind of practice: "build", "fix" or "finish" (TASKS)."""
         if self.task_named in TASKS:
             return self.task_named
-        if self.cub == "predict":
-            return "predict"
         if self.cub == "fix":
             return "fix"
         if not self.starter:
@@ -358,7 +354,7 @@ def validate_level_data(
         report.errors.append(f"task must be one of {', '.join(TASKS)}")
     elif task in ("fix", "finish") and not starter:
         report.errors.append(f'a "{task}" level needs a starter program')
-    elif task in ("build", "predict") and starter and not data.get("cub"):
+    elif task == "build" and starter and not data.get("cub"):
         report.errors.append(f'a "{task}" level opens empty, so it has no starter')
     if "debug" in data and not isinstance(data["debug"], bool):
         report.errors.append("debug must be true or false")
@@ -440,8 +436,6 @@ def _cub_errors(data: dict[str, Any]) -> list[str]:
         errors.append(f'a cub level belongs in a module whose name starts with "{CUB_PREFIX}"')
     if step == "fix" and not data.get("starter"):
         errors.append('a "fix" cub level needs a starter program with one wrong block')
-    if step == "predict" and data.get("starter"):
-        errors.append('a "predict" cub level shows its solution, so it has no starter')
     return errors
 
 

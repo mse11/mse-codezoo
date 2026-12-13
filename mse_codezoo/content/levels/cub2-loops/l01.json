@@ -2,14 +2,14 @@
   "id": "cub2-l01",
   "title": "Repeat 3 times",
   "module": "cub-loops",
-  "cub": "predict",
+  "cub": "make",
   "concepts": [
     "for"
   ],
   "animal": "monkey",
   "world": {
     "tiles": [
-      "....."
+      "...B."
     ],
     "start": [
       0,
@@ -18,13 +18,12 @@
     ]
   },
   "goal": {
-    "type": "reach",
-    "at": [
-      3,
-      0
-    ]
+    "type": "collect_all",
+    "item": "B"
   },
-  "constraints": {},
+  "constraints": {
+    "maxLines": 3
+  },
   "unlockedBlocks": [
     "step",
     "turn_left",
@@ -33,14 +32,16 @@
     "for_range"
   ],
   "hints": [
-    "The loop does the step 3 times."
+    "Put one step inside a loop that repeats it 3 times.",
+    "Repeat 3 times: step 1. Then grab."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
       "title": "Opakuj 3-krát",
       "hints": [
-        "Cyklus urobí krok 3-krát."
+        "Daj jeden krok do cyklu, ktorý ho zopakuje 3-krát.",
+        "Opakuj 3-krát: krok 1. Potom chyť."
       ]
     }
   }

@@ -638,18 +638,14 @@ def level_to_json(
         "ask": level.ask,  # a debugger question (app.js renderAsk)
         "coplay": coplay_text(level) if level.cub else "",  # for the grown-up (Cub mode)
         "blockModules": block_modules(),  # the gallery's "unlocks in module N"
-        "predict": reskin_source(predict_program(level), own, pack)
-        if level.cub == "predict"
-        else "",
         "pack": pack.public(),
         "world": world_to_json(level.world, pack),
         "worlds": [world_to_json(spec, pack) for spec, _goal in worlds],
     }
 
 
-# what a grown-up beside a cub can ask, by the level's step (PRIMM: predict, fix, make)
+# what a grown-up beside a cub can ask, by the level's step (fix, make)
 COPLAY = {
-    "predict": "Ask before running: where do you think the animal will stop? Why?",
     "fix": (
         "Let the child find the wrong block first. "
         "Ask: what did the animal do, and what should it do?"
@@ -667,16 +663,6 @@ def coplay_text(level: Level) -> str:
         return own
     step = COPLAY.get(level.cub or "")
     return t(step) if step else ""
-
-
-def predict_program(level: Level) -> str:
-    """The program a "predict" cub level shows: its reference solution."""
-    if level.path is None:
-        return ""
-    try:
-        return solution_path(level.path).read_text(encoding="utf-8")
-    except OSError:
-        return ""
 
 
 def attempt_from_run(run: LevelRun, source: str) -> Attempt:

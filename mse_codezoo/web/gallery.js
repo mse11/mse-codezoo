@@ -188,9 +188,8 @@ export class Gallery {
     this.list.querySelector(".gallery-item.selected")?.scrollIntoView({ block: "nearest" });
   }
 
-  // the switch's words and which one is on (a cub sees only this level's blocks)
+  // the switch's words and which one is on
   showView() {
-    if (this.cub) this.view = "level";
     this.viewSwitch.setAttribute("aria-label", t("Arrange the blocks"));
     for (const option of this.viewSwitch.children) {
       const [, picture, words] = VIEWS.find(([value]) => value === option.dataset.view);
@@ -261,7 +260,7 @@ export class Gallery {
     // other animals' tricks are not this level's business; a cub sees only their own blocks
     this.cub = document.documentElement.dataset.cub === "true";
     // filtering levels: every block, any animal's tricks too (one no level uses shows 0)
-    this.entries = this.filter ? everything : everything.filter((e) => (this.cub ? e.unlocked : e.unlocked || !TRICKS.has(e.key)));
+    this.entries = this.filter ? everything : everything.filter((e) => e.unlocked || !TRICKS.has(e.key));
     this.title.textContent = this.filter ? `🧩 ${t("Filter the levels")}` : `📖 ${t("Blocks and commands")}`;
     this.renderFilterBar();
     this.search.placeholder = t("Find a block or a word");

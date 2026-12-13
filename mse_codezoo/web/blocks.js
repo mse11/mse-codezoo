@@ -1328,9 +1328,7 @@ const currentTheme = () => {
 
 // "Big targets" in Look and feel (look.js): bigger blocks, and a tap on a palette block adds
 // it to the end of the program, for children who find precise dragging hard.
-// Cub mode always has big targets.
-const big = () =>
-  document.documentElement.dataset.targets === "true" || document.documentElement.dataset.cub === "true";
+const big = () => document.documentElement.dataset.targets === "true";
 
 // the palette entry a block was made from (by type, and the field that picks a sensor or trick)
 function paletteKeyOf(block) {

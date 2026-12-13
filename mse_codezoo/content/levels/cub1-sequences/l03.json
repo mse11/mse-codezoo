@@ -1,8 +1,8 @@
 {
   "id": "cub1-l03",
-  "title": "Round the corner",
+  "title": "Turn and grab",
   "module": "cub-sequences",
-  "cub": "predict",
+  "cub": "make",
   "concepts": [
     "call",
     "order"
@@ -10,9 +10,8 @@
   "animal": "monkey",
   "world": {
     "tiles": [
-      "...",
-      "...",
-      "..."
+      "..",
+      ".B"
     ],
     "start": [
       0,
@@ -21,13 +20,12 @@
     ]
   },
   "goal": {
-    "type": "reach",
-    "at": [
-      2,
-      1
-    ]
+    "type": "collect_all",
+    "item": "B"
   },
-  "constraints": {},
+  "constraints": {
+    "maxLines": 4
+  },
   "unlockedBlocks": [
     "step",
     "turn_left",
@@ -35,14 +33,16 @@
     "grab"
   ],
   "hints": [
-    "After the turn it faces down."
+    "Step, turn, step, grab.",
+    "Turn right after the first step."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Za roh",
+      "title": "Otoč sa a chyť",
       "hints": [
-        "Po otočení sa pozerá dole."
+        "Krok, otočka, krok, chyť.",
+        "Po prvom kroku sa otoč doprava."
       ]
     }
   }

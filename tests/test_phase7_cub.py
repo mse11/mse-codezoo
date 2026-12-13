@@ -1,4 +1,4 @@
-"""Phase 7: Cub mode (ages 6-8) and read aloud. The cub levels (predict, fix, make), the
+"""Phase 7: Cub mode (ages 6-8) and read aloud. The cub levels (make and fix), the
 per-player switch for grown-ups and teachers, reports and suggestions that keep the two
 courses apart, the terminal client, and the web pieces (picture blocks, speech, tints)."""
 
@@ -15,7 +15,6 @@ from mse_codezoo.game import level_to_json, run_level, solution_errors
 from mse_codezoo.hub import Hub
 from mse_codezoo.i18n import use_lang
 from mse_codezoo.levels import (
-    CUB_STEPS,
     find_level,
     is_cub,
     level_files,
@@ -49,16 +48,17 @@ def solve(store, profile, level):
 # --- the cub levels ---------------------------------------------------------------------------
 
 
-def test_two_cub_modules_of_ten_levels_in_the_predict_fix_make_pattern():
+def test_two_cub_modules_of_make_and_fix_levels():
     modules = {}
     for level in CORE:
         modules.setdefault(level.module, []).append(level)
     assert sorted(modules) == ["cub-loops", "cub-sequences"]
+    sizes = {name: len(levels) for name, levels in modules.items()}
+    assert sizes == {"cub-sequences": 6, "cub-loops": 8}
     for levels in modules.values():
-        assert len(levels) == 10
         steps = [level.cub for level in levels]
-        assert set(steps) == set(CUB_STEPS)
-        assert steps[0] == "predict"  # every module starts by watching, not building
+        assert set(steps) == {"make", "fix"}
+        assert steps[0] == "make"  # every module starts by building, like the main course
 
 
 def test_cub_levels_are_small_and_use_only_the_first_blocks():
@@ -84,7 +84,7 @@ def test_every_cub_solution_earns_every_star_for_every_animal():
         assert solution_errors(level) == [], level.id
 
 
-def test_fix_levels_start_broken_and_predict_levels_show_their_solution():
+def test_fix_levels_start_broken_and_make_levels_start_empty():
     for level in CUBS:
         if level.cub == "fix":
             assert not run_level(level, level.starter).check.solved, level.id
@@ -92,21 +92,14 @@ def test_fix_levels_start_broken_and_predict_levels_show_their_solution():
             assert not level.starter, level.id
         data = level_to_json(level)
         assert data["cub"] == level.cub
-        if level.cub == "predict":
-            assert data["predict"] == solution_path(level.path).read_text(encoding="utf-8")
-        else:
-            assert data["predict"] == ""
-    # the shown program follows the animal, like every core level
-    penguin = level_to_json(find_level("cub2-l01"), "penguin")
-    assert penguin["predict"] == level_to_json(find_level("cub2-l01"))["predict"]
-    assert "step(1)" in penguin["predict"]
+        assert "predict" not in data  # no level shows its solution
 
 
 def test_main_course_levels_are_not_cub_levels():
     for level in LEVELS:
         assert (level.cub is not None) == is_cub(level), level.id
     listed = {entry["id"]: entry["cub"] for entry in list_levels()}
-    assert listed["cub1-l01"] == "predict" and listed["m01-l01"] is None
+    assert listed["cub1-l02"] == "make" and listed["m01-l01"] is None
 
 
 def test_validation_of_cub_levels():
@@ -117,7 +110,7 @@ def test_validation_of_cub_levels():
     assert any('needs "cub"' in e for e in errors(cub=None))
     assert any("module whose name starts" in e for e in errors(module="sequences"))
     assert any("needs a starter" in e for e in errors(cub="fix"))
-    assert any("has no starter" in e for e in errors(cub="predict", starter="step(1)\n"))
+    assert any("cub must be one of" in e for e in errors(cub="predict"))  # removed
     main_course = json.loads(find_level("m01-l01").path.read_text(encoding="utf-8"))
     assert validate_level_data(main_course).errors == []
 
@@ -262,7 +255,7 @@ def test_cli_cub_mode(tmp_path, monkeypatch):
     assert "(Cub mode)" in runner.invoke(main, ["profile", "list"]).output
     assert runner.invoke(main, ["profile", "cub", "Mia", "--off"]).exit_code == 0
     assert not ProfileStore(tmp_path).find("Mia").cub
-    result = runner.invoke(main, ["play", "--level", "cub1-l01"], input="q\n")
+    result = runner.invoke(main, ["play", "--level", "cub1-l02"], input="q\n")
     assert result.exit_code != 0 and "Cub mode level" in result.output
 
 
@@ -271,9 +264,10 @@ def test_cli_cub_mode(tmp_path, monkeypatch):
 
 def test_the_page_has_the_cub_pieces():
     index = (WEB / "index.html").read_text(encoding="utf-8")
-    assert 'id="cub-levels"' in index and 'id="new-cub"' in index
+    # Cub mode uses the normal screen: no strip of numbered levels of its own
+    assert 'id="cub-levels"' not in index and 'id="new-cub"' in index
     app = (WEB / "app.js").read_text(encoding="utf-8")
-    for piece in ("applyCub", "predictGrid", "renderTints", "./speech.js", "describeBlock"):
+    for piece in ("applyCub", "renderTints", "./speech.js", "describeBlock"):
         assert piece in app
     blocks = (WEB / "blocks.js").read_text(encoding="utf-8")
     assert '"👣 %1"' in blocks and "cz_cub_var" in blocks
@@ -306,12 +300,12 @@ def test_the_offline_build_carries_cub_mode(tmp_path):
     assert (site / "speech.js").is_file()
     assert "speech.js" in (site / "sw.js").read_text(encoding="utf-8")  # cached for offline
     with zipfile.ZipFile(site / "engine.zip") as engine:
-        assert any("cub1-sequences/l01.json" in name for name in engine.namelist())
+        assert any("cub1-sequences/l02.json" in name for name in engine.namelist())
 
 
 def test_the_extra_cub_modules():
     """Conditions (age 7+), the penguin's slide and free story mode: small, in blocks, and
-    each lesson module starts by watching (predict)."""
+    each lesson module starts by building (make), then fixes a broken program."""
     from mse_codezoo.game import level_to_json, run_level
 
     modules = {}
@@ -324,7 +318,7 @@ def test_the_extra_cub_modules():
     assert sorted(modules) == ["cub-conditions", "cub-story", "cub-tricks"]
     for name in ("cub-conditions", "cub-tricks"):
         steps = [level.cub for level in modules[name]]
-        assert steps[0] == "predict" and set(steps) == set(CUB_STEPS), name
+        assert steps[0] == "make" and set(steps) == {"make", "fix"}, name
     assert {"if", "item_here"} <= set(modules["cub-conditions"][0].unlocked_blocks)
     # story mode: no goal, whatever the child makes counts
     story = modules["cub-story"][0]

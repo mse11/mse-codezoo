@@ -287,7 +287,6 @@ html[data-motion="reduce"] .console .fresh { transition: none; }
 .pond-input { flex: 1; min-width: 0; font: inherit; border: 0; background: transparent; color: var(--text); padding: 4px 0; }
 .pond-input:focus { outline: none; }
 .pond:focus-within { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-html[data-cub="true"] .pond { display: none; }
 /* the Variables bar under the console (debug.js) */
 .watch {
   flex: 0 1 auto;
@@ -348,17 +347,10 @@ html[data-motion="reduce"] .watch-table tr { transition: none; }
   transform: translate(-50%, -50%) rotate(45deg); /* "\": across the pencil too, not along it */
   pointer-events: none;
 }
-html[data-cub="true"] .bug-button { display: none; }
 /* 🐞 beside Run, Step and Reset: as tall as they are, square */
 .controls .run-bug { min-width: 2.6rem; font-size: 1.05em; }
 html:not([data-debug-blocks="true"]) .block-line,
 html:not([data-debug-blocks="true"]) .block-marks.numbered::before { display: none; }
-/* Cub mode doesn't print: two panes, as before */
-html[data-cub="true"] .console-pane, html[data-cub="true"] #split-console { display: none; }
-html[data-cub="true"] .panes {
-  grid-template-columns: minmax(220px, var(--left, 1fr)) 12px minmax(220px, 1fr);
-  grid-template-areas: "stage stage stage" "hsplit hsplit hsplit" "blocks vsplit code";
-}
 
 .pane-title {
   display: flex;
@@ -408,7 +400,6 @@ html[data-cub="true"] .panes {
 .gallery-row.unused > .gallery-item { opacity: 0.55; } /* no level uses it (yet) */
 .gallery-pick.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .gallery-row.picked > .gallery-item { box-shadow: inset 0 0 0 2px var(--accent); }
-html[data-cub="true"] .command-filter { display: none; }
 /* the open level's commands: chips in the block's own colour (app.js commandChips) */
 .command-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
 .command-chips-name { color: var(--muted); margin-right: 0.15rem; }
@@ -436,8 +427,6 @@ html[data-cub="true"] .command-filter { display: none; }
    (in Cub mode the filter is hidden and the name keeps them there) */
 .pane-title > .fold-toggle:first-child + span:has(+ .block-filter:not([hidden])) { margin-right: 0.2rem; }
 .pane-title > .block-filter { margin-right: auto; }
-html[data-cub="true"] .pane-title > .fold-toggle:first-child + span { margin-right: auto; }
-html[data-cub="true"] #block-fold { display: none; }
 .gallery-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-height: 0; }
 .gallery-side > .gallery-list { flex: 1; min-height: 0; align-self: stretch; }
 /* a group's or subgroup's name: a tap folds it (blocks.js labels, gallery.js headings) */
@@ -499,7 +488,6 @@ html[data-cub="true"] #block-fold { display: none; }
   /* no gaps for the empty rows under the stage: the parts keep their own space instead */
   html[data-layout="side"] .stage-pane { row-gap: 0; }
   html[data-layout="side"] .stage-pane > :is(#stage, .lanes, .timeline) { margin-top: 10px; }
-  html[data-layout="side"] .stage-pane > .cub-levels { grid-column: 1 / -1; }
   html[data-layout="side"] .stage-pane > #split-head {
     display: block;
     grid-area: 2 / 2 / span 5 / 3;
@@ -537,7 +525,35 @@ html[data-cub="true"] #block-fold { display: none; }
 .stage-svg .tile.alt { fill: var(--tile-alt); }
 .stage-svg .wall { fill: var(--wall); }
 .stage-svg .emoji { font-size: 40px; text-anchor: middle; dominant-baseline: central; user-select: none; }
+/* the loading screen over the whole page, until app.js has the level open (index.html) */
+.page-loading {
+  position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1rem;
+  background: var(--bg); color: var(--text); font-size: 1.2rem;
+  transition: opacity 0.3s;
+}
+.page-loading.done { opacity: 0; pointer-events: none; }
+/* eight animals round a circle; each hops and lights up in turn, so the hop goes round */
+.page-loading-ring { position: relative; width: 9rem; height: 9rem; }
+.page-loading-ring > span {
+  position: absolute; left: 50%; top: 50%; width: 2.2rem; height: 2.2rem; margin: -1.1rem;
+  display: flex; align-items: center; justify-content: center; font-size: 1.9rem; line-height: 1;
+  transform: rotate(calc(var(--i) * 45deg)) translateY(-3.4rem) rotate(calc(var(--i) * -45deg));
+  animation: page-loading-hop 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.2s - 1.6s);
+}
+@keyframes page-loading-hop {
+  0%, 30%, 100% { opacity: 0.35; scale: 0.8; translate: 0 0; }
+  12% { opacity: 1; scale: 1.25; translate: 0 -0.5rem; }
+}
+.page-loading.failed .page-loading-ring > span { animation: none; opacity: 0.3; }
+.page-loading.failed p { max-width: 40rem; padding: 0 1rem; text-align: center; color: var(--err); }
+/* less motion: no hopping, the animals just light up in turn, slowly */
+html[data-motion="reduce"] .page-loading-ring > span { animation-name: page-loading-glow; animation-duration: 4s; animation-delay: calc(var(--i) * 0.5s - 4s); }
+@keyframes page-loading-glow { 0%, 30%, 100% { opacity: 0.35; } 12% { opacity: 1; } }
 .stage-svg .item { transition: transform 0.25s, opacity 0.25s; transform-origin: center; transform-box: fill-box; }
+/* on the animal's square: smaller, in the front corner (stage.js place) */
+.stage-svg .item.under { transform: translate(34%, 30%) scale(0.6); }
 .stage-svg .item.grabbed { transform: scale(1.6) translateY(-10px); opacity: 0; }
 .stage-svg .animal { transition: transform var(--dur, 250ms) ease-in-out; }
 /* the animal's picture looks the way it walks (emoji mostly look to the left) */
@@ -666,14 +682,12 @@ html[data-motion="reduce"] .stage-svg .body, html[data-motion="reduce"] .mood3d 
 .block-arrow { color: var(--accent); font-size: 1.45em; line-height: 1; }
 .block-tag.next .block-line { color: var(--text); font-weight: 600; }
 .block-tag.next.error .block-arrow, .block-tag.next.error .block-line { color: var(--err); }
-html[data-cub="true"] .block-marks.numbered::before { display: none; }
 /* rails like gitk's, from each call of a taught command to its "teach" block (blocks.js callArrows) */
 .call-arrows { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .call-arrow { fill: none; stroke-width: 2; stroke-linecap: round; opacity: 0.7; }
 .call-arrow-head, .call-dot { opacity: 0.8; }
 .call-arrow.next { stroke-width: 3; opacity: 1; }
 .call-arrow-head.next, .call-dot.next { opacity: 1; }
-html[data-cub="true"] .block-line { display: none; }
 /* Editing a number or text on a block: the editor sits over the block's white field, so it
    stays light in dark mode too (color-scheme: dark would paint it black, and the selected
    text would hardly show). */
@@ -859,6 +873,34 @@ html[data-contrast="true"] {
 /* two rows: logo, modes and the player's group on top; the level and its run buttons below */
 .bar-break { flex-basis: 100%; height: 0; }
 .run-group #level-select, .run-group #game-select { min-width: 0; max-width: min(28rem, 100%); }
+/* the open level's mark in the closed list (levelmenu.js), like the flag in .flag-select */
+#level-select.has-status {
+  background-image: var(--status); background-repeat: no-repeat;
+  background-position: 0.65em center; background-size: 1.05em; padding-left: 2.1em;
+}
+/* the open list: a mark before each level and a legend under them (levelmenu.js) */
+.level-menu {
+  position: fixed; z-index: 9000; display: flex; flex-direction: column;
+  background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  border-radius: 0.6rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); overflow: hidden;
+}
+.level-menu[hidden] { display: none; }
+.level-menu-list { overflow-y: auto; padding: 0.25rem 0; flex: 1 1 auto; }
+.level-menu-item {
+  display: flex; align-items: center; gap: 0.55rem; padding: 0.32rem 0.75rem;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.level-menu-item > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.level-menu-item[aria-selected="true"] { font-weight: 700; }
+.level-menu-item.active { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.level-menu-group { padding: 0.45rem 0.75rem 0.2rem; font-size: 0.85em; font-weight: 700; color: var(--muted); }
+.level-status { display: inline-flex; flex: none; width: 1.05em; height: 1.05em; }
+.level-status svg { width: 100%; height: 100%; }
+.level-menu-legend {
+  display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0.45rem 0.75rem;
+  border-top: 1px solid var(--border); font-size: 0.85em; color: var(--muted);
+}
+.level-menu-legend > span { display: inline-flex; align-items: center; gap: 0.35rem; }
 @media (max-width: 800px) {
   /* a phone: the level takes the group's whole first line, the buttons go below it */
   .run-group { width: 100%; box-sizing: border-box; }
@@ -906,7 +948,6 @@ html[data-motion="reduce"] .modes::before { transition: none; }
 .modes .mode[aria-current="page"] { color: var(--accent-text); }
 .modes .mode:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Cub mode is learning only */
-html[data-cub="true"] .modes { display: none; }
 
 /* 3D detail in the top bar (look.js setupGraphicsSwitch): a small pill like the modes, with
    "3D", then Auto and three signal-bar buttons; the chosen one is green */
@@ -950,7 +991,6 @@ html[data-cub="true"] .modes { display: none; }
 .detail-switch .bars[data-n="2"] i:nth-child(-n + 2),
 .detail-switch .bars[data-n="3"] i { opacity: 1; }
 html[data-targets="true"] .detail-switch button { height: 2.4rem; min-width: 2.4rem; }
-html[data-cub="true"] .detail-switch { display: none; }
 
 /* the 🗣️ voice panel under its top-bar button (look.js setupVoiceButton) */
 /* Look and feel, Colours (look.js themePicker): a round picture per theme, its name below */
@@ -1006,7 +1046,6 @@ button.menu-open {
 .pane-toggles button[aria-pressed="false"] span:last-child { text-decoration: line-through; }
 .pane-toggles button[aria-pressed="false"] { opacity: 0.7; }
 .pane-toggles button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-html[data-cub="true"] .pane-toggles { display: none; }
 /* a pane (and its bar, its phone tab) the child hid */
 .pane-off { display: none !important; }
 .player { font-weight: 600; }
@@ -1085,8 +1124,6 @@ html[data-cub="true"] .pane-toggles { display: none; }
   .dialog .gallery-head h2 { font-size: 1rem; }
 }
 /* Cub mode: a picture book of the child's own blocks (no code, no search, nothing locked) */
-html[data-cub="true"] .block-gallery :is(.gallery-code, .gallery-python, .gallery-search, .gallery-print, .gallery-why, .gallery-section > h3) { display: none; }
-html[data-cub="true"] .gallery-chip { max-width: none; font-size: 1.1em; padding: 6px 12px; }
 .gallery-say { margin-left: auto; padding: 0 6px; min-height: 0; }
 .gallery-print { min-width: 2.4rem; }
 /* a gallery example playing: ▶ on the line that runs next, values beside the lines that ran */
@@ -1444,39 +1481,9 @@ html[data-targets="true"] .picture-grid { grid-template-columns: repeat(auto-fil
 html[data-targets="true"] .picture-grid.small { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 html[data-targets="true"] .picture-tile .face { font-size: 3.2rem; }
 
-/* --- Cub mode (ages 6-8, phase 7): picture blocks, read aloud, colour-linked code --- */
-.cub-levels { display: none; }
-html[data-cub="true"] .cub-levels {
-  display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0.5rem 0.8rem 0;
-}
-.cub-module { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
-.cub-module-icon { font-size: 1.6rem; }
-.cub-level {
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-  min-width: 3rem; min-height: 3rem; padding: 0.2rem 0.4rem; border-radius: 1rem; line-height: 1.1;
-}
-.cub-level .cub-number { font-size: 1.2rem; font-weight: 700; }
-.cub-level .cub-stars { font-size: 0.7rem; color: var(--star); }
-.cub-level[aria-current="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-.cub-level[aria-current="true"] .cub-stars { color: var(--accent-text); }
-/* what a cub doesn't need: the level list to read, Python releases, typing, the editor */
-html[data-cub="true"] #level-select, html[data-cub="true"] #python-select,
-html[data-cub="true"] #edit-code, html[data-cub="true"] .editor-link { display: none; }
-html[data-cub="true"] .goal h2 { font-size: 1.5em; }
-.cub-goal { font-size: 1.25rem; }
-html[data-cub="true"] button, html[data-cub="true"] select { min-height: 3rem; min-width: 3rem; }
+/* --- Cub mode (ages 6-8, phase 7): the normal screen; the goal is read aloud --- */
 .speak-buttons { display: inline-flex; gap: 0.3rem; vertical-align: middle; }
 .speak-again { font-size: 1.1rem; }
-
-.predict-grid { display: grid; gap: 0.3rem; margin: 0.4rem 0; }
-.predict-cell {
-  position: relative; aspect-ratio: 1; min-width: 3rem; padding: 0; font-size: 1.8rem;
-  background: var(--tile); border: 2px solid var(--tile-line); border-radius: 0.6rem;
-}
-.predict-cell:disabled { background: var(--wall); opacity: 1; }
-.predict-cell.guessed { border-color: var(--accent); border-width: 4px; }
-.predict-cell.actual { box-shadow: 0 0 0 4px var(--star); }
-.predict-cell .actual-star { position: absolute; top: -0.4rem; right: -0.3rem; font-size: 1.2rem; }
 
 /* each block's code lines tinted in its colour; the bar's pattern names the family too */
 .code-tints { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -1559,8 +1566,6 @@ html[data-motion="reduce"] .cz-wiggle .blocklyPath { filter: drop-shadow(0 0 4px
 .cub-part { margin-top: 0.5rem; }
 .cub-ready { font-weight: 600; }
 /* the star rules ("no line limit") are for readers; cubs see the stars and the message */
-html[data-cub="true"] .result > ul { display: none; }
-.cub-level.today { box-shadow: 0 0 0 3px var(--star); } /* the teacher picked it for today */
 
 /* --- the fun pass (fun.js): confetti, "+1" texts, banners, popping stars, poking ---------- */
 .fun-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
@@ -1806,7 +1811,6 @@ html[data-motion="reduce"] .stage-svg .body.poked, html[data-motion="reduce"] .s
 }
 .task-badge.task-fix { background: rgba(229, 115, 115, 0.22); }
 .task-badge.task-finish { background: rgba(255, 193, 7, 0.22); }
-.task-badge.task-predict { background: rgba(149, 117, 205, 0.25); }
 .task-badge.task-build { background: rgba(102, 187, 106, 0.2); }
 
 /* the box to write a note over several lines (blocks.js editNote), right under its block */

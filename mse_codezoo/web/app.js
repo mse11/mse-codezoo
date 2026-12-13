@@ -23,11 +23,14 @@ import { canSpeak, isMuted, onVoices, readAloudOn, setCub, setMuted, speak } fro
 import { describeGoal } from "./goals.js";
 import { Fun, setupAnimalVoiceButton, setupSoundButton, victoryDance } from "./fun.js";
 import { setupRecordingPill } from "./anim-export.js";
-import { EMOJI, Stage, animalOptions } from "./stage.js";
+import { Stage, animalOptions } from "./stage.js";
 import { keepPageZoom, resetAllZoom, setupBlocksZoom, setupZoom } from "./zoom.js";
 import { taskHow, taskIcon, taskName } from "./tasks.js";
+import { setupLevelMenu } from "./levelmenu.js";
 
 const $ = (id) => document.getElementById(id);
+// the level list with a mark for each level: done, started, not started (levelmenu.js)
+const levelMenu = setupLevelMenu($("level-select"));
 const HEARTBEAT_SECONDS = 30;
 const VIEW_KEY = "codezoo.view";
 const ANIMAL_KEY = "codezoo.animal";
@@ -66,8 +69,8 @@ const state = {
   outfit: "", // what the animal wears, from the player's habitat
   stack: [], // the call stack while a run plays: one burrow per function call
   cub: false, // Cub mode (ages 6-8, phase 7): the player's setting, from their progress
+  cubForAll: false, // `codezoo serve --cub`: the guest plays Cub mode too (from /api/info)
   watchExpressions: [], // what the child watches in the debugger ("a * 2"), sent with each run
-  guess: null, // a "predict" cub level: the square the child tapped, [x, y]
   tinted: new Set(), // statement ids whose code lines were tinted last time (new ones glow)
 };
 
@@ -400,36 +403,14 @@ async function loadProgram(text) {
 }
 
 // --- Cub mode (ages 6-8, phase 7) ----------------------------------------------------
-// Same game, a different face: picture blocks, everything read aloud, its own levels
-// (predict, fix, make), code lines in their block's colour. A grown-up turns it on per player.
+// The same game and the same screen, with its own levels (make, fix), the goal read
+// aloud and a hint for the grown-up beside the child. A grown-up turns it on per player.
 
-// Each block's lines in its colour, so a child sees the code grow as they build.
 function renderTints() {
   // every block shows its code line, for finding one in the other (blocks.js stepMarks)
   blocks.setLines(Object.fromEntries(Object.entries(state.sourceMap).filter(([, span]) => span?.line).map(([id, span]) => [id, span.line])));
-  if (!state.cub) {
-    code.setTints([]);
-    return;
-  }
-  const tints = [];
-  const now = new Set();
-  for (const [id, span] of Object.entries(state.sourceMap)) {
-    const family = blocks.familyOf(id);
-    if (!family || !span?.line) continue;
-    now.add(id);
-    const fresh = state.tinted.size > 0 && !state.tinted.has(id);
-    tints.push({ line: span.line, endLine: span.end_line || span.line, family, fresh });
-  }
-  // a loop's tint first, so the lines inside it are drawn on top
-  tints.sort((a, b) => a.line - b.line || b.endLine - a.endLine);
-  // lines inside a loop sit a little to the right, so the loop's own bar stays in sight
-  for (const tint of tints) {
-    tint.depth = tints.filter((o) => o !== tint && o.line <= tint.line && o.endLine >= tint.endLine && (o.line < tint.line || o.endLine > tint.endLine)).length;
-  }
-  state.tinted = now.size ? now : new Set(["-"]); // "-": the program was empty, so all is new
-  code.setTints(tints);
+  code.setTints([]);
 }
-
 // a tap on a code line: its block wiggles and is read aloud
 function lineTapped(line) {
   const id = blockAtLine(line);
@@ -451,9 +432,8 @@ async function applyCub(on) {
   const changed = state.cub !== Boolean(on);
   state.cub = Boolean(on);
   document.documentElement.dataset.cub = String(state.cub);
-  setCub(state.cub);
-  const relabelled = blocks.setCub(state.cub);
-  if (!changed && !relabelled) return;
+  setCub(state.cub); // read aloud (speech.js)
+  if (!changed) return;
   renderLevelOptions();
   if (!state.level) return;
   if (!state.shared && !visibleLevels().some((l) => l.id === state.level.id)) {
@@ -465,116 +445,10 @@ async function applyCub(on) {
   await loadProgram(state.text);
 }
 
-// the cub level strip: big numbered buttons with stars, instead of a list to read
-function renderCubLevels() {
-  const strip = $("cub-levels");
-  if (!state.cub) {
-    strip.replaceChildren();
-    return;
-  }
-  const modules = new Map();
-  for (const level of visibleLevels()) {
-    if (!modules.has(level.module)) modules.set(level.module, []);
-    modules.get(level.module).push(level);
-  }
-  const groups = [...modules.values()].map((levels, m) =>
-    el(
-      "div",
-      { class: "cub-module", role: "group", "aria-label": t("Part {n}", { n: m + 1 }) },
-      el("span", { class: "cub-module-icon", "aria-hidden": "true" }, CUB_ICONS[levels[0].module] || (m === 0 ? "🐾" : "🔂")),
-      ...levels.map((level, i) => {
-        const stars = state.progress[level.id]?.stars || 0;
-        const starsText = stars ? `, ${t("{n} of 3 stars", { n: stars })}` : "";
-        const button = el(
-          "button",
-          {
-            type: "button",
-            class: `cub-level${level.assigned ? " today" : ""}`,
-            "aria-label": `${i + 1}. ${level.title}${starsText}`,
-            ...(state.level?.id === level.id ? { "aria-current": "true" } : {}),
-          },
-          el("span", { class: "cub-number" }, String(i + 1)),
-          el("span", { class: "cub-stars", "aria-hidden": "true" }, stars ? "★".repeat(stars) : "·"),
-        );
-        button.addEventListener("click", () => loadLevel(level.id));
-        return button;
-      }),
-    ),
-  );
-  strip.replaceChildren(...groups);
-}
-
 // what Cub mode says the goal is: short, and read aloud
-// the cub strip's picture for each cub module
-const CUB_ICONS = { "cub-sequences": "🐾", "cub-loops": "🔂", "cub-conditions": "❓", "cub-tricks": "🐧", "cub-story": "📖" };
-
 function cubGoalText(level) {
-  const animal = level.pack.animalName || level.pack.animal;
-  if (level.cub === "predict") return t("Where will the {animal} stop? Tap a square, then press Run.", { animal });
   if (level.cub === "fix") return t("Oops! One block is wrong. Watch, then fix it.");
   return `${describeGoal(level, currentGoal())}.`;
-}
-
-// "predict": a small picture grid of the world; the child taps where the animal will stop
-function predictGrid(level) {
-  const world = currentWorld();
-  const [width, height] = world.size;
-  const walls = new Set((world.walls || []).map(([x, y]) => `${x},${y}`));
-  const items = new Map((world.items || []).map(([x, y, tile]) => [`${x},${y}`, tile]));
-  const arrows = { north: "⬆", east: "➡", south: "⬇", west: "⬅" };
-  const grid = el("div", {
-    class: "predict-grid",
-    role: "group",
-    "aria-label": t("Where will it stop?"),
-    style: `grid-template-columns: repeat(${width}, minmax(0, 4.5rem))`,
-  });
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const key = `${x},${y}`;
-      const start = world.position[0] === x && world.position[1] === y;
-      const tile = items.get(key);
-      let picture = "";
-      if (walls.has(key)) picture = "🪨";
-      else if (start) picture = `${EMOJI[level.pack.animal] || "🐾"}${arrows[world.facing] || ""}`;
-      else if (tile) picture = EMOJI[level.pack.items[tile]] || "•";
-      const guessed = Boolean(state.guess && state.guess[0] === x && state.guess[1] === y);
-      const cell = el(
-        "button",
-        {
-          type: "button",
-          class: `predict-cell${guessed ? " guessed" : ""}`,
-          "aria-label": t("Square {x}, {y}", { x: x + 1, y: y + 1 }) + (start ? `, ${t("start")}` : ""),
-          "aria-pressed": String(guessed),
-          "data-x": String(x),
-          "data-y": String(y),
-          ...(walls.has(key) ? { disabled: "" } : {}),
-        },
-        el("span", { "aria-hidden": "true" }, guessed ? `🤔${start ? picture : ""}` : picture),
-      );
-      cell.addEventListener("click", () => {
-        state.guess = [x, y];
-        renderGoal();
-        updateButtons();
-        speak(t("You think it stops here. Press Run to see!"));
-      });
-      grid.append(cell);
-    }
-  }
-  return grid;
-}
-
-// after a "predict" run: was the guess right? Never a score, just a look at what happened.
-function predictFeedback(run) {
-  if (state.level?.cub !== "predict" || !state.guess || !run.world) return null;
-  const [x, y] = run.world.position;
-  const right = state.guess[0] === x && state.guess[1] === y;
-  const cell = document.querySelector(`.predict-cell[data-x="${x}"][data-y="${y}"]`);
-  if (cell) {
-    cell.classList.add("actual");
-    cell.append(el("span", { class: "actual-star", "aria-hidden": "true" }, "⭐"));
-    cell.setAttribute("aria-label", `${cell.getAttribute("aria-label")}, ${t("it stopped here")}`);
-  }
-  return right ? t("You guessed right! 🎉") : t("Good guess! It stopped on another square: look for the star.");
 }
 
 function readAloudButtons() {
@@ -599,14 +473,11 @@ function readAloudButtons() {
 function goalSpeech() {
   const level = state.level;
   if (!level) return "";
-  const short = state.cub || level.cub === "predict"; // predict: never say where it stops
+  const short = state.cub;
   // only the task, not the level's title: the two often start alike ("Kde zastane?" and
   // "Kde zastane plameniak? …"), which sounded like the voice saying it twice
   return short ? cubGoalText(level) : `${describeGoal(level, currentGoal())}.`;
 }
-
-// a predict level's flag would give the answer away
-const stageGoal = () => (state.level?.cub === "predict" ? { type: "none" } : currentGoal());
 
 onVoices(() => state.level && renderGoal());
 
@@ -646,7 +517,7 @@ async function playerChosen(profile) {
   state.outfit = "";
   if (!profile) {
     pilotUI.setProgress(null);
-    await applyCub(false); // a guest plays the main course
+    await applyCub(state.cubForAll); // a guest plays the main course (or Cub mode: serve --cub)
   }
   if (profile) {
     const progress = await api.progress(profile.id);
@@ -706,16 +577,18 @@ setInterval(async () => {
 
 function renderLevelOptions() {
   const select = $("level-select");
-  renderCubLevels();
   const option = (l) => {
-    const stars = starText(state.progress[l.id]?.stars || 0);
+    const progress = state.progress[l.id];
+    const stars = starText(progress?.stars || 0);
+    // done, started (run but not solved yet) or not started: the mark in the list
+    const status = progress?.solved ? "done" : progress ? "started" : "new";
     const only = l.signature ? `${animalEmoji(l.animal)} ` : "";
     const island = l.minPython ? ` [${l.locked ? "🔒 " : ""}Python ${l.minPython}]` : "";
     const kind = l.task && l.task !== "build" ? `${taskIcon(l.task)} ` : ""; // 🐞 fix the bug
     // the tooltip names the commands the level is about, after the kind of practice
     const commands = commandsText(l);
     const title = commands ? `${taskName(l.task)} · 🧩 ${commands}` : taskName(l.task);
-    return el("option", { value: l.id, title }, `${l.id} · ${kind}${only}${l.title}${island}${stars ? `  ${stars}` : ""}`);
+    return el("option", { value: l.id, title, "data-status": status }, `${l.id} · ${kind}${only}${l.title}${island}${stars ? `  ${stars}` : ""}`);
   };
   // the command filter keeps only the levels that use the picked commands
   const levels = visibleLevels().filter(levelMatches);
@@ -740,6 +613,7 @@ function renderLevelOptions() {
     select.replaceChildren(...levels.map(option));
   }
   if (state.level) select.value = state.level.id;
+  levelMenu.refresh();
 }
 
 // --- the commands a level is about ---------------------------------------------------
@@ -918,28 +792,18 @@ function renderGoal() {
   });
   showHint();
   hintButton.disabled = level.hints.length === 0 || state.hintsShown >= level.hints.length;
-  if (state.cub) {
-    const cubParts = [el("h2", {}, level.title, " ", readAloudButtons()), el("p", { class: "cub-goal" }, cubGoalText(level))];
-    // for the grown-up beside the cub (read by the grown-up, so it isn't read aloud)
-    if (level.coplay) cubParts.push(el("p", { class: "coplay" }, `👪 ${level.coplay}`));
-    if (level.cub === "predict") cubParts.push(predictGrid(level));
-    cubParts.push(el("div", { class: "hint-row" }, hintButton, hint));
-    $("goal").replaceChildren(...cubParts.filter(Boolean));
-    return;
-  }
-  // a predict level shows its program: the goal ("reach square (2, 1)") would give the answer
-  const predict = level.cub === "predict";
   const task = level.task || "build";
   const parts = [
     // what kind of practice it is: 🐞 fix the bug, 🧩 finish the code, ...
     el("p", { class: `task-badge task-${task}` }, `${taskIcon(task)} ${taskName(task)}`),
     el("h2", {}, level.title, " ", readAloudButtons()),
-    el("p", {}, predict ? cubGoalText(level) : `${describeGoal(level, currentGoal())}.`),
-    predict ? predictGrid(level) : null,
+    el("p", {}, `${describeGoal(level, currentGoal())}.`),
     el("p", {}, t("Stars for: {rules}", { rules: rules.length ? rules.join("; ") : t("just solving it") })),
-    predict ? null : commandChips(level),
+    commandChips(level),
   ];
   if (task === "fix" || task === "finish") parts.push(el("p", {}, taskHow(task)));
+  // for the grown-up beside a cub (read by the grown-up, so it isn't read aloud)
+  if (level.coplay) parts.push(el("p", { class: "coplay" }, `👪 ${level.coplay}`));
   if (level.ask) parts.push(renderAsk(level.ask));
   if (level.locked) parts.push(el("p", { class: "message err" }, `🔒 ${level.locked}`));
   parts.push(el("div", { class: "hint-row" }, hintButton, hint));
@@ -1004,7 +868,7 @@ function chooseWorld(index) {
   invalidateRun();
   renderWorlds();
   renderGoal();
-  stage.load(state.level, currentWorld(), stageGoal());
+  stage.load(state.level, currentWorld(), currentGoal());
   describeStage();
 }
 
@@ -1033,6 +897,7 @@ async function loadLevel(id) {
   const level = await api.level(id, state.animal);
   location.hash = id;
   $("level-select").value = id;
+  levelMenu.refresh();
   await showLevel(level);
   pilotUI.opened(level);
 }
@@ -1053,6 +918,7 @@ async function playSharedLevel(level, { quiet = true } = {}) {
   try {
     state.shared = level;
     $("level-select").value = "";
+    levelMenu.refresh();
     await showLevel(await api.previewLevel(level, state.animal));
   } catch (error) {
     state.shared = null;
@@ -1068,7 +934,6 @@ async function showLevel(level) {
   code.setCommands(level.pack.actions); // the animal's own command names, in their blocks' colours
   state.variant = 0;
   state.hintsShown = 0;
-  state.guess = null;
   state.askGuess = ""; // the debugger question's guess (renderAsk)
   code.setBreakpoints([]); // a new level starts without breakpoints
   state.askDone = false;
@@ -1081,7 +946,7 @@ async function showLevel(level) {
   renderAnimals();
   renderFiles();
   if (!state.shared) renderLevelOptions(); // also the cub strip; marks the open level
-  stage.load(level, currentWorld(), stageGoal());
+  stage.load(level, currentWorld(), currentGoal());
   describeStage();
   stage.setOutfit?.(state.outfit);
   showDiagnostics([]);
@@ -1089,7 +954,7 @@ async function showLevel(level) {
   setTyping(typing);
   if (level.debug && !state.cub) debugSwitches.turnAllOn(); // a level about the debugger (m01-l07b)
   blocks.setPalette(paletteOf(level));
-  await loadProgram(level.cub === "predict" ? level.predict : level.starter);
+  await loadProgram(level.starter);
   blocks.resize();
   updateButtons();
   speak(goalSpeech());
@@ -1178,7 +1043,7 @@ async function useView(want3d, { save = true } = {}) {
   if (save && !classViews) saveSetting(VIEW_KEY, stage === stage2d ? "2d" : "3d");
   if (state.level) {
     invalidateRun();
-    stage.load(state.level, currentWorld(), stageGoal());
+    stage.load(state.level, currentWorld(), currentGoal());
     describeStage();
   }
 }
@@ -1212,7 +1077,7 @@ async function changeLanguage(langCode, { save = true } = {}) {
   renderAnimals();
   renderFiles();
   invalidateRun();
-  stage.load(level, currentWorld(), stageGoal());
+  stage.load(level, currentWorld(), currentGoal());
   describeStage();
   blocks.redefine();
   blocks.setPalette(paletteOf(level));
@@ -1396,10 +1261,7 @@ function updateButtons() {
   const going = started() && !solvedAndDone();
   $("run").textContent = state.playing ? t("⏸ Pause") : going ? t("▶ Continue") : t("▶ Run");
   $("reset").disabled = state.playing ? false : !started();
-  // a predict level: first tap where the animal will stop
-  const guessFirst = state.level?.cub === "predict" && !state.guess && !state.playing;
-  $("run").disabled = (state.over && !state.playing) || guessFirst;
-  $("run").title = guessFirst ? t("Tap a square first: where will it stop?") : "";
+  $("run").disabled = state.over && !state.playing;
   $("step").disabled = state.over;
 }
 
@@ -1793,10 +1655,8 @@ function showResult(run) {
   }
   if (run.check?.solved && isDanceLevel(state.level) && !state.shared) parts.push(victoryDanceTools());
   if (run.check?.solved) parts.push(pilotUI.smileyRow());
-  const guess = predictFeedback(run);
-  if (guess) parts.unshift(el("div", { class: "message ok predict-feedback" }, guess));
   $("result").replaceChildren(...parts.filter(Boolean));
-  speak([guess, run.feeling?.text, run.check?.message].filter(Boolean).join(" "));
+  speak([run.feeling?.text, run.check?.message].filter(Boolean).join(" "));
   pilotUI.afterRun(run);
 }
 
@@ -2140,6 +2000,9 @@ async function start() {
   await useView(readSetting(VIEW_KEY) !== "2d");
   state.animal = readSetting(ANIMAL_KEY);
   const info = await api.info();
+  state.cubForAll = Boolean(info.cub);
+  players.newCub = state.cubForAll; // the new player's Cub box starts ticked
+  if (!state.player && state.cubForAll) await applyCub(true);
   if (info.hub) {
     // a classroom hub: open in the class's language (unless the link names one); a child
     // can still switch, and that choice is remembered in this browser
@@ -2154,6 +2017,7 @@ async function start() {
     // join with the class code before anything else (levels need it)
     inClass = true;
     players.classroom = classroom;
+    pageReady(); // the join box is a screen of its own
     await classroom.start(info);
   }
   const releases = info.releases.filter((r) => r.readable).map((r) => r.version);
@@ -2174,6 +2038,7 @@ async function start() {
     const first = visibleLevels().find((l) => l.assigned) || visibleLevels()[0]; // today's first
     await loadLevel(state.levels.some((l) => l.id === wanted) ? wanted : first.id);
   }
+  pageReady();
   if (TUTOR) {
     // a tutorial video being recorded (tutor.js): no player, so nothing is saved
     const { setupTutor } = await import("./tutor.js");
@@ -2183,6 +2048,16 @@ async function start() {
   if (!inClass) await players.start(); // in a class, joining picked the player
 }
 
+// the loading screen (index.html) goes once the level is open, before "Who's playing?"
+function pageReady() {
+  const box = $("page-loading");
+  if (!box || box.classList.contains("failed")) return;
+  box.classList.add("done");
+  setTimeout(() => box.remove(), 400);
+}
+
 start().catch((error) => {
-  $("result").replaceChildren(el("div", { class: "message err" }, t("Could not start: {message}", { message: error.message })));
+  const message = t("Could not start: {message}", { message: error.message });
+  $("result").replaceChildren(el("div", { class: "message err" }, message));
+  window.codezooLoading?.fail?.(error.message); // still loading: the error shows there too
 });

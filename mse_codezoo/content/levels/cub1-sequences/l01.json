@@ -1,8 +1,8 @@
 {
   "id": "cub1-l01",
-  "title": "Where will it stop?",
+  "title": "One {B}",
   "module": "cub-sequences",
-  "cub": "predict",
+  "cub": "make",
   "concepts": [
     "call",
     "order"
@@ -10,7 +10,7 @@
   "animal": "monkey",
   "world": {
     "tiles": [
-      "....."
+      "...B"
     ],
     "start": [
       0,
@@ -19,13 +19,12 @@
     ]
   },
   "goal": {
-    "type": "reach",
-    "at": [
-      3,
-      0
-    ]
+    "type": "collect_all",
+    "item": "B"
   },
-  "constraints": {},
+  "constraints": {
+    "maxLines": 2
+  },
   "unlockedBlocks": [
     "step",
     "turn_left",
@@ -33,14 +32,16 @@
     "grab"
   ],
   "hints": [
-    "Count the squares as it walks: one, two, three."
+    "Walk to the {B}, then grab it.",
+    "Step 3, then grab."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Kde zastane?",
+      "title": "Jeden kúsok: {B}",
       "hints": [
-        "Počítaj políčka, ako ide: jeden, dva, tri."
+        "Dôjdi k jedlu: {B}, potom ho chyť.",
+        "Krok 3, potom chyť."
       ]
     }
   }

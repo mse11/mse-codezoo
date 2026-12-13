@@ -858,7 +858,12 @@ class Handler(BaseHTTPRequestHandler):
             return voice.available(enabled=False)  # --device-voice: each device's own voice
         hub = getattr(self.server, "hub", None)
         if hub is None:
-            return dispatch(method, path, query, body, store)
+            answer = dispatch(method, path, query, body, store)
+            if getattr(self.server, "cub", False) and method == "GET" and isinstance(answer, dict):
+                # --cub: the page plays Cub mode for everyone (app.js reads it in both answers)
+                if path == "/api/info" or PROGRESS_PATH.match(path):
+                    answer = {**answer, "cub": True}
+            return answer
         # the classroom hub checks the class code or the teacher's key first (see hub.py)
         return hub.handle(method, path, query, body, self.headers, self.client_address[0])
 
@@ -1017,6 +1022,7 @@ class CodeZooServer(ThreadingHTTPServer):
         store: ProfileStore | None = None,
         hub: Any = None,
         natural_voices: bool = True,
+        cub: bool = False,
     ):
         super().__init__((host, port), Handler)
         self.verbose = verbose
@@ -1024,6 +1030,9 @@ class CodeZooServer(ThreadingHTTPServer):
         self.hub = hub  # a classroom hub (hub.Hub) answers the API instead, on the network
         # False: no natural voices are offered, every device speaks with its own (--device-voice)
         self.natural_voices = natural_voices
+        # True: every player (and the guest) plays Cub mode while this server runs, whatever
+        # their own setting says; nothing saved changes (`codezoo serve --cub`)
+        self.cub = cub
 
     @property
     def url(self) -> str:

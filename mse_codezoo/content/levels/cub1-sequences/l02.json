@@ -1,6 +1,6 @@
 {
   "id": "cub1-l02",
-  "title": "One {B}",
+  "title": "Two {B.many}",
   "module": "cub-sequences",
   "cub": "make",
   "concepts": [
@@ -10,7 +10,7 @@
   "animal": "monkey",
   "world": {
     "tiles": [
-      "...B"
+      ".B.B"
     ],
     "start": [
       0,
@@ -23,7 +23,7 @@
     "item": "B"
   },
   "constraints": {
-    "maxLines": 2
+    "maxLines": 4
   },
   "unlockedBlocks": [
     "step",
@@ -32,16 +32,16 @@
     "grab"
   ],
   "hints": [
-    "Walk to the {B}, then grab it.",
-    "Step 3, then grab."
+    "Walk to the first one, grab it, then walk on to the next.",
+    "Step 1, grab, step 2, grab."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Jeden kúsok: {B}",
+      "title": "Dva kúsky: {B.few}",
       "hints": [
-        "Dôjdi k jedlu: {B}, potom ho chyť.",
-        "Krok 3, potom chyť."
+        "Dôjdi k prvému, chyť ho a potom choď ďalej k druhému.",
+        "Krok 1, chyť, krok 2, chyť."
       ]
     }
   }

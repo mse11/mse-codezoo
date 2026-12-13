@@ -2,15 +2,15 @@
   "id": "cub2-l03",
   "title": "Round and round",
   "module": "cub-loops",
-  "cub": "predict",
+  "cub": "make",
   "concepts": [
     "for"
   ],
   "animal": "monkey",
   "world": {
     "tiles": [
-      "..",
-      ".."
+      ".B",
+      "BB"
     ],
     "start": [
       0,
@@ -19,13 +19,12 @@
     ]
   },
   "goal": {
-    "type": "reach",
-    "at": [
-      0,
-      0
-    ]
+    "type": "collect_all",
+    "item": "B"
   },
-  "constraints": {},
+  "constraints": {
+    "maxLines": 4
+  },
   "unlockedBlocks": [
     "step",
     "turn_left",
@@ -34,14 +33,16 @@
     "for_range"
   ],
   "hints": [
-    "Step and turn, four times. Where does that end?"
+    "Step, grab, turn. And again, and again.",
+    "Repeat 3 times: step 1, grab, turn right."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
-      "title": "Dokola",
+      "title": "Dookola",
       "hints": [
-        "Krok a otočka, štyrikrát. Kde to skončí?"
+        "Krok, chyť, otoč sa. A znova, a znova.",
+        "Opakuj 3-krát: krok 1, chyť, otoč sa doprava."
       ]
     }
   }

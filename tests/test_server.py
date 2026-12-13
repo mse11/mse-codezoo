@@ -120,7 +120,7 @@ def test_levels_list(base_url):
         "worlds": 1,
         "minPython": None,
         "locked": None,
-        "task": "build",  # build, fix, finish or predict
+        "task": "build",  # build, fix or finish
         "blocks": ["step", "grab"],  # what its solution uses (the level list's summary)
     }
     assert first in levels

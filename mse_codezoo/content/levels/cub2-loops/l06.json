@@ -2,7 +2,7 @@
   "id": "cub2-l06",
   "title": "Two big steps",
   "module": "cub-loops",
-  "cub": "predict",
+  "cub": "make",
   "concepts": [
     "for"
   ],
@@ -11,7 +11,7 @@
     "tiles": [
       "...",
       "...",
-      "..."
+      "..B"
     ],
     "start": [
       0,
@@ -20,13 +20,12 @@
     ]
   },
   "goal": {
-    "type": "reach",
-    "at": [
-      2,
-      2
-    ]
+    "type": "collect_all",
+    "item": "B"
   },
-  "constraints": {},
+  "constraints": {
+    "maxLines": 4
+  },
   "unlockedBlocks": [
     "step",
     "turn_left",
@@ -35,14 +34,16 @@
     "for_range"
   ],
   "hints": [
-    "Each time: two squares, then a turn."
+    "Each time: two squares, then a turn.",
+    "Repeat 2 times: step 2, turn right. Then grab."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
       "title": "Dva veľké kroky",
       "hints": [
-        "Zakaždým: dve políčka, potom otočka."
+        "Zakaždým: dve políčka, potom otočka.",
+        "Opakuj 2-krát: krok 2, otoč sa doprava. Potom chyť."
       ]
     }
   }

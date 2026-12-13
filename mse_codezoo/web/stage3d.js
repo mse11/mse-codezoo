@@ -2519,6 +2519,38 @@ export class Stage3D {
     this.placeCamera();
   }
 
+  // An item on the square the animal stands on slides to the side nearest the camera, a bit
+  // smaller, so the animal doesn't hide it; it goes back when the animal walks on. The shift
+  // is added to wherever the item is (userData.aside), so grab animations still move it.
+  moveItemsAside() {
+    if (!this.items?.size || !this.monkey || !this.board) return;
+    const hereX = Math.round(this.monkey.position.x);
+    const hereZ = Math.round(this.monkey.position.z);
+    const eye = this.board.worldToLocal(this.camera.position.clone());
+    const ease = reducedMotion.matches ? 1 : 0.2;
+    for (const [key, item] of this.items) {
+      const [x, z] = key.split(",").map(Number);
+      const aside = (item.userData.aside ||= { x: 0, z: 0, s: 1 });
+      let goal = { x: 0, z: 0, s: 1 };
+      if (x === hereX && z === hereZ) {
+        // toward the camera, turned a little to the side: in front of the animal, not under it
+        const angle = Math.atan2(eye.z - z, eye.x - x) + 0.7;
+        goal = { x: Math.cos(angle) * 0.36, z: Math.sin(angle) * 0.36, s: 0.7 };
+      }
+      const dx = (goal.x - aside.x) * ease;
+      const dz = (goal.z - aside.z) * ease;
+      const ds = (goal.s - aside.s) * ease;
+      if (Math.abs(dx) + Math.abs(dz) + Math.abs(ds) < 1e-4) continue;
+      item.position.x += dx;
+      item.position.z += dz;
+      aside.x += dx;
+      aside.z += dz;
+      const was = aside.s;
+      aside.s += ds;
+      item.scale.multiplyScalar(aside.s / was);
+    }
+  }
+
   loop() {
     if (!this.running) return;
     // backup for a missed ResizeObserver report: a stale size stretches and shifts the picture
@@ -2544,6 +2576,7 @@ export class Stage3D {
     for (const item of this.items?.values() || []) {
       if (!reducedMotion.matches) item.rotation.y += 0.01;
     }
+    this.moveItemsAside();
     for (const power of this.powers?.values() || []) {
       if (!reducedMotion.matches) power.rotation.y += 0.03;
     }

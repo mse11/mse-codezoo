@@ -12,6 +12,22 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <!-- covers the page until app.js has the level open (pageReady); a start-up error shows here
+       (early-look.js), so a page that can't start never just looks empty -->
+  <div id="page-loading" class="page-loading" role="status" aria-live="polite">
+    <!-- the 2D stage's animals in a ring, hopping in turn like a spinner's dots -->
+    <div class="page-loading-ring" aria-hidden="true">
+      <span style="--i: 0">🐒</span>
+      <span style="--i: 1">🐧</span>
+      <span style="--i: 2">🦊</span>
+      <span style="--i: 3">🦁</span>
+      <span style="--i: 4">🐘</span>
+      <span style="--i: 5">🦒</span>
+      <span style="--i: 6">🐼</span>
+      <span style="--i: 7">🦄</span>
+    </div>
+    <p id="page-loading-text">Loading…</p>
+  </div>
   <header class="bar">
     <h1 class="logo">CodeZoo</h1>
     <!-- the three modes, the same on every page: learn with levels, make levels, make games -->
@@ -75,7 +91,6 @@
 
   <main class="panes" id="panes">
     <section class="pane stage-pane active" data-pane="stage" aria-label="Playground" data-i18n-label="Playground">
-      <nav id="cub-levels" class="cub-levels" aria-label="Levels" data-i18n-label="Levels"></nav>
       <div class="stage-head">
         <div id="goal" class="goal"></div>
         <div class="outcome">

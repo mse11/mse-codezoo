@@ -2,14 +2,14 @@
   "id": "cub4-l01",
   "title": "Whee, sliding!",
   "module": "cub-tricks",
-  "cub": "predict",
+  "cub": "make",
   "concepts": [
     "call"
   ],
   "animal": "penguin",
   "world": {
     "tiles": [
-      "....#"
+      "..B#"
     ],
     "start": [
       0,
@@ -18,13 +18,12 @@
     ]
   },
   "goal": {
-    "type": "reach",
-    "at": [
-      3,
-      0
-    ]
+    "type": "collect_all",
+    "item": "B"
   },
-  "constraints": {},
+  "constraints": {
+    "maxLines": 2
+  },
   "unlockedBlocks": [
     "step",
     "turn_left",
@@ -33,14 +32,16 @@
     "slide"
   ],
   "hints": [
-    "The penguin slides until something is in the way. Where?"
+    "The penguin slides until something is in the way.",
+    "Slide, then catch."
   ],
   "mode": "blocks_only",
   "i18n": {
     "sk": {
       "title": "Hurá, šmýkačka!",
       "hints": [
-        "Tučniak sa šmýka, kým mu niečo nezavadzia. Kde?"
+        "Tučniak sa šmýka, kým mu niečo nezavadzia.",
+        "Šmykni sa, potom chyť."
       ]
     }
   },

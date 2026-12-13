@@ -457,6 +457,12 @@ def _fetch_voices(device_voice: bool, no_download: bool, indent: str = "") -> No
     is_flag=True,
     help="Don't fetch the natural voices when they are missing (about 126 MB, once).",
 )
+@click.option(
+    "--cub",
+    is_flag=True,
+    help="Cub mode (ages 6-8) for every player and the guest while it runs; "
+    "their own setting is kept.",
+)
 @click.option("--verbose", is_flag=True, help="Log every request.")
 @click.option(
     "--data-dir",
@@ -470,6 +476,7 @@ def serve(
     level_id: str | None,
     device_voice: bool,
     no_voice_download: bool,
+    cub: bool,
     verbose: bool,
     data_dir: Path | None,
 ) -> None:
@@ -489,11 +496,14 @@ def serve(
             verbose=verbose,
             store=ProfileStore(data_dir),
             natural_voices=not device_voice,
+            cub=cub,
         )
     except OSError as exc:
         raise click.ClickException(_cannot_listen(host, port, exc)) from None
     url = f"{server.url}#{level_id}" if level_id else server.url
     click.echo(f"CodeZoo is running at {url}  (press Ctrl+C to stop)")
+    if cub:
+        click.echo("Cub mode for everyone (ages 6-8): picture blocks, read aloud, the cub levels")
     click.echo(_voices_line(device_voice))
     _fetch_voices(device_voice, no_voice_download)
     if open_browser:

@@ -215,7 +215,6 @@ const ORDER = ["blocks", "code", "console"];
 // The bottom row is built from the panes that are shown, left to right, with a bar between
 // two neighbours: the blocks' bar (its width, --left) or, between the code and the console,
 // the console's bar (--console-w). With every pane hidden the stage takes the whole page.
-// Cub mode always shows its two panes (blocks and code) and no toggles.
 export function setupPaneToggles({ panes, buttons, stageSplit, paneSplit, consoleSplit, tabs }) {
   let shown = Object.fromEntries(ORDER.map((pane) => [pane, true]));
   // the panes a classroom's teacher allows (classroom.js); the rest are hidden, with their toggles
@@ -226,12 +225,8 @@ export function setupPaneToggles({ panes, buttons, stageSplit, paneSplit, consol
   } catch {
     // storage blocked: every pane shown
   }
-  const cub = () => document.documentElement.dataset.cub === "true";
   // a single allowed pane is always shown (a child can't hide everything the class uses)
-  const visible = () =>
-    cub()
-      ? ["blocks", "code"].filter((pane) => allowed.includes(pane) || allowed.length === ORDER.length)
-      : ORDER.filter((pane) => allowed.includes(pane) && (shown[pane] || allowed.length === 1));
+  const visible = () => ORDER.filter((pane) => allowed.includes(pane) && (shown[pane] || allowed.length === 1));
 
   const width = (pane, list) => {
     if (list.length === 1) return "minmax(0, 1fr)";
@@ -294,8 +289,6 @@ export function setupPaneToggles({ panes, buttons, stageSplit, paneSplit, consol
       apply();
     });
   }
-  // Cub mode switches on and off with the player: its own two panes
-  new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ["data-cub"] });
   apply();
   return {
     setAllowed(list) {

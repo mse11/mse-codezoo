@@ -1,4 +1,4 @@
-"""What kind of practice a level is (Level.task): "build", "fix", "finish" or "predict",
+"""What kind of practice a level is (Level.task): "build", "fix" or "finish",
 shown to children on the level and to teachers in their level list."""
 
 import json
@@ -40,6 +40,7 @@ def test_a_named_kind_must_fit_the_level():
         return validate_level_data(base(**extra)).errors
 
     assert any("task must be one of" in e for e in errors(task="guess"))
+    assert any("task must be one of" in e for e in errors(task="predict"))  # removed
     assert any("needs a starter" in e for e in errors(task="fix"))
     assert any("opens empty" in e for e in errors(task="build", starter="step(1)\n"))
     assert not errors(task="fix", starter="step(1)\n")

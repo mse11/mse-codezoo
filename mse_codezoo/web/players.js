@@ -132,6 +132,7 @@ export class Players {
     this.pin = null;
     this.picture = "monkey";
     this.classroom = null; // set on a classroom hub: joining replaces "Who's playing?"
+    this.newCub = false; // the new player's Cub box starts ticked (`codezoo serve --cub`, app.js)
 
     this.playerDialog = $("player-dialog");
     this.grownupDialog = $("grownup-dialog");
@@ -258,7 +259,7 @@ export class Players {
     this.renderPictureChoice(data.pictures);
     $("new-error").textContent = "";
     $("new-name").value = "";
-    $("new-cub").checked = false;
+    $("new-cub").checked = this.newCub;
     this.playerDialog.showModal();
     if (!data.profiles.length) $("new-name").focus();
   }

@@ -206,6 +206,9 @@ export class Stage {
     this.animal.style.transform = `translate(${x * CELL}px, ${y * CELL}px)`;
     this.facingGroup.style.transform = `rotate(${this.angle}deg)`;
     this.lookTowards(this.facing);
+    // an item on the animal's own square moves to the corner, so the animal doesn't hide it
+    const here = `${x},${y}`;
+    for (const [key, item] of this.items || []) item.classList.toggle("under", key === here);
   }
 
   // Emoji animals mostly look to the left: mirror the picture when it walks east, and keep
