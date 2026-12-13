@@ -503,7 +503,7 @@ def serve(
     url = f"{server.url}#{level_id}" if level_id else server.url
     click.echo(f"CodeZoo is running at {url}  (press Ctrl+C to stop)")
     if cub:
-        click.echo("Cub mode for everyone (ages 6-8): picture blocks, read aloud, the cub levels")
+        click.echo("Cub mode for everyone (ages 6-8) while this runs: the cub levels, read aloud")
     click.echo(_voices_line(device_voice))
     _fetch_voices(device_voice, no_voice_download)
     if open_browser:

@@ -132,7 +132,6 @@ export class Players {
     this.pin = null;
     this.picture = "monkey";
     this.classroom = null; // set on a classroom hub: joining replaces "Who's playing?"
-    this.newCub = false; // the new player's Cub box starts ticked (`codezoo serve --cub`, app.js)
 
     this.playerDialog = $("player-dialog");
     this.grownupDialog = $("grownup-dialog");
@@ -259,7 +258,9 @@ export class Players {
     this.renderPictureChoice(data.pictures);
     $("new-error").textContent = "";
     $("new-name").value = "";
-    $("new-cub").checked = this.newCub;
+    // unticked, also under `serve --cub`: that run is Cub mode for everyone anyway, and a
+    // ticked box would keep a new player in Cub mode for good
+    $("new-cub").checked = false;
     this.playerDialog.showModal();
     if (!data.profiles.length) $("new-name").focus();
   }
@@ -481,7 +482,7 @@ export class Players {
     const part = el(
       "div",
       { class: "cub-part" },
-      el("label", { class: "check" }, box, " ", el("span", {}, t("Cub mode (ages 6–8): picture blocks, read aloud, the cub levels"))),
+      el("label", { class: "check" }, box, " ", el("span", {}, t("Cub mode (ages 6–8): the cub levels, read aloud"))),
     );
     if (cub.on) {
       part.append(el("p", {}, t("Cub levels: {solved} of {levels} solved.", cub)));

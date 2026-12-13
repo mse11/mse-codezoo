@@ -238,7 +238,7 @@ function fillPictureSelect(pictures) {
   });
 }
 
-// Cub mode (ages 6-8, phase 7) per child: picture blocks, read aloud, the cub levels
+// Cub mode (ages 6-8, phase 7) per child: the cub levels, read aloud
 function cubBox(player) {
   const box = el("input", { type: "checkbox", "data-needs-pause": "", "aria-label": t("Cub mode for {name}", { name: displayName(player) }), ...(player.cub ? { checked: "" } : {}) });
   box.addEventListener("change", () => act("player/cub", { profile: player.id, on: box.checked }));

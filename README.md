@@ -38,6 +38,24 @@ uv run codezoo serve --open
 
 Opens `http://localhost:8765/` with three panes: the stage, Blockly blocks and the Python code, kept in sync through the engine. Drag blocks and the code appears; tick "let me type" to edit the code and the blocks follow. Run or Step to watch the animal, with the current line and block lit up. Drag the bars between the panes to resize them. Everything the page needs ships in the package, so it works offline.
 
+**Options** (`uv run codezoo serve --help` lists them too; they can be combined, e.g. `uv run codezoo serve --open --cub --level cub1-l01`):
+
+| Option | What it does |
+|---|---|
+| `--open` | Opens the page in your web browser. |
+| `--port 8765` | The port to listen on (`0` = any free one). When CodeZoo already runs on 8765, stop it or pick another port. |
+| `--host 127.0.0.1` | The address to listen on. The default is this computer only; for other devices on the network, use the [classroom hub](#classroom-hub). |
+| `--level m02-l04` | Starts at this level (see [Open a level directly](#web-ui) below). |
+| `--cub` | [Cub mode](#cub-mode-ages-68-and-read-aloud) for every player and the guest while this server runs: the cub levels and read aloud. Nobody's own setting changes; the next plain `serve` is the normal course again. |
+| `--data-dir PATH` | Keeps players and progress in this folder instead of the usual one: `%APPDATA%\CodeZoo` on Windows, `~/Library/Application Support/CodeZoo` on macOS, `~/.local/share/codezoo` on Linux (or `CODEZOO_HOME`). |
+| `--device-voice` | Reads aloud with each device's own voice, even when the natural voices are installed. |
+| `--no-voice-download` | Doesn't fetch the natural voices when they are missing (about 126 MB, once). |
+| `--verbose` | Prints every request in the terminal. |
+
+**The level list** marks every level: a green ✔ circle when it is solved (with its stars at the end), a part-filled orange circle when it was run but isn't solved yet, and an empty circle when it hasn't been started. A legend under the list says which is which.
+
+**Loading.** Until the level is open, the page shows a ring of the game's animals hopping in turn. If the page can't start, the ring stops and the reason shows under it, instead of a page that just looks empty.
+
 **Which blocks show.** The filter next to the Blocks bar's name picks the palette: ⭐ only what the level's solution uses, ✔ the level's own blocks (the default), 🕒 every block the course has opened so far, or all blocks. ▼ before the name folds the groups to their names.
 
 **Open a level directly.** `--level` starts at a level instead of the one picked from the level list (`codezoo levels list` shows the ids):
@@ -205,7 +223,7 @@ uv run codezoo run m01-l03 playground/m01-l03.py --trace
 ### Play and learn
 
 - `codezoo play`: Terminal game: edit a `.py` file, run it, watch the grid. `--level ID`, `--profile NAME`, `--dir PATH`, `--speed 1-5`, `--no-color`. Main course only; Cub mode is in the browser
-- `codezoo serve`: Local web UI with stage, blocks and code; game mode is at `/game.html` ("Make a game"). `--port 8765`, `--open`, `--level m02-l04` (start at this level), `--data-dir PATH`, `--device-voice` (each device's own voice, not the natural one), `--no-voice-download`
+- `codezoo serve`: Local web UI with stage, blocks and code; game mode is at `/game.html` ("Make a game"). `--open`, `--port 8765`, `--host 127.0.0.1`, `--level m02-l04` (start at this level), `--cub` (Cub mode for everyone while it runs), `--data-dir PATH`, `--device-voice` (each device's own voice, not the natural one), `--no-voice-download`, `--verbose`. All of them are explained under [Web UI](#web-ui)
 - `codezoo run LEVEL PROGRAM`: Runs a program in a level. `--trace` shows every step and the grid, `--json`, `--animal NAME`, `--save RUN.json` keeps the run for `replay` and `story export`
 - `codezoo check LEVEL PROGRAM`: Goal, stars and a hint; exit code 0 only when solved. `--animal NAME`, `--profile NAME` saves the result
 - `codezoo replay RUN`: Replays a saved run on the terminal grid. `--speed 1-5`, `--no-color`

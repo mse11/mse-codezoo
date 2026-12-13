@@ -2001,7 +2001,6 @@ async function start() {
   state.animal = readSetting(ANIMAL_KEY);
   const info = await api.info();
   state.cubForAll = Boolean(info.cub);
-  players.newCub = state.cubForAll; // the new player's Cub box starts ticked
   if (!state.player && state.cubForAll) await applyCub(true);
   if (info.hub) {
     // a classroom hub: open in the class's language (unless the link names one); a child
