@@ -416,6 +416,8 @@ export class Players {
   async renderReports() {
     await loadConcepts(); // the ideas' names, in course order with the report's rows
     const data = await api.profiles();
+    // the players a plugin may have settings for in this area (plugins.js)
+    window.dispatchEvent(new CustomEvent("codezoo-grownups", { detail: data.profiles }));
     if (!data.profiles.length) {
       $("reports").replaceChildren(el("p", {}, t("No players yet.")));
       return;
@@ -566,6 +568,8 @@ export class Players {
   async removePlayer(profile) {
     if (!window.confirm(t("Remove {name} and all their progress? This can't be undone.", profile))) return;
     await api.parent("remove", { pin: this.pin, profile: profile.id });
+    // what plugins keep about this player goes too
+    window.dispatchEvent(new CustomEvent("codezoo-player-removed", { detail: profile.id }));
     if (this.current?.id === profile.id) {
       this.current = null;
       remember(null);

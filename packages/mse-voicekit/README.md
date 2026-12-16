@@ -12,7 +12,7 @@ It was made for [CodeZoo](../../README.md), so that children who can't use a mou
 | **Teach and test page** | Teaches the words of any list, warns about words that sound alike and about single bad recordings, and counts how well they are understood. English and Slovak | works |
 | **Hold to speak, or hands-free** | Hands-free finds each word by the pause after it and throws longer talking away | works |
 | **Only what makes sense now** | The app can say which words are possible at this moment ("now a number"), which prevents mix-ups | works |
-| **A plugin for CodeZoo** | Found by itself when both are installed | teach page works; commands in the levels are planned |
+| **A plugin for CodeZoo** | Found by itself when both are installed | works: a child builds programs by speaking, when a grown-up turned it on |
 | **Speech as text** | Files, recordings and live speech as text, with word times and subtitles, in the model's 14 languages (no Slovak) | planned |
 
 ## Try it
@@ -63,7 +63,7 @@ const listener = createListener({
 listener.start();            // after a click or a key
 ```
 
-Status is `match`, `unsure` (two words are about as likely), `none` (not understood) or `silent`. Always show that the microphone is on, and always offer an undo.
+Status is `match`, `unsure` (two words are about as likely), `later` (surely this word, but it isn't in `only`), `none` (not understood) or `silent`. Always show that the microphone is on, and always offer an undo.
 
 Browsers give the microphone only to pages from `https://` or from the same computer (`localhost`).
 

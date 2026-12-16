@@ -3,17 +3,29 @@
 // console; the game goes on without it.
 //
 //   export function setup(codezoo) {}
-//     codezoo.lang()         the page's language ("en", "sk"); "codezoo-lang" on window says
-//                            that it changed
-//     codezoo.addForGrownUps({title, text, label, href})
-//                            a part in the Grown-ups area (behind the gate) with one link.
-//                            Each text is {en: "…", sk: "…"}; href is relative to the plugin
+//     codezoo.lang()          the page's language ("en", "sk")
+//     codezoo.player()        the id of who is playing; "guest" without a player
+//     codezoo.onChange(call)  the player or the language is another one now
+//     codezoo.onPlayerRemoved(call)  call(id): what is kept about this player has to go
+//     codezoo.addForGrownUps({title, text, player})
+//                             a part in the Grown-ups area (behind the gate). title and text
+//                             are {en: "…", sk: "…"}; player(row, {id, name}) fills a row for
+//                             each player and the guest
+//     codezoo.commands        building with commands (commands.js, commandbar.js):
+//       show(on)              the bar, the numbers and the mark, for this plugin
+//       tools                 the place in the bar for the plugin's own buttons
+//       allowed()             the ids of the commands that make sense now
+//       say([id, …])          do them; a promise of {ok, text}
+//       tell({ok, text, quiet})  show something in the bar (quiet: never read it aloud)
+//       quietFor()            milliseconds since the game itself last spoke
 
-import { lang } from "./i18n.js";
+import { lang, t } from "./i18n.js";
+import { displayName } from "./players.js";
 
 const $ = (id) => document.getElementById(id);
 
-export async function loadPlugins() {
+// page: {commands, player()} from app.js
+export async function loadPlugins(page) {
   let list = [];
   try {
     const response = await fetch("plugins/index.json");
@@ -23,9 +35,8 @@ export async function loadPlugins() {
   }
   for (const { name, module } of list) {
     try {
-      const address = new URL(module, document.baseURI).href;
-      const plugin = await import(address);
-      await plugin.setup?.(toolsFor(name, address));
+      const plugin = await import(new URL(module, document.baseURI).href);
+      await plugin.setup?.(toolsFor(name, page));
     } catch (error) {
       console.error(`The plugin ${name} was left out:`, error);
     }
@@ -34,26 +45,35 @@ export async function loadPlugins() {
 
 const pick = (text) => (typeof text === "string" ? text : text?.[lang()] ?? text?.en ?? "");
 
-function toolsFor(name, base) {
+function toolsFor(name, { commands, player }) {
+  const { show, tools, allowed, say, tell, quietFor } = commands;
   return {
     lang,
-    addForGrownUps({ title, text, label, href }) {
+    player: () => player()?.id ?? "guest",
+    onChange(call) {
+      for (const event of ["codezoo-player", "codezoo-lang"]) window.addEventListener(event, () => call());
+    },
+    onPlayerRemoved: (call) => window.addEventListener("codezoo-player-removed", ({ detail }) => call(detail)),
+    commands: { show, tools, allowed, say, tell, quietFor },
+    addForGrownUps({ title, text, player: fill }) {
       const section = document.createElement("section");
       section.dataset.plugin = name;
-      const [heading, about, link] = ["h3", "p", "a"].map((tag) => document.createElement(tag));
-      link.target = "_blank";
-      link.rel = "noopener";
-      const write = () => {
+      const [heading, about, rows] = ["h3", "p", "div"].map((tag) => document.createElement(tag));
+      const write = (players = []) => {
         heading.textContent = pick(title);
         about.textContent = pick(text);
-        link.textContent = pick(label);
-        const address = new URL(href, base);
-        address.searchParams.set("lang", lang());
-        link.href = address.href;
+        const people = [...players.map((one) => ({ id: one.id, name: displayName(one) })), { id: "guest", name: t("Guest") }];
+        rows.replaceChildren(...people.map((person) => {
+          const row = document.createElement("div");
+          row.className = "plugin-player";
+          fill?.(row, person);
+          return row;
+        }));
       };
       write();
-      window.addEventListener("codezoo-lang", write);
-      section.append(heading, about, link);
+      // the panel was opened, with the players there are now
+      window.addEventListener("codezoo-grownups", ({ detail }) => write(detail));
+      section.append(heading, about, rows);
       $("grownup-panel").querySelector(".support").before(section);
     },
   };

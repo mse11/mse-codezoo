@@ -24,9 +24,9 @@ export function padded(audio, seconds = 0.2) {
 const MIC_OFF_AFTER = 15_000;
 
 // Records while `button` (or Space) is held; gives the recording to heard(blob), which is the
-// only place it goes. changed(state): "on", "off", "ready" (allowed only now: hold again), or
+// only place it goes. space: false leaves the Space key to the page. changed(state): "on", "off", "ready" (allowed only now: hold again), or
 // an Error
-export function pushToTalk(button, { heard, changed }) {
+export function pushToTalk(button, { heard, changed, space = true }) {
   let stream = null;
   let recorder = null;
   let held = false;
@@ -83,7 +83,7 @@ export function pushToTalk(button, { heard, changed }) {
   for (const name of ["pointerup", "pointercancel", "blur"]) window.addEventListener(name, release);
   button.addEventListener("keydown", (event) => { if (["Space", "Enter"].includes(event.code) && !event.repeat) { event.preventDefault(); press(); } });
   document.addEventListener("keydown", (event) => {
-    if (event.code !== "Space" || event.repeat || ["SELECT", "BUTTON", "INPUT", "A"].includes(event.target.tagName)) return;
+    if (!space || event.code !== "Space" || event.repeat || ["SELECT", "BUTTON", "INPUT", "A"].includes(event.target.tagName)) return;
     event.preventDefault();
     press();
   });

@@ -8,6 +8,7 @@
 
 import { api, setPython } from "./api.js";
 import { END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock, galleryEntries, iconImage } from "./blocks.js";
+import { setupCommandBar } from "./commandbar.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
 import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
@@ -112,7 +113,37 @@ function renderWatch() {
   code.setValues(on.code ? watch.lines : new Map(), watch.step?.line || 0);
 }
 
-const blocks = createWorkspace($("blockly"), () => debounce("print", 150, blocksChanged));
+let unprinted = false; // the blocks changed and their code, with the line numbers, isn't here yet
+const blocks = createWorkspace($("blockly"), () => {
+  unprinted = true;
+  debounce("print", 150, blocksChanged);
+});
+// building with commands instead of dragging (commands.js), typed or from a plugin
+const commandBar = setupCommandBar({
+  editor: blocks.editor,
+  runner: {
+    playing: () => state.playing,
+    run() {
+      if ($("run").disabled || state.playing) return false;
+      $("run").click();
+      return true;
+    },
+    // stops the animal; said again, it goes back to the start
+    stop() {
+      if (!state.playing && $("reset").disabled) return false;
+      $(state.playing ? "run" : "reset").click();
+      return true;
+    },
+  },
+  async settled() {
+    await new Promise((resolve) => setTimeout(resolve, 20)); // Blockly tells changes a moment later
+    for (let i = 0; unprinted && i < 100; i++) await new Promise((resolve) => setTimeout(resolve, 30));
+  },
+});
+blocks.onLoad(() => {
+  unprinted = false;
+  commandBar.forget();
+});
 blocks.onTap((block) => speak(describeBlock(block)));
 // −, + and reset for each part of the page, and Ctrl + wheel over it (zoom.js)
 setupBlocksZoom({ pane: document.querySelector(".blocks-pane"), workspace: blocks.workspace });
@@ -364,6 +395,8 @@ async function blocksChanged() {
   } catch (error) {
     showDiagnostics([{ line: 0, severity: "error", message: error.message }]);
     pilotUI.error(); // blocks that couldn't become code: a sync problem for the pilot metrics
+  } finally {
+    if (mine === sequence) unprinted = false;
   }
 }
 
@@ -537,6 +570,7 @@ async function playerChosen(profile) {
   $("zoo").hidden = !profile;
   renderLevelOptions();
   updateButtons();
+  window.dispatchEvent(new Event("codezoo-player")); // plugins.js
 }
 
 function applyToday(today) {
@@ -2038,7 +2072,7 @@ async function start() {
     await loadLevel(state.levels.some((l) => l.id === wanted) ? wanted : first.id);
   }
   pageReady();
-  if (!TUTOR) import("./plugins.js").then((m) => m.loadPlugins()).catch(() => {}); // what plugins add
+  if (!TUTOR) import("./plugins.js").then((m) => m.loadPlugins({ commands: commandBar, player: () => state.player })).catch(() => {}); // what plugins add
   if (TUTOR) {
     // a tutorial video being recorded (tutor.js): no player, so nothing is saved
     const { setupTutor } = await import("./tutor.js");

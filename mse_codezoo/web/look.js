@@ -16,7 +16,7 @@ const LOCK_KEY = "codezoo.look.locked"; // the teacher's colours (early-look.js)
 const DARK_THEMES = ["night-safari", "cozy-campfire", "deep-ocean", "cosmic-space"];
 const LIGHT_THEMES = ["sunny-meadow", "morning-sky", "peach-sorbet", "botanical-mint"];
 const DEFAULTS = {
-  text: "normal", easy: false, contrast: false, motion: "system", targets: false, read: false, sounds: true,
+  text: "normal", easy: false, contrast: false, motion: "system", targets: false, read: false, sounds: true, commands: false,
   theme: "system", // colours: "system" (as the device), "light", "dark" or a theme (DARK_THEMES, LIGHT_THEMES)
   layout: "auto", // goal and result: "above" the stage, "side" (beside it) or "auto" (by window width)
   art: "cartoon", // how the 3D animals are drawn: "cartoon" or "movie" (stage3d.js)
@@ -282,6 +282,8 @@ export function openLook({ advanced = null } = {}) {
       ["low", t("low: for older computers")],
     ]),
     checkbox("targets", t("Big targets: bigger blocks and buttons; tap a block to add it")),
+    // only where the blocks are (commandbar.js)
+    ...(document.getElementById("command-bar") ? [checkbox("commands", t("Build with commands: type “step 3” instead of dragging blocks"))] : []),
     checkbox("read", t("Read aloud: goals, hints, results and tapped blocks")),
     checkbox("sounds", t("Sounds: steps, pops and a little tune when you solve a level")),
     checkbox("sayVoice", t("Animal voice: the animals say their say() lines aloud")),

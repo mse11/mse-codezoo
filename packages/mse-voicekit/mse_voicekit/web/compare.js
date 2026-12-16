@@ -7,6 +7,7 @@
 export const RATE = 16000; // samples a second of every sound
 export const TIMES = 3; // recordings per word
 export const CLEARLY = 1.08; // the next word must be at least this much farther away
+export const NOT_NOW = 1.25; // a word that makes no sense now must be this much nearer than those that do
 export const TOO_FAR = 2.2; // times the usual distance between two recordings of one word
 
 // The speech in a recording, without the quiet before and after; null when nobody spoke. What
@@ -119,13 +120,23 @@ function rank(book, sound, among) {
   return [...best.values()].sort((a, b) => a.far - b.far);
 }
 
-// {status: "match" | "unsure" | "none", id, next, far, clear}: far in usual distances, clear:
-// how much farther away the next word is. only: the ids that make sense now (null: all)
+// {status: "match" | "unsure" | "none" | "later", id, next, far, clear}: far in usual distances,
+// clear: how much farther away the next word is.
+// only: the ids that make sense now (null: all). They are compared among themselves, which
+// prevents mix-ups; but a word that makes no sense now isn't forced onto one that does: when
+// it is clearly nearer, the status is "later" and the id is that word's.
 export function understand(book, features, only = null) {
   const allowed = only && new Set(only);
-  const [first, second] = book ? rank(book, level(features, book.mean), ({ id }) => !allowed || allowed.has(id)) : [];
-  if (!first) return { status: "none", id: null, far: Infinity, clear: 1 };
-  const far = first.far / (book.usual || first.far);
+  const all = book ? rank(book, level(features, book.mean), () => true) : [];
+  if (!all.length) return { status: "none", id: null, far: Infinity, clear: 1 };
+  const usual = book.usual || all[0].far;
+  const now = allowed ? all.filter(({ id }) => allowed.has(id)) : all;
+  const [first, second] = now;
+  if (!first || (first !== all[0] && first.far > all[0].far * NOT_NOW)) {
+    const far = all[0].far / usual;
+    return { status: far > TOO_FAR ? "none" : "later", id: all[0].id, next: first?.id, far, clear: first ? first.far / all[0].far : Infinity };
+  }
+  const far = first.far / usual;
   const clear = second ? second.far / first.far : Infinity;
   const status = far > TOO_FAR ? "none" : clear < CLEARLY ? "unsure" : "match";
   return { status, id: first.id, next: second?.id, far, clear };

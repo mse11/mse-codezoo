@@ -5,6 +5,7 @@
 // into sockets. Anything without a block becomes a grey "raw" block (a statement or a
 // value) that keeps its IR, so nothing the learner typed is ever lost.
 
+import { createEditor } from "./block-edit.js";
 import { t } from "./i18n.js";
 import { BLOCK_ICONS } from "./block-icons.js";
 
@@ -1560,6 +1561,14 @@ function stepMarks(workspace, container) {
   new ResizeObserver(schedule).observe(container);
   return {
     schedule,
+    // the id of the block a code line belongs to, as the numbers show it; null: none
+    at(line) {
+      for (const [id, its] of lines) {
+        const block = Number(its) === Number(line) ? workspace.getBlockById(id) : null;
+        if (block && !block.isInFlyout && !block.outputConnection) return id;
+      }
+      return null;
+    },
     setLines(map) {
       lines = new Map(Object.entries(map));
       schedule();
@@ -1649,8 +1658,21 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
   });
   bigTargets(workspace);
   const marks = stepMarks(workspace, container);
+  let onLoad = () => {};
   const api = {
     workspace,
+    // building with commands (commands.js): the changes they make
+    editor: createEditor({
+      workspace,
+      container,
+      stateOf: (key) => (unlocked.includes(key) && PALETTE[key] ? structuredClone(PALETTE[key]) : null),
+      at: marks.at,
+      describe: describeBlock,
+    }),
+    // called when a program was loaded: the blocks from before are gone
+    onLoad(callback) {
+      onLoad = callback;
+    },
     setPalette(names) {
       unlocked = names;
       // a level that opens the # comment opens the note over several lines with it, and
@@ -1700,6 +1722,8 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
         Blockly.Events.enable();
         loading = false;
       }
+      workspace.clearUndo(); // the steps before this were about other blocks
+      onLoad();
       fitCalls(workspace, { fill: false }); // the code is the truth here: no inputs added
       marks.schedule();
     },

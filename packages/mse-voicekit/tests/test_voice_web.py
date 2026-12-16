@@ -30,7 +30,12 @@ def test_a_word_is_known_by_its_recordings_at_any_speed(result):
 
 
 def test_only_the_words_that_make_sense_now_are_compared(result):
-    assert result["only"] in ("b", "c")
+    assert [(one["status"], one["id"]) for one in result["only"]] == [
+        ("match", "x"),
+        ("match", "y"),
+    ]
+    # a word that is surely another one isn't forced onto them
+    assert result["later"]["status"] == "later" and result["later"]["id"] == "a"
 
 
 def test_one_bad_recording_is_told_from_words_that_sound_alike(result):

@@ -30,7 +30,7 @@ const short = ({ status, id, next }) => ({ status, id, next });
 const out = {
   right: ["a", "b", "c"].map((id) => understand(book, features(words[id], { stretch: 1.7 })).id),
   stranger: understand(book, features("mnop")).status,
-  only: understand(book, features("abcd"), ["b", "c"]).id,
+  later: short(understand(book, features("abcd"), ["b", "c"])),
   nobody: short(understand(null, features("abcd"))),
 };
 
@@ -39,6 +39,8 @@ const bad = { ...examples, b: [...examples.b.slice(0, 2), features("ijkl")] };
 out.bad = (({ mixed, doubtful }) => ({ mixed, doubtful }))(makeBook(bad));
 const twins = { x: taught("abcd"), y: taught("abcd"), z: taught("mnop") };
 out.twins = makeBook(twins).mixed;
+// two words that sound the same: only the one that makes sense now is taken
+out.only = ["x", "y"].map((id) => understand(makeBook(twins), features("abcd"), [id, "z"])).map(short);
 out.apart = makeBook(twins, (a, b) => a === b).mixed; // never at the same moment: no matter
 
 // --- sound ---

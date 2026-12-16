@@ -7,7 +7,8 @@
 //   const {status, id} = await voice.understand(sound, { only: ["1", "2", "3"] });
 //
 // sound: a recording (Blob), or 16 kHz mono samples (Float32Array, from listen.js). status:
-// "match" (do it), "unsure" (id or next), "none" (say it again), "silent" (nobody spoke).
+// "match" (do it), "unsure" (id or next), "later" (surely id, which isn't in `only`), "none"
+// (say it again), "silent" (nobody spoke).
 //
 // Sound is only ever in memory. What is kept, in this browser, are the model's notes about each
 // taught word. They describe one person's voice: treat them as personal data.
@@ -30,21 +31,32 @@ function storage(mode, work) {
   });
 }
 
+// Deletes everything kept about a person, in every language (they left the app).
+export function forgetPerson(person) {
+  return storage("readwrite", (store) => {
+    const all = store.getAllKeys();
+    all.onsuccess = () => {
+      for (const key of all.result) if (key.slice(key.indexOf(":") + 1) === person) store.delete(key);
+    };
+    return all;
+  });
+}
+
 export function createVoice({ commands, language, person }) {
   const key = `${language}:${person}`;
   const groups = Object.fromEntries(commands.map(({ id, group = "" }) => [id, group]));
   const start = Object.fromEntries(commands.map(({ id, say }) => [id, say]));
   let examples = {}; // word id -> [features]
   let order = []; // word ids as they were recorded, for taking one back
-  let book = null;
+  let book = null; // made when it is needed: comparing all recordings takes a moment
   let worker = null;
   let nextId = 0;
   const waiting = new Map();
 
   const save = () => storage("readwrite", (store) => store.put({ words: voice.words, examples, order }, key));
-  const renew = () => (book = voice.taught() ? makeBook(examples, (a, b) => groups[a] === groups[b]) : null);
+  const ready = () => (book ??= makeBook(Object.fromEntries(voice.known().map((id) => [id, examples[id]])), (a, b) => groups[a] === groups[b]));
   async function changed() {
-    renew();
+    book = null;
     await save();
   }
   function ask(message) {
@@ -72,17 +84,24 @@ export function createVoice({ commands, language, person }) {
     times: (id) => examples[id]?.length || 0,
     // every word has its recordings
     taught: () => voice.ids.every((id) => voice.times(id) >= TIMES),
+    // the words that can be understood already
+    known: () => voice.ids.filter((id) => voice.times(id) >= TIMES),
     // words that sound too alike, and single bad recordings (compare.js, makeBook)
-    advice: () => ({ mixed: book?.mixed || [], doubtful: book?.doubtful || [] }),
+    advice() {
+      const { mixed = [], doubtful = [] } = (voice.taught() && ready()) || {};
+      return { mixed, doubtful };
+    },
     last: () => order.at(-1) ?? null,
 
+    // also again later: the words may have been taught on another page meanwhile
     async open() {
       const kept = await storage("readonly", (store) => store.get(key)).catch(() => null);
+      Object.assign(voice.words, start);
       const known = (id) => id in start; // the app's list may have changed since
       examples = Object.fromEntries(Object.entries(kept?.examples || {}).filter(([id]) => known(id)));
       order = (kept?.order || []).filter(known);
       for (const [id, word] of Object.entries(kept?.words || {})) if (known(id)) voice.words[id] = word;
-      renew();
+      book = null;
     },
     // device: "auto" (the graphics card if it can) or "wasm" (the processor)
     async load(device = "auto", progress = () => {}) {
@@ -123,7 +142,7 @@ export function createVoice({ commands, language, person }) {
     async understand(sound, { only = null } = {}) {
       const heard = await listenTo(sound);
       if (!heard) return { status: "silent", id: null, ms: 0 };
-      return { ...understand(book, heard.features, only), ms: heard.ms };
+      return { ...understand(ready(), heard.features, only), ms: heard.ms };
     },
     async takeBack() {
       const id = order.pop();
@@ -149,7 +168,7 @@ export function createVoice({ commands, language, person }) {
       voice.words = { ...start };
       examples = {};
       order = [];
-      renew();
+      book = null;
     },
   };
   return voice;

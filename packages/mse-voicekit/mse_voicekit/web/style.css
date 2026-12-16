@@ -1,5 +1,6 @@
 :root { color-scheme: light dark; --line: light-dark(#d5d8cf, #3a3f36); --soft: light-dark(#f3f4ef, #23271f); --good: light-dark(#1d7a3a, #74d692); --bad: light-dark(#b3261e, #ff9d94); --maybe: light-dark(#8a5a00, #f2c14e); --go: #2f7d4f; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 62rem; padding: 1.5rem 1rem 4rem; background: light-dark(#fff, #1b1e19); color: light-dark(#22261e, #e6e8e1); }
 h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
 .note { color: light-dark(#5b6152, #a9af9f); margin: 0 0 1rem; }

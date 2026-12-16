@@ -7,6 +7,8 @@ import { createVoice } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 const PEOPLE = 3; // at one device
+// an app's own player ("#person=…"): only their words, no choice of people
+const PLAYER = /^#person=([\w-]{1,80})$/.exec(location.hash)?.[1] ?? null;
 const ROUNDS = 2; // how often each word is asked in the test
 const RESULT = { match: ["✓", "right"], wrong: ["✗", "wrong"], unsure: ["?", "not sure"], none: ["–", "not understood"] };
 
@@ -97,7 +99,7 @@ async function one(sound) {
       const got = await voice.understand(sound, { only });
       if (got.status === "silent") line = silent;
       else {
-        const result = got.status === "match" && got.id !== id ? "wrong" : got.status;
+        const result = got.status === "later" || (got.status === "match" && got.id !== id) ? "wrong" : got.status;
         state.rows.push({ said: word, got: voice.words[got.id], next: voice.words[got.next] ?? "", result, far: got.far, clear: got.clear, ms: got.ms });
         state.at++;
         saveTest();
@@ -315,5 +317,8 @@ lists = await (await fetch("words.json")).json();
 const names = new Intl.DisplayNames([pageLang], { type: "language" });
 $("language").append(...lists.map(({ language }) => new Option(names.of(language), language)));
 if (lists.some(({ language }) => language === pageLang)) $("language").value = pageLang;
-$("person").append(...Array.from({ length: PEOPLE }, (_, i) => new Option(t("Person {n}", { n: i + 1 }), String(i + 1))));
+if (PLAYER) {
+  $("person").append(new Option(PLAYER, PLAYER));
+  $("person").closest("label").hidden = true;
+} else $("person").append(...Array.from({ length: PEOPLE }, (_, i) => new Option(t("Person {n}", { n: i + 1 }), String(i + 1))));
 await open();

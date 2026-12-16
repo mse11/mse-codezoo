@@ -315,6 +315,11 @@ function deviceAnimalSay(words) {
   return true;
 }
 
+// the page itself is saying something now (a microphone shouldn't take it for a person)
+export function isSpeaking() {
+  return Boolean(synth?.speaking || (playing && !playing.paused && !playing.ended));
+}
+
 export function stopSpeaking() {
   spoken += 1;
   synth?.cancel();

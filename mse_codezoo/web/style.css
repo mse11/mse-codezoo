@@ -349,8 +349,8 @@ html[data-motion="reduce"] .watch-table tr { transition: none; }
 }
 /* 🐞 beside Run, Step and Reset: as tall as they are, square */
 .controls .run-bug { min-width: 2.6rem; font-size: 1.05em; }
-html:not([data-debug-blocks="true"]) .block-line,
-html:not([data-debug-blocks="true"]) .block-marks.numbered::before { display: none; }
+html:not([data-debug-blocks="true"], [data-commands="true"]) .block-line,
+html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.numbered::before { display: none; }
 
 .pane-title {
   display: flex;
@@ -677,6 +677,19 @@ html[data-motion="reduce"] .stage-svg .body, html[data-motion="reduce"] .mood3d 
   white-space: nowrap;
 }
 .block-line { color: var(--muted); }
+/* building with commands (commandbar.js): blocks are named by their numbers, so those are big */
+html[data-commands="true"] .block-line { color: var(--text); font-weight: 700; font-size: 1.25em; }
+.insert-mark { position: absolute; left: 0; top: -2px; width: 9rem; height: 4px; border-radius: 2px; background: #ff6a00; box-shadow: 0 0 0 2px #fff; pointer-events: none; z-index: 6; }
+.insert-mark::before { content: ""; position: absolute; left: -5px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ff6a00; box-shadow: 0 0 0 2px #fff; }
+.command-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+.command-bar[hidden] { display: none; }
+.command-bar form { display: flex; gap: 0.3rem; }
+.command-bar input { width: 10rem; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--bg); color: var(--text); }
+.command-tools { display: contents; }
+.plugin-player { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; margin: 0.3rem 0; }
+html[data-commands="true"] .blockly { min-height: 11rem; }
+#command-answer { flex: 1 1 12rem; }
+#command-answer.err { color: var(--err); }
 .block-line:empty { display: none; }
 /* big enough to find from the back of a classroom, on a projector too */
 .block-arrow { color: var(--accent); font-size: 1.45em; line-height: 1; }
