@@ -124,22 +124,20 @@ BASES = {
         "L45 14 Q45 6 52 6 Q59 6 59 14 L59 48 "
         "L60 18 Q60 10 67 10 Q74 10 74 18 L74 50 "
         'L75 30 Q75 23 81.5 23 Q88 23 88 30 L88 68 Q88 94 62 94 Z" '
-        f'{FILL}/>'
+        f"{FILL}/>"
         '<path d="M42 70 Q52 76 64 70" fill="none"/>'
     ),
     # looking around: an eye
     "eye": (
         f'<path d="M8 50 Q50 8 92 50 Q50 92 8 50 Z" {WHITE}/>'
-        f'<circle cx="50" cy="50" r="17" {FILL}/><circle cx="50" cy="50" r="6" fill="#fff" stroke="none"/>'
+        f'<circle cx="50" cy="50" r="17" {FILL}/>'
+        f'<circle cx="50" cy="50" r="6" fill="#fff" stroke="none"/>'
     ),
     # tricks: a four-point sparkle
-    "sparkle": (
-        f'<path d="M50 8 Q55 45 92 50 Q55 55 50 92 Q45 55 8 50 Q45 45 50 8 Z" {FILL}/>'
-    ),
+    "sparkle": (f'<path d="M50 8 Q55 45 92 50 Q55 55 50 92 Q45 55 8 50 Q45 45 50 8 Z" {FILL}/>'),
     # loops: a ring that comes round again
     "ring": (
-        '<path d="M50 12 A38 38 0 1 1 15 65" fill="none"/>'
-        f'<path d="M44 0 L66 12 L44 24 Z" {FILL}/>'
+        f'<path d="M50 12 A38 38 0 1 1 15 65" fill="none"/><path d="M44 0 L66 12 L44 24 Z" {FILL}/>'
     ),
     # questions and choices: a path forking in two
     "fork": (
@@ -248,18 +246,15 @@ BADGE_ART = {
         '<path d="M22 44 V56" fill="none"/>'
     ),
     # questions
-    "nope": (
-        f'<circle cx="50" cy="50" r="36" {WHITE}/>'
-        '<path d="M26 74 L74 26" fill="none"/>'
-    ),
+    "nope": (f'<circle cx="50" cy="50" r="36" {WHITE}/><path d="M26 74 L74 26" fill="none"/>'),
     "three": (
         '<path d="M50 92 V40 M50 40 L16 12 M50 40 L84 12 M50 40 V8" fill="none"/>'
         f'<circle cx="50" cy="40" r="8" {FILL}/>'
     ),
-    "tag": f'<path d="M10 26 H62 L90 50 L62 74 H10 Z" {FILL}/><circle cx="28" cy="50" r="7" {WHITE}/>',
-    "any": (
-        '<path d="M50 10 V90 M15 30 L85 70 M15 70 L85 30" fill="none" stroke-width="4"/>'
+    "tag": (
+        f'<path d="M10 26 H62 L90 50 L62 74 H10 Z" {FILL}/><circle cx="28" cy="50" r="7" {WHITE}/>'
     ),
+    "any": ('<path d="M50 10 V90 M15 30 L85 70 M15 70 L85 30" fill="none" stroke-width="4"/>'),
     # variables, text, lists
     "into": f'<path d="M50 8 V56" fill="none"/><path d="M26 46 L50 88 L74 46 Z" {FILL}/>',
     "updown": (
@@ -274,17 +269,16 @@ BADGE_ART = {
         f'<path d="M14 90 L42 10 H58 L86 90 H70 L63 68 H37 L30 90 Z" {FILL}/>'
         f'<path d="M42 54 H58 L50 28 Z" {WHITE}/>'
     ),
-    "plus": f'<path d="M50 12 V88 M12 50 H88" fill="none" stroke-width="4"/>',
-    "count": (
-        '<path d="M20 14 V86 M40 14 V86 M60 14 V86 M80 14 V86 M8 64 L92 36" fill="none"/>'
-    ),
+    "plus": '<path d="M50 12 V88 M12 50 H88" fill="none" stroke-width="4"/>',
+    "count": ('<path d="M20 14 V86 M40 14 V86 M60 14 V86 M80 14 V86 M8 64 L92 36" fill="none"/>'),
     "key": (
         f'<circle cx="30" cy="50" r="20" {FILL}/><circle cx="30" cy="50" r="7" {WHITE}/>'
         '<path d="M50 50 H92 M80 50 V68 M92 50 V64" fill="none"/>'
     ),
     "pair": (
         f'<rect x="8" y="22" width="32" height="56" rx="14" {FILL}/>'
-        f'<rect x="60" y="22" width="32" height="56" rx="14" {FILL}/><path d="M40 50 H60" fill="none"/>'
+        f'<rect x="60" y="22" width="32" height="56" rx="14" {FILL}/>'
+        f'<path d="M40 50 H60" fill="none"/>'
     ),
     # commands of your own
     "pencil": (
@@ -355,14 +349,17 @@ def _plus(cx: float) -> str:
 
 
 BADGE_ART["and"] = _plus(26) + _plus(74)
-BADGE_ART["or"] = _plus(26) + '<rect x="52" y="43" width="44" height="14" rx="3" fill="#d9433a" stroke="none"/>'
+BADGE_ART["or"] = (
+    _plus(26) + '<rect x="52" y="43" width="44" height="14" rx="3" fill="#d9433a" stroke="none"/>'
+)
 # if: the forking path, a plus at the end of the way taken for True (the other way stays
 # empty); if … else: a plus on one way and a minus on the other, a way for each answer
 FORK_WAYS = (
-    '<path d="M50 98 V66 L24 42 M50 66 L76 42" fill="none"/>'
-    f'<circle cx="50" cy="66" r="6" {FILL}/>'
+    f'<path d="M50 98 V66 L24 42 M50 66 L76 42" fill="none"/><circle cx="50" cy="66" r="6" {FILL}/>'
 )
-YES_END = '<path d="M2 14 H14 V2 H30 V14 H42 V30 H30 V42 H14 V30 H2 Z" fill="#2e9d4a" stroke="none"/>'
+YES_END = (
+    '<path d="M2 14 H14 V2 H30 V14 H42 V30 H30 V42 H14 V30 H2 Z" fill="#2e9d4a" stroke="none"/>'
+)
 NO_END = '<rect x="58" y="14" width="40" height="16" rx="3" fill="#d9433a" stroke="none"/>'
 BADGE_ART["yes"] = FORK_WAYS + YES_END
 BADGE_ART["yes-no"] = FORK_WAYS + YES_END + NO_END
@@ -414,7 +411,8 @@ DESIGN = {
     "case-else": with_badge("question", "any"),
     # variables, lists, dictionaries and sets are signs in block-icons.js, not drawings:
     # "var" with a badge for its kind (=, "abc", [0,1..n], {k:v}, {k}), shared by the group's blocks
-    # commands of your own are signs in block-icons.js: "func" with its drawn badge ("class" for a class, "mod" in brown for import)
+    # commands of your own are signs in block-icons.js: "func" with its drawn badge
+    # ("class" for a class, "mod" in brown for import)
     # async functions are signs in block-icons.js too: "func" with a pencil or an hourglass
     # errors: the warning sign
     "raise": with_badge("warning", "throw"),
@@ -449,10 +447,7 @@ def trick_with_sparkle(draw: str) -> str:
     while inner.startswith(TRICK_PREFIX):  # already has its sparkle: start from its own picture
         inner = inner[len(TRICK_PREFIX) : inner.rindex(TRICK_SPARKLE)].removesuffix("</g>")
     spark = place(BASES["sparkle"], 66, 0, 0.34)
-    return (
-        f"{TRICK_PREFIX}{inner}</g>"
-        f'{TRICK_SPARKLE} r="17" {WHITE}/>{spark}'
-    )
+    return f'{TRICK_PREFIX}{inner}</g>{TRICK_SPARKLE} r="17" {WHITE}/>{spark}'
 
 
 # icons that are a sign set in bold rather than a drawing: print writes text, so its

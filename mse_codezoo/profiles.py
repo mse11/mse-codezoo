@@ -490,8 +490,9 @@ class ProfileStore:
         if level.id not in order:
             return None
         cub = level.module.startswith("cub-")  # cubs practise on cub levels, others never do
-        before = [lv for lv in levels[: order.index(level.id)]
-                  if lv.module.startswith("cub-") == cub]
+        before = [
+            lv for lv in levels[: order.index(level.id)] if lv.module.startswith("cub-") == cub
+        ]
 
         def rank(candidate: Any) -> tuple[int, int]:
             stars = data["levels"].get(candidate.id, {}).get("stars", 0)
@@ -501,14 +502,19 @@ class ProfileStore:
         # on, nearest first (content/concepts.json "needs"): a level whose idea is new still
         # gets an offer to practise the idea underneath it
         wanted = list(level.concepts)
-        wanted += [n for c in level.concepts for n in concept_map.prerequisites(c)
-                   if n not in wanted]
+        wanted += [
+            n for c in level.concepts for n in concept_map.prerequisites(c) if n not in wanted
+        ]
         for concept in dict.fromkeys(wanted):
             shared = [lv for lv in before if concept in lv.concepts]
             if shared:
                 best = min(shared, key=rank)
-                return {"level": best.id, "title": best.shown_title, "concept": concept,
-                        "name": concept_map.concept_name(concept)}
+                return {
+                    "level": best.id,
+                    "title": best.shown_title,
+                    "concept": concept,
+                    "name": concept_map.concept_name(concept),
+                }
         return None
 
     # --- grown-ups ---------------------------------------------------------------
@@ -595,13 +601,15 @@ class ProfileStore:
             else:
                 status = "not yet"
             found = concept_map.get(concept)
-            rows.append({
-                "concept": concept,
-                "name": concept_map.concept_name(concept),
-                "module": found.module if found else "",
-                "status": status,
-                **row,
-            })
+            rows.append(
+                {
+                    "concept": concept,
+                    "name": concept_map.concept_name(concept),
+                    "module": found.module if found else "",
+                    "status": status,
+                    **row,
+                }
+            )
         mistakes = sorted(data["mistakes"].items(), key=lambda kv: -kv[1])
         # ready for the main course: the two core cub modules (the extras are for fun)
         cub_ids = [lv.id for lv in levels if lv.module in CUB_CORE]

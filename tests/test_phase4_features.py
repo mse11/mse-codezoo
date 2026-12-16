@@ -15,6 +15,7 @@ from mse_codezoo.lang_python import parse
 from mse_codezoo.levels import Level, find_level, level_files, load_level, load_pack
 from mse_codezoo.profiles import ProfileStore
 from mse_codezoo.server import dispatch, dispatch_json
+from mse_codezoo.webbuild import _edition, build
 from mse_codezoo.world import World
 
 LEVELS = [load_level(p) for p in level_files()]
@@ -193,6 +194,35 @@ def test_build_web_makes_an_offline_site(tmp_path):
     assert "mse_codezoo/server.py" in names and "mse_codezoo/locale/sk.json" in names
     assert not any(name.startswith("mse_codezoo/web/") for name in names)
     assert (out / "cards-octopus-sk.html").is_file()
+
+
+def test_the_offline_site_can_be_installed_like_an_app(tmp_path):
+    """Browsers install a site only with a manifest and a big enough icon."""
+    out = tmp_path / "site"
+    build(out, voices=False)
+    icons = json.loads((out / "manifest.webmanifest").read_text(encoding="utf-8"))["icons"]
+    assert {(icon["sizes"], icon["purpose"]) for icon in icons} == {
+        (size, use) for size in ("192x192", "512x512") for use in ("any", "maskable")
+    }
+    for icon in icons:
+        head = (out / icon["src"]).read_bytes()[:24]
+        assert head.startswith(b"\x89PNG")
+        size = int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+        assert "{}x{}".format(*size) == icon["sizes"]
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert 'rel="apple-touch-icon"' in page and (out / "icons" / "apple-touch-icon.png").is_file()
+
+
+def test_every_change_of_a_file_reaches_an_installed_site(tmp_path):
+    """A device keeps the site under the edition's name: the same files give the same name,
+    one changed file (with the number of files as before) another."""
+    (tmp_path / "a.js").write_text("one")
+    (tmp_path / "b.js").write_text("two")
+    files = ["a.js", "b.js"]
+    before = _edition(tmp_path, files)
+    assert _edition(tmp_path, files) == before
+    (tmp_path / "b.js").write_text("2wo")
+    assert _edition(tmp_path, files) != before
 
 
 def test_levels_validate_reports_skipped_islands():

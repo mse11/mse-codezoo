@@ -402,8 +402,9 @@ def _concept_errors(data: dict[str, Any]) -> list[str]:
     if place is None and not module.startswith(CUB_PREFIX):
         known = ", ".join(concept_map.modules())
         errors.append(f"unknown module {module!r}; the course's modules are: {known}")
-    unknown = [tag for tag in tags if not concept_map.is_known(tag)
-               and tag not in concept_map.modules()]
+    unknown = [
+        tag for tag in tags if not concept_map.is_known(tag) and tag not in concept_map.modules()
+    ]
     if unknown:
         errors.append(
             f"concepts has ids the concept map doesn't know: {', '.join(unknown)} "

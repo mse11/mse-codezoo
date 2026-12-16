@@ -4,6 +4,20 @@ CodeZoo teaches real Python through small animal coding games. See [IMPLEMENTATI
 
 The engine is a pure-Python package (`mse_codezoo/`, standard library only) with a [click](https://click.palletsprojects.com/) command line, `codezoo`. Only `cli.py` may import click; `tests/test_engine_stdlib.py` enforces that so the engine can later run in Pyodide.
 
+## Play on a tablet or computer, nothing to install
+
+**<https://mse11.github.io/mse-codezoo/>** is the whole game in the browser, the same as `codezoo serve`, but Python runs in the browser too. No account; a player's progress stays in that browser on that device.
+
+> Not online yet: the address works once the owner has switched on GitHub Pages (see [Publishing it](#publishing-it)).
+
+The first visit needs the internet (about 30 MB). After that it also plays without it. To get an icon and a window of its own, like an app:
+
+- **Android (Chrome):** menu ⋮ → *Add to Home screen* → *Install*
+- **iPad (Safari):** Share → *Add to Home Screen*
+- **Windows, macOS, Chromebook (Chrome, Edge):** the install icon at the right of the address bar
+
+A new edition arrives by itself when the device is online: it loads in the background and shows at the next start. Not in this version: the teacher's screen, joining a class and playing together, which need the [classroom hub](#classroom-hub). Deleting the browser's data for the site deletes the progress too; "Save progress to a file" in the Grown-ups area keeps a copy.
+
 ### ❤️ Support
 
 This is a hobby project maintained in my spare time. If you find this educational tool useful, you can **[buy me a coffee](https://buymeacoffee.com/mse11)** to support the work! ☕
@@ -144,6 +158,14 @@ uv run codezoo build-web site/
 Writes a static site to `site/`: the same web client, with the engine running in the browser (Pyodide 0.29.5, Python 3.13, in a web worker) instead of `codezoo serve`. A service worker keeps every file, and Pyodide after its first load, so it then works with no network; players' progress lives in the browser (IndexedDB). Put the folder on any static host (GitHub Pages, Cloudflare Pages), or try it with `python -m http.server --directory site`. `--pyodide URL` loads Pyodide from somewhere else (for example a copy next to the page). Release islands newer than Pyodide's Python show as locked there.
 
 The site carries the natural voices too: the Slovak and English voices of this computer's CodeZoo folder (fetched first if they aren't there yet) and their engine, about 160 MB in all. A device loads them the first time it speaks, not on its first visit, and keeps them; meanwhile, and in browsers too old for them, it uses its own voice. `--no-voices` builds the smaller site without them.
+
+### Publishing it
+
+The workflow "Pilot builds" builds this version on every push to `main` and puts it on GitHub Pages. It has to be switched on once, in the repository on github.com:
+
+1. *Settings → Pages → Build and deployment → Source:* **GitHub Actions**.
+2. *Settings → Secrets and variables → Actions → Variables → New repository variable:* name `CODEZOO_PAGES`, value `true`.
+3. *Actions → Pilot builds → Run workflow* (or push to `main`). The job "family-site" shows the address when it is done.
 
 ## Pilots and accessibility
 
@@ -307,7 +329,7 @@ Not supported (kept as raw code with a note): `async for`, async generators, `:=
 
 ## Levels
 
-235 levels: five Cub mode modules (27: Steps and turns 10, Repeat 10, Look then grab 3, Tricks 3, Story 1), and 208 in fifteen modules and five release islands: 1 Sequences (13), 2 Loops (17), 3 Variables (15), 4 Types and text (13), 5 Conditions (15), 6 Loops II (27), 7 Functions (15), 8 Errors and debugging (9), 9 Collections (12), 10 Recursion (11), 11 Comprehensions and generators (12), 12 Objects (9), 13 Decorators (8), 14 Concurrency (8), 15 First real project (6), and the islands baseline 3.10/3.11 (5), 3.12 (3), 3.13 (3), 3.14 (3), 3.15 (4). Every module has debugging levels whose starter program has a bug to fix. Signature levels belong to one animal (every animal has at least one); all other levels can be played by every animal, and `codezoo levels validate --all` checks every reference solution for every animal that can play it. Goals can ask the animal to collect items, avoid some, reach a square, say exact text, build a dam, print lines, leave text in a file, or be done by a tick of the clock. Every level has a Slovak title and hints.
+235 levels: five Cub mode modules (20: Steps and turns 6, Repeat 8, Look then grab 2, Tricks 3, Story 1), and 215 in fifteen modules, the Zoo party and five release islands: 1 Sequences (13), 2 Loops (17), Zoo party (7), 3 Variables (15), 4 Types and text (13), 5 Conditions (15), 6 Loops II (27), 7 Functions (15), 8 Errors and debugging (9), 9 Collections (12), 10 Recursion (11), 11 Comprehensions and generators (12), 12 Objects (9), 13 Decorators (8), 14 Concurrency (8), 15 First real project (6), and the islands baseline 3.10/3.11 (5), 3.12 (3), 3.13 (3), 3.14 (3), 3.15 (4). Every module has debugging levels whose starter program has a bug to fix. Signature levels belong to one animal (every animal has at least one); all other levels can be played by every animal, and `codezoo levels validate --all` checks every reference solution for every animal that can play it. Goals can ask the animal to collect items, avoid some, reach a square, say exact text, build a dam, print lines, leave text in a file, or be done by a tick of the clock. Every level has a Slovak title and hints.
 
 **The concept map.** `mse_codezoo/content/concepts.json` lists the 58 ideas the course teaches, in course order: each with the module that first teaches it, the ideas it builds on (`needs`) and its English and Slovak name (`for` is "for loops", "cykly for"). A level's `"concepts"` name ideas from it, its main idea first. The grown-up report, the teacher's class report and the practice suggestion speak about these ideas, the web page shows their names in the page's language (`GET /api/concepts`), the level editor offers the chosen module's ideas as ticks, and `codezoo translations export` carries their names. `codezoo levels validate` refuses an idea the map doesn't know, a module the course doesn't have, and, in the main course, an idea that a later module teaches (the cub modules and the release islands draw on the whole course). A module's name in `"concepts"` stands for that module's ideas, as older level-editor files wrote it.
 

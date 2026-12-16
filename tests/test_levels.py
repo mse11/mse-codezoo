@@ -84,7 +84,7 @@ def test_validate_reports_structural_problems(tmp_path):
     bad = {
         **GOOD,
         "world": {"tiles": [".B"], "start": [0, 0, "up"]},
-        "goal": {"type": "dance"},
+        "goal": {"type": "no such goal"},
         "constraints": {"maxLines": 0, "mustUse": ["Teleport"]},
         "animal": "kraken",
     }

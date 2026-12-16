@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeZoo voice trial</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Voice trial</h1>
+  <p class="note">Can the speech model tell CodeZoo's commands apart? Your voice stays on this computer and is not saved.</p>
+  <nav><b>The model writes text</b> · <a href="own.html">My own words</a></nav>
+
+  <div class="row">
+    <label>Commands in <select id="lang"><option value="en">English</option><option value="sk">Slovak</option></select></label>
+    <label>The model listens for
+      <select id="hears"></select></label>
+    <label>Runs on <select id="device"><option value="auto">Graphics card (WebGPU)</option><option value="wasm">Processor (WebAssembly)</option></select></label>
+    <button id="load" type="button">Load the model</button>
+  </div>
+  <p id="status" class="note" role="status">The model is not loaded yet.</p>
+
+  <div class="card">
+    <div class="note" id="count"></div>
+    <div id="say"></div>
+    <button id="talk" type="button" disabled>Hold and speak</button>
+    <div id="heard" aria-live="polite"></div>
+    <button id="skip" type="button">Skip</button>
+    <button id="again" type="button">Start over</button>
+    <button id="robot" type="button" disabled>Let CodeZoo's voice say all of them</button>
+    <label class="tick"><input id="aloud" type="checkbox" checked> Play what CodeZoo's voice says</label>
+  </div>
+
+  <h2>Results</h2>
+  <p id="totals"></p>
+  <button id="copy" type="button">Copy the results</button>
+  <div class="scroll"><table>
+    <thead><tr><th>Said</th><th>The model wrote</th><th>Command</th><th></th><th class="num">Alike</th><th class="num">Time</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

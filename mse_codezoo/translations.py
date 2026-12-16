@@ -107,8 +107,14 @@ def _engine(lang: str) -> list[Unit]:
     path = PACKAGE / "locale" / f"{lang}.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     return [
-        Unit(f"engine/{_hash(key)}", "engine", key, value, NOTES["engine"],
-             {"kind": "pair", "file": _rel(path), "key": key})
+        Unit(
+            f"engine/{_hash(key)}",
+            "engine",
+            key,
+            value,
+            NOTES["engine"],
+            {"kind": "pair", "file": _rel(path), "key": key},
+        )
         for key, value in data.items()
         if not key.startswith("_")
     ]
@@ -133,8 +139,14 @@ def _web(lang: str) -> list[Unit]:
         if match:
             table[json.loads(match[1])] = json.loads(match[2])
     return [
-        Unit(f"web/{_hash(key)}", "web", key, value, NOTES["web"],
-             {"kind": "js", "file": _rel(WEB_I18N), "key": key})
+        Unit(
+            f"web/{_hash(key)}",
+            "web",
+            key,
+            value,
+            NOTES["web"],
+            {"kind": "js", "file": _rel(WEB_I18N), "key": key},
+        )
         for key, value in table.items()
     ]
 
@@ -147,9 +159,16 @@ def _concepts(lang: str) -> list[Unit]:
     for i, entry in enumerate(data["concepts"]):
         theirs = entry.get("i18n", {}).get(lang, {}).get("name")
         note = f"{NOTES['concept']} Module: {entry.get('module', '')}."
-        units.append(Unit(f"concept/{entry['id']}", "concept", entry["name"], theirs, note,
-                          {"kind": "json", "file": _rel(path),
-                           "path": ["concepts", i, "i18n", lang, "name"]}))
+        units.append(
+            Unit(
+                f"concept/{entry['id']}",
+                "concept",
+                entry["name"],
+                theirs,
+                note,
+                {"kind": "json", "file": _rel(path), "path": ["concepts", i, "i18n", lang, "name"]},
+            )
+        )
     return units
 
 
@@ -165,22 +184,40 @@ def _levels(lang: str) -> list[Unit]:
             if core
             else f"signature level: only the {data.get('animal', 'monkey')} plays it"
         )
-        title = f"Level {data['id']} \"{data.get('title', '')}\""
+        title = f'Level {data["id"]} "{data.get("title", "")}"'
         for key in ("title", "coplay", "hints"):
             english = data.get(key)
             if not english:
                 continue
             if isinstance(english, str):
-                note = f"{title}: {key}; {who}. {{B}} is the item on tile B ({{B.few}}, {{B.many}}: plurals)."
-                units.append(Unit(f"level/{data['id']}/{key}", "level", english, own.get(key), note,
-                                  {"kind": "json", "file": _rel(path), "path": ["i18n", lang, key]}))
+                note = (
+                    f"{title}: {key}; {who}. {{B}} is the item on tile B "
+                    f"({{B.few}}, {{B.many}}: plurals)."
+                )
+                units.append(
+                    Unit(
+                        f"level/{data['id']}/{key}",
+                        "level",
+                        english,
+                        own.get(key),
+                        note,
+                        {"kind": "json", "file": _rel(path), "path": ["i18n", lang, key]},
+                    )
+                )
                 continue
             theirs = own.get(key) or []
             for i, text in enumerate(english):
                 note = f"{title}: hint {i + 1} of {len(english)}; {who}."
-                units.append(Unit(f"level/{data['id']}/{key}/{i}", "level", text,
-                                  theirs[i] if i < len(theirs) else None, note,
-                                  {"kind": "json", "file": _rel(path), "path": ["i18n", lang, key, i]}))
+                units.append(
+                    Unit(
+                        f"level/{data['id']}/{key}/{i}",
+                        "level",
+                        text,
+                        theirs[i] if i < len(theirs) else None,
+                        note,
+                        {"kind": "json", "file": _rel(path), "path": ["i18n", lang, key, i]},
+                    )
+                )
     return units
 
 
@@ -192,9 +229,16 @@ def _animals(lang: str) -> list[Unit]:
         pack = data["id"]
         for key in ("animal", "world"):
             if key in en:
-                units.append(Unit(f"animal/{pack}/{key}", "animal", en[key], own.get(key),
-                                  f"{pack}: name of the {key}. {NOTES['animal']}",
-                                  {"kind": "json", "file": _rel(path), "path": ["names", lang, key]}))
+                units.append(
+                    Unit(
+                        f"animal/{pack}/{key}",
+                        "animal",
+                        en[key],
+                        own.get(key),
+                        f"{pack}: name of the {key}. {NOTES['animal']}",
+                        {"kind": "json", "file": _rel(path), "path": ["names", lang, key]},
+                    )
+                )
         for tile, forms in en.get("items", {}).items():
             theirs = own.get("items", {}).get(tile, {})
             # "few" (2 to 4) is a form English doesn't have; its English is the plural
@@ -202,11 +246,20 @@ def _animals(lang: str) -> list[Unit]:
                 english = forms.get(form) or forms.get("many") or forms["one"]
                 if form == "few" and lang not in FEW_LANGS and "few" not in theirs:
                     continue
-                units.append(Unit(f"animal/{pack}/items/{tile}/{form}", "animal", english,
-                                  theirs.get(form),
-                                  f"{pack}: item on tile {tile}, form '{form}'. {NOTES['animal']}",
-                                  {"kind": "json", "file": _rel(path),
-                                   "path": ["names", lang, "items", tile, form]}))
+                units.append(
+                    Unit(
+                        f"animal/{pack}/items/{tile}/{form}",
+                        "animal",
+                        english,
+                        theirs.get(form),
+                        f"{pack}: item on tile {tile}, form '{form}'. {NOTES['animal']}",
+                        {
+                            "kind": "json",
+                            "file": _rel(path),
+                            "path": ["names", lang, "items", tile, form],
+                        },
+                    )
+                )
     return units
 
 
@@ -223,14 +276,28 @@ def _bilingual(paths: list[Path], lang: str, area: str) -> list[Unit]:
                 if not isinstance(text, str) or not text.strip():
                     continue
                 indexed = isinstance(english, list)
-                target = (theirs[i] if isinstance(theirs, list) and i < len(theirs) else None) \
-                    if indexed else theirs
+                target = (
+                    (theirs[i] if isinstance(theirs, list) and i < len(theirs) else None)
+                    if indexed
+                    else theirs
+                )
                 tail = [i] if indexed else []
                 label = "/".join(str(p) for p in [*where, *tail])
-                units.append(Unit(f"{area}/{name}/{label}" if area == "game" else f"checks/{label}",
-                                  area, text, target, f"{name}: {label}. {NOTES[area]}",
-                                  {"kind": "bilingual", "file": _rel(path),
-                                   "path": [*where, lang, *tail], "english": text}))
+                units.append(
+                    Unit(
+                        f"{area}/{name}/{label}" if area == "game" else f"checks/{label}",
+                        area,
+                        text,
+                        target,
+                        f"{name}: {label}. {NOTES[area]}",
+                        {
+                            "kind": "bilingual",
+                            "file": _rel(path),
+                            "path": [*where, lang, *tail],
+                            "english": text,
+                        },
+                    )
+                )
     return units
 
 
@@ -276,7 +343,11 @@ def export_units(units: list[Unit], fmt: str, lang: str = "sk") -> str:
             if not len(group):
                 body.remove(group)
         ET.indent(root)
-        return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            + ET.tostring(root, encoding="unicode")
+            + "\n"
+        )
     raise ValueError(f"unknown format {fmt!r}: use one of {', '.join(FORMATS)}")
 
 
@@ -317,7 +388,11 @@ def read_review(text: str, fmt: str) -> tuple[dict[str, str], dict[str, str]]:
             target = unit.find("x:target", ns)
             if target is not None:
                 texts[unit.get("id", "")] = "".join(target.itertext())
-            notes = [n.text or "" for n in unit.findall("x:note", ns) if n.get("from") not in (None, "developer")]
+            notes = [
+                n.text or ""
+                for n in unit.findall("x:note", ns)
+                if n.get("from") not in (None, "developer")
+            ]
             if notes:
                 comments[unit.get("id", "")] = " ".join(notes).strip()
         return texts, comments
@@ -409,7 +484,9 @@ def _replace(text: str, unit: Unit, new: str, lang: str) -> str | None:
     if old is None:
         return None  # no place to put it yet: added by hand
     if kind in ("pair", "js"):
-        pattern = re.compile(rf"({re.escape(_lit(unit.where['key']))}\s*:\s*){re.escape(_lit(old))}")
+        pattern = re.compile(
+            rf"({re.escape(_lit(unit.where['key']))}\s*:\s*){re.escape(_lit(old))}"
+        )
     else:  # a {"en": ..., "<lang>": ...} pair in a hand-formatted JSON file
         pattern = re.compile(re.escape(_lit(old)))
         if len(pattern.findall(text)) != 1:

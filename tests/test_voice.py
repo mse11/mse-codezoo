@@ -131,6 +131,7 @@ def test_speech_reaches_only_codezoos_own_files():
     outside it, and the worker loads the engine from vendor/."""
     worker = (WEB / "tts-worker.js").read_text(encoding="utf-8")
     neural = (WEB / "neural-voice.js").read_text(encoding="utf-8")
+    assert 'from "./phonemizer.js"' in worker
     assert not re.search(r"https?://", worker) and not re.search(r"https?://", neural)
     assert 'from "./vendor/onnxruntime/ort.wasm.min.js"' in worker
     assert 'new URL("./vendor/", import.meta.url)' in worker
@@ -154,6 +155,20 @@ def test_the_vendored_phonemizer_reads_slovak_and_english(engine):
     assert engine["sk"]["phonemes"][:4] == ["m", "ɲ", "ˈ", "a"]  # Mňam
     assert "ɹ" in engine["en"]["phonemes"]  # programmer
     assert engine["again"] == engine["sk"]  # one loaded phonemizer serves sentence after sentence
+
+
+def test_the_voice_does_not_wear_out(engine):
+    """One phonemizer's memory is full after about 100 short sentences, or 15 very long ones;
+    web/phonemizer.js starts a new one in time, so the natural voice goes on."""
+    many = engine["many"]
+    assert many["short"] == many["english"] == 400
+    assert many["long"] == 60 and many["veryLong"] == 8
+    assert many["started"] == 32  # every 25 sentences, not for each one
+
+
+def test_a_broken_phonemizer_is_replaced(engine):
+    assert engine["broken"] == [["said"], ["said"]]
+    assert engine["hopeless"] == "no"  # it doesn't try for ever
 
 
 def test_a_voice_speaks_in_the_browser_engine(engine):

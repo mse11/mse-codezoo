@@ -169,13 +169,13 @@ def test_export_and_import_keep_cub_mode(store, tmp_path):
 def test_the_report_says_when_a_cub_is_ready_for_the_main_course(store):
     mia = store.add("Mia", "bee", cub=True)
     report = store.report(mia.id, LEVELS)
-    assert report["cub"] == {"on": True, "solved": 0, "levels": 20, "ready": False}
+    assert report["cub"] == {"on": True, "solved": 0, "levels": len(CORE), "ready": False}
     concepts = {row["concept"] for row in report["concepts"]}
     assert concepts == {c for level in CUBS for c in level.concepts}  # only the cub ideas
     for level in CUBS:
         solve(store, mia, level)
     report = store.report(mia.id, LEVELS)
-    assert report["cub"]["solved"] == 20 and report["cub"]["ready"]
+    assert report["cub"]["solved"] == len(CORE) and report["cub"]["ready"]
     ema = store.add("Ema", "fox")
     assert not store.report(ema.id, LEVELS)["cub"]["ready"]
     assert "for" in {row["concept"] for row in store.report(ema.id, LEVELS)["concepts"]}
@@ -334,4 +334,4 @@ def test_extra_cub_levels_do_not_change_when_a_cub_is_ready(store):
     for level in CORE:
         solve(store, mia, level)
     report = store.report(mia.id, LEVELS)
-    assert report["cub"]["levels"] == 20 and report["cub"]["ready"]
+    assert report["cub"]["levels"] == len(CORE) and report["cub"]["ready"]

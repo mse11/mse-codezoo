@@ -1,6 +1,7 @@
 // The natural voice's engine as the browser worker uses it (web/tts-worker.js), headless:
 // the vendored Piper phonemizer reads a Slovak and an English sentence, and, given a voice
-// file, the vendored ONNX Runtime Web speaks a Slovak sentence with it. Prints JSON for
+// file, the vendored ONNX Runtime Web speaks a Slovak sentence with it. Also many sentences in
+// a row through web/phonemizer.js, which renews the phonemizer in time. Prints JSON for
 // tests/test_voice.py.
 // Run: node tts_engine.mjs [path/to/sk_SK-....onnx]
 
@@ -32,6 +33,40 @@ const out = {
   en: phonemize("en-us", "Hello, programmer!"),
 };
 out.again = phonemize("sk", "Mňam! Ďakujem.");
+
+// --- sentence after sentence, as in a long game (web/phonemizer.js) ---
+const { createPhonemizer } = await import(pathToFileURL(path.join(vendor, "..", "phonemizer.js")).href);
+const file = (name) => new Uint8Array(fs.readFileSync(path.join(vendor, "piper-phonemize", name))).buffer;
+const [wasm, data] = [file("piper_phonemize.wasm"), file("piper_phonemize.data")];
+let started = 0;
+const start = (print) => {
+  started += 1;
+  return create({ print, printErr: () => {}, noInitialRun: true, wasmBinary: wasm, getPreloadedPackage: () => data });
+};
+// how many of `times` runs read the text like the first one did
+async function inARow(times, text, language = "sk") {
+  const run = createPhonemizer(start);
+  const first = (await run(language, text)).join();
+  let same = first ? 1 : 0;
+  for (let i = 1; i < times; i++) if ((await run(language, text)).join() === first) same += 1;
+  return same;
+}
+out.many = { short: await inARow(400, "Krok."), english: await inARow(400, "Step three.", "en-us") };
+out.many.started = started;
+out.many.long = await inARow(60, "Opička zjedla banán. ".repeat(60));
+out.many.veryLong = await inARow(8, "Opička zjedla banán. ".repeat(240));
+
+// an instance that breaks is replaced and the sentence is said; a fault of every instance is told
+const broken = { left: 1 };
+const breaking = (print) => ({
+  callMain: () => {
+    if (broken.left-- === 0) throw new Error("null function");
+    print("said");
+  },
+});
+const run = createPhonemizer(breaking);
+out.broken = [await run("sk", "a"), await run("sk", "b")];
+out.hopeless = await createPhonemizer(() => ({ callMain: () => { throw new Error("no"); } }))("sk", "a").catch((error) => error.message);
 
 if (voiceFile) {
   const ort = await import(pathToFileURL(path.join(vendor, "onnxruntime", "ort.wasm.min.js")).href);

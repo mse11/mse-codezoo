@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- CodeZoo's app icon: the monkey, between the code signs with the code signs < > as its cheeks' frame.lt; &gt;.
+       The drawing stays inside the middle 80%, so a tablet may cut the corners round. -->
+  <rect width="512" height="512" fill="#3e6b2f"/>
+  <g fill="none" stroke="#f3d27a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M104 196 L62 256 L104 316"/>
+    <path d="M408 196 L450 256 L408 316"/>
+  </g>
+  <g fill="#8a5a34">
+    <circle cx="146" cy="250" r="40"/>
+    <circle cx="366" cy="250" r="40"/>
+    <circle cx="256" cy="250" r="122"/>
+  </g>
+  <g fill="#f2d3ab">
+    <circle cx="146" cy="250" r="21"/>
+    <circle cx="366" cy="250" r="21"/>
+    <circle cx="214" cy="226" r="52"/>
+    <circle cx="298" cy="226" r="52"/>
+    <ellipse cx="256" cy="296" rx="84" ry="62"/>
+  </g>
+  <g fill="#2b2118">
+    <circle cx="216" cy="230" r="17"/>
+    <circle cx="296" cy="230" r="17"/>
+    <ellipse cx="256" cy="272" rx="14" ry="9"/>
+  </g>
+  <path d="M214 304 Q256 344 298 304" fill="none" stroke="#2b2118" stroke-width="12" stroke-linecap="round"/>
+</svg>

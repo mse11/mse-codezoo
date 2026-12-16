@@ -97,7 +97,7 @@ def test_reviewed_rows_land_in_their_files_and_nothing_else_moves(package):
         old, new = before[name].decode().splitlines(), raw.decode().splitlines()
         assert len(old) == len(new)
         edited = sum(1 for unit, _ in review.changed if unit.where["file"] == name)
-        assert sum(a != b for a, b in zip(old, new)) == edited, name
+        assert sum(a != b for a, b in zip(old, new, strict=True)) == edited, name
 
 
 def test_a_translation_that_loses_a_placeholder_is_refused(package):

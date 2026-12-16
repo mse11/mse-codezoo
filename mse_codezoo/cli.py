@@ -534,7 +534,7 @@ def serve(
 @click.option(
     "--config",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="Visual settings from a JSON file ({\"view\": \"3d\", ...}); --set wins over it.",
+    help='Visual settings from a JSON file ({"view": "3d", ...}); --set wins over it.',
 )
 @click.option("--view", type=click.Choice(["2d", "3d"]), help="Short for --set view=...")
 @click.option("--list-settings", is_flag=True, help="Show every visual setting and stop.")
@@ -1712,14 +1712,23 @@ def translations() -> None:
 
 @translations.command("export")
 @click.argument("file", type=click.Path(dir_okay=False, path_type=Path))
-@click.option("--format", "fmt", type=click.Choice(["csv", "xliff"]), default=None,
-              help="csv: a spreadsheet, fix the 'translation' column or fill in 'reviewed'; "
-              "xliff: for a translator's CAT tool. Default: from the file's ending "
-              "(.xlf/.xliff -> xliff).")
+@click.option(
+    "--format",
+    "fmt",
+    type=click.Choice(["csv", "xliff"]),
+    default=None,
+    help="csv: a spreadsheet, fix the 'translation' column or fill in 'reviewed'; "
+    "xliff: for a translator's CAT tool. Default: from the file's ending "
+    "(.xlf/.xliff -> xliff).",
+)
 @click.option("--lang", default="sk", show_default=True, help="The language to review.")
-@click.option("--area", "areas", multiple=True,
-              type=click.Choice(["engine", "web", "concept", "level", "animal", "game", "checks"]),
-              help="Only these kinds of text (repeat for several). Default: all.")
+@click.option(
+    "--area",
+    "areas",
+    multiple=True,
+    type=click.Choice(["engine", "web", "concept", "level", "animal", "game", "checks"]),
+    help="Only these kinds of text (repeat for several). Default: all.",
+)
 def translations_export(file: Path, fmt: str | None, lang: str, areas: tuple[str, ...]) -> None:
     """Write every English text with its translation to FILE."""
     from collections import Counter
@@ -1732,19 +1741,28 @@ def translations_export(file: Path, fmt: str | None, lang: str, areas: tuple[str
     counts = Counter(u.area for u in units)
     missing = sum(1 for u in units if u.status == "missing")
     same = sum(1 for u in units if u.status == "same as English")
-    click.echo(f"Wrote {len(units)} texts to {file} ({fmt}): "
-               + ", ".join(f"{area} {n}" for area, n in counts.items()))
+    click.echo(
+        f"Wrote {len(units)} texts to {file} ({fmt}): "
+        + ", ".join(f"{area} {n}" for area, n in counts.items())
+    )
     click.echo(f"{missing} not translated, {same} the same as in English.")
     if fmt == "csv":
-        click.echo("The translator fixes the 'translation' column in place (or writes the new "
-                   "text in 'reviewed') and anything to tell in 'comment'. Read it back with "
-                   f"`codezoo translations import {file.name}`.")
+        click.echo(
+            "The translator fixes the 'translation' column in place (or writes the new "
+            "text in 'reviewed') and anything to tell in 'comment'. Read it back with "
+            f"`codezoo translations import {file.name}`."
+        )
 
 
 @translations.command("import")
 @click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option("--format", "fmt", type=click.Choice(["csv", "xliff"]), default=None,
-              help="Default: from the file's ending.")
+@click.option(
+    "--format",
+    "fmt",
+    type=click.Choice(["csv", "xliff"]),
+    default=None,
+    help="Default: from the file's ending.",
+)
 @click.option("--lang", default="sk", show_default=True, help="The language reviewed.")
 @click.option("--dry-run", is_flag=True, help="Only show what would change.")
 def translations_import(file: Path, fmt: str | None, lang: str, dry_run: bool) -> None:
@@ -1762,9 +1780,12 @@ def translations_import(file: Path, fmt: str | None, lang: str, dry_run: bool) -
     for problem in review.problems:
         click.echo(f"Skipped {problem}", err=True)
     if review.unknown:
-        click.echo(f"{len(review.unknown)} id(s) not found (the text moved or is gone): "
-                   + ", ".join(review.unknown[:10]) + (" ..." if len(review.unknown) > 10 else ""),
-                   err=True)
+        click.echo(
+            f"{len(review.unknown)} id(s) not found (the text moved or is gone): "
+            + ", ".join(review.unknown[:10])
+            + (" ..." if len(review.unknown) > 10 else ""),
+            err=True,
+        )
     if review.comments:
         click.echo("The translator's comments:")
         for key, comment in review.comments:

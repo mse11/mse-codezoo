@@ -23,7 +23,7 @@ For each class, in `<CodeZoo folder>/classes/<class id>/` on the teacher's compu
 
 The CodeZoo folder is `%APPDATA%\CodeZoo` on Windows, `~/Library/Application Support/CodeZoo` on macOS and `~/.local/share/codezoo` on Linux, or the folder given with `codezoo class --data-dir`.
 
-The hub does **not** store IP addresses, device names, photos or sound. While the hub runs, it remembers wrong class codes per device address in memory for five minutes (to slow down guessing), and forgets them when it stops.
+The hub does **not** store IP addresses, device names, photos or sound on disk. Some things it keeps only in memory, and they are gone when it stops or the class ends: the chat between the teacher and each child (the newest 50 messages, and the newest 10 pictures and voice messages the teacher sent), and what "Watch" and "Look" show the teacher (a child's open level, program and last run, and a copy of the child's page). Children can't send pictures or sound. While the hub runs, it remembers wrong class codes per device address in memory for five minutes (to slow down guessing), and forgets them when it stops.
 
 On a child's device, the browser keeps the class code, which player was picked, the chosen language and the view settings. On the teacher's computer, the browser also keeps the teacher's key. A new hub start makes a new class code and a new teacher's key, so old ones stop working.
 

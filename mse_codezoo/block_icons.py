@@ -112,7 +112,6 @@ def save_icons(icons: dict[str, dict], path: Path | None = None) -> None:
     path.write_text(f"{header}{EXPORT_KEY}{body};\n", encoding="utf-8", newline="\n")
 
 
-
 # --- signs: a word set in bold, maybe with a small badge (a white disc with a code sign) ---
 
 
@@ -122,8 +121,13 @@ def sign_layout(text: str, badge: str = "") -> dict:
     if not badge:
         return {"size": round(size, 2), "x": 22, "y": 23}
     return {
-        "size": round(size, 2), "x": 22, "y": 18,
-        "bx": 30.5, "by": 30.5, "br": 11.5, "bsize": round(min(12, 20 / (0.6 * len(badge))), 2),
+        "size": round(size, 2),
+        "x": 22,
+        "y": 18,
+        "bx": 30.5,
+        "by": 30.5,
+        "br": 11.5,
+        "bsize": round(min(12, 20 / (0.6 * len(badge))), 2),
     }
 
 
@@ -148,7 +152,10 @@ def sign_markup(icon: dict, ink: str, unit: float = 1.0) -> str:
     )
     # a type's own colour for its word, when the icon gives one ("word")
     head = re.sub(r'fill="[^"]*"', f'fill="{icon["word"]}"', font) if icon.get("word") else font
-    out = f'<text x="{n(at["x"])}" y="{n(at["y"])}" font-size="{n(at["size"])}" {head}>{html.escape(text)}</text>'
+    out = (
+        f'<text x="{n(at["x"])}" y="{n(at["y"])}" font-size="{n(at["size"])}" {head}>'
+        f"{html.escape(text)}</text>"
+    )
     if badge:
         out += (
             f'<circle cx="{n(at["bx"])}" cy="{n(at["by"])}" r="{n(at["br"])}" fill="#fff" '
@@ -159,17 +166,21 @@ def sign_markup(icon: dict, ink: str, unit: float = 1.0) -> str:
         corner = at["bx"] - at["br"] * 0.74
         art = badge.replace('fill="#000"', f'fill="{icon_colours(icon)[0]}"')
         out += (
-            f'<g transform="translate({n(corner)} {n(corner)}) scale({scale * unit:.4g})" fill="none" '
+            f'<g transform="translate({n(corner)} {n(corner)}) scale({scale * unit:.4g})" '
+            f'fill="none" '
             f'stroke="{ink}" stroke-width="{1.6 / scale:.3g}" stroke-linecap="round" '
             f'stroke-linejoin="round">{art}</g>'
         )
     elif badge:
+        tone = sign_tone(icon)
+        badge_font = re.sub('fill="[^"]*"', f'fill="{tone}"', font) if tone else font
         out += (
             f'<text x="{n(at["bx"])}" y="{n(at["by"] + 0.5)}" font-size="{n(at["bsize"])}" '
-            f'{re.sub(r"fill=\"[^\"]*\"", f"fill=\"{sign_tone(icon)}\"", font) if sign_tone(icon) else font}>'
+            f"{badge_font}>"
             f"{html.escape(badge)}</text>"
         )
     return out
+
 
 # --- export -------------------------------------------------------------------------------
 
@@ -224,7 +235,8 @@ def disc_svg(icon: dict, px: int) -> str:
         inner = sign_markup(icon, ink)
     return (
         f'<svg xmlns="{SVG_NS}" width="{px}" height="{px}" viewBox="0 0 44 44">'
-        f'<circle cx="22" cy="22" r="21" fill="{pale}" stroke="{sign_tone(icon) or ink}" stroke-width="1.5"/>'
+        f'<circle cx="22" cy="22" r="21" fill="{pale}" '
+        f'stroke="{sign_tone(icon) or ink}" stroke-width="1.5"/>'
         f"{inner}</svg>"
     )
 
@@ -464,7 +476,10 @@ def read_icon(text: str, name: str, notes: list[str], *icons: dict) -> dict:
         drawn = [el for el in shapes if _local(el.tag) == "g"]
         if drawn:  # a drawn badge: its art as it is on its 100-unit grid
             rules = class_rules(root)
-            own = ({c for c, _, _ in map(icon_colours, icons)}, {k for _, k, _ in map(icon_colours, icons)})
+            own = (
+                {c for c, _, _ in map(icon_colours, icons)},
+                {k for _, k, _ in map(icon_colours, icons)},
+            )
             art = "".join(_clean(child, notes, name, rules, own) for child in drawn[0])
             if art:
                 return {"text": words[0], "badge": art}

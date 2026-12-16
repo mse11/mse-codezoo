@@ -64,20 +64,37 @@ def test_the_map_is_valid_and_in_course_order():
 def test_a_broken_map_is_explained(tmp_path):
     path = tmp_path / "concepts.json"
     path.write_text(
-        json.dumps({
-            "format": "codezoo-concepts",
-            "concepts": [
-                {"id": "for", "module": "loops-1", "needs": ["while"], "name": "for loops"},
-                {"id": "for", "module": "loops-1", "needs": [], "name": "again",
-                 "i18n": {"sk": {"name": "znova"}}},
-                {"id": "nested loops", "module": "", "name": "x", "i18n": {"sk": {"name": "x"}}},
-            ],
-        }),
+        json.dumps(
+            {
+                "format": "codezoo-concepts",
+                "concepts": [
+                    {"id": "for", "module": "loops-1", "needs": ["while"], "name": "for loops"},
+                    {
+                        "id": "for",
+                        "module": "loops-1",
+                        "needs": [],
+                        "name": "again",
+                        "i18n": {"sk": {"name": "znova"}},
+                    },
+                    {
+                        "id": "nested loops",
+                        "module": "",
+                        "name": "x",
+                        "i18n": {"sk": {"name": "x"}},
+                    },
+                ],
+            }
+        ),
         encoding="utf-8",
     )
     errors = " | ".join(concepts.map_errors(path))
-    for expected in ("must come earlier", "used twice", "no name in 'sk'", "needs a module",
-                     "id must be a word"):
+    for expected in (
+        "must come earlier",
+        "used twice",
+        "no name in 'sk'",
+        "needs a module",
+        "id must be a word",
+    ):
         assert expected in errors
 
 

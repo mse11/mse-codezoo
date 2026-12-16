@@ -8,7 +8,9 @@ const FILES = __FILES__;
 const VOICES = "codezoo-voices"; // tts-worker.js's cache, "codezoo-voices-v1"
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  // from the server, not from the browser's own cache, which may still hold the old edition
+  const fresh = FILES.map((file) => new Request(file, { cache: "reload" }));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(fresh)));
   self.skipWaiting();
 });
 

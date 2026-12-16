@@ -1,6 +1,7 @@
 """The engine must import only the standard library (so it can run in Pyodide).
 
-``cli.py`` is the one exception: it is the only module allowed to import click.
+``cli.py`` is the only module allowed to import click. ``tutorial.py`` uses an optional extra
+and never runs in Pyodide.
 """
 
 import ast
@@ -10,7 +11,10 @@ from pathlib import Path
 import pytest
 
 PACKAGE = Path(__file__).parents[1] / "mse_codezoo"
-ALLOWED_THIRD_PARTY = {"cli.py": {"click"}}
+ALLOWED_THIRD_PARTY = {
+    "cli.py": {"click"},
+    "tutorial.py": {"playwright", "imageio_ffmpeg"},  # imported when the command runs
+}
 
 
 def imported_top_level_names(path: Path) -> set[str]:

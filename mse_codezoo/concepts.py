@@ -35,14 +35,18 @@ class Concept:
 
     def public(self) -> dict[str, Any]:
         """What the web client gets: the names in every language, so switching is instant."""
-        return {"id": self.id, "module": self.module, "needs": list(self.needs),
-                "names": dict(self.names)}
+        return {
+            "id": self.id,
+            "module": self.module,
+            "needs": list(self.needs),
+            "names": dict(self.names),
+        }
 
 
 def _read(path: Path) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("concepts"), list):
-        raise ValueError(f"{path.name} must be an object with a \"concepts\" list")
+        raise ValueError(f'{path.name} must be an object with a "concepts" list')
     return data
 
 

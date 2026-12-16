@@ -1,0 +1,19 @@
+# Once a month: has the speech model behind the voice commands learned Slovak?
+# Red means yes (or that the check needs a look): see scripts/check_slovak_speech.py.
+name: Slovak speech
+
+on:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/check_slovak_speech.py

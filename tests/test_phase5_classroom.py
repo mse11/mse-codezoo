@@ -235,7 +235,13 @@ def test_the_teacher_looks_at_what_a_child_has_open(hub_server):
         "level": "m01-l02",
         "title": "Two steps",
         "text": "step()\n" + "x" * 30_000,
-        "run": {"solved": False, "stars": 9, "message": "Not there yet", "line": 1, "changed": True},
+        "run": {
+            "solved": False,
+            "stars": 9,
+            "message": "Not there yet",
+            "line": 1,
+            "changed": True,
+        },
         "extra": "dropped",
     }
     assert call(base, "/api/class/screen", screen, code=hub.code)[0] == 200
@@ -245,7 +251,13 @@ def test_the_teacher_looks_at_what_a_child_has_open(hub_server):
     seen = seen["screen"]
     assert seen["level"] == "m01-l02" and seen["title"] == "Two steps"
     assert seen["text"].startswith("step()\n") and len(seen["text"]) == 20_000
-    assert seen["run"] == {"solved": False, "stars": 0, "message": "Not there yet", "line": 1, "changed": True}
+    assert seen["run"] == {
+        "solved": False,
+        "stars": 0,
+        "message": "Not there yet",
+        "line": 1,
+        "changed": True,
+    }
     assert "extra" not in seen and seen["ago"] >= 0
     # an unknown player can't send a screen; a removed one's screen is gone
     assert call(base, "/api/class/screen", {**screen, "profile": "nobody"}, code=hub.code)[0] == 400
@@ -265,7 +277,12 @@ def test_a_child_sends_copies_of_their_page_only_while_the_teacher_looks(hub_ser
     assert look["snapshot"] is None
     _, state = call(base, state_path, code=hub.code)
     assert state["snapshot"] is True
-    page = {**mine, "html": "<!DOCTYPE html><html><body>zoo</body></html>", "width": 1280, "height": -5}
+    page = {
+        **mine,
+        "html": "<!DOCTYPE html><html><body>zoo</body></html>",
+        "width": 1280,
+        "height": -5,
+    }
     assert call(base, "/api/class/snapshot", page, code=hub.code)[0] == 200
     _, look = call(base, "/api/teacher/player/screen", mine, key=hub.teacher_token)
     first = look["snapshot"]["id"]
@@ -275,7 +292,9 @@ def test_a_child_sends_copies_of_their_page_only_while_the_teacher_looks(hub_ser
     assert (copy["width"], copy["height"]) == (1280, 0)
     # only the teacher sees the copies; a copy too big for the hub is refused
     assert call(base, "/api/teacher/player/snapshot", mine, code=hub.code)[0] == 403
-    assert call(base, "/api/class/snapshot", {**page, "html": "x" * 2_000_000}, code=hub.code)[0] in (400, 413)
+    assert call(base, "/api/class/snapshot", {**page, "html": "x" * 2_000_000}, code=hub.code)[
+        0
+    ] in (400, 413)
     # the teacher stopped looking a while ago: the page stops sending
     hub.looked[me["id"]] -= 60
     _, state = call(base, state_path, code=hub.code)
@@ -291,7 +310,12 @@ def test_the_teacher_sends_a_child_pictures_and_sounds(hub_server):
     _, other = call(base, "/api/class/me", {"picture": "cat"}, code=hub.code)
     mine = {"profile": me["id"]}
     teacher = {"key": hub.teacher_token}
-    picture = {**mine, "kind": "image", "name": "  map.png ", "data": "data:image/png;base64,iVBORw0KGgo="}
+    picture = {
+        **mine,
+        "kind": "image",
+        "name": "  map.png ",
+        "data": "data:image/png;base64,iVBORw0KGgo=",
+    }
     status, sent = call(base, "/api/teacher/player/file", picture, **teacher)
     assert status == 200 and sent["attachment"] == {"kind": "image", "name": "map.png"}
     # the child sees the message with their state poll and fetches the picture itself
@@ -299,16 +323,28 @@ def test_the_teacher_sends_a_child_pictures_and_sounds(hub_server):
     assert state["messages"][-1]["id"] == sent["id"] and "data" not in state["messages"][-1]
     _, got = call(base, "/api/class/file", {**mine, "message": sent["id"]}, code=hub.code)
     assert got["data"] == picture["data"]
-    _, again = call(base, "/api/teacher/player/file/get", {**mine, "message": sent["id"]}, **teacher)
+    _, again = call(
+        base, "/api/teacher/player/file/get", {**mine, "message": sent["id"]}, **teacher
+    )
     assert again["data"] == picture["data"]
     # not for another child; only pictures and sounds; not too big; only from the teacher
-    assert call(base, "/api/class/file", {"profile": other["id"], "message": sent["id"]}, code=hub.code)[0] == 400
+    assert (
+        call(
+            base, "/api/class/file", {"profile": other["id"], "message": sent["id"]}, code=hub.code
+        )[0]
+        == 400
+    )
     assert call(base, "/api/teacher/player/file", {**picture, "kind": "video"}, **teacher)[0] == 400
     assert call(base, "/api/teacher/player/file", {**picture, "kind": "audio"}, **teacher)[0] == 400
     big = {**picture, "data": "data:image/png;base64," + "A" * 1_500_000}
     assert call(base, "/api/teacher/player/file", big, **teacher)[0] in (400, 413)
     assert call(base, "/api/teacher/player/file", picture, code=hub.code)[0] == 403
-    sound = {**mine, "kind": "audio", "name": "Voice message", "data": "data:audio/webm;base64,GkXfo0="}
+    sound = {
+        **mine,
+        "kind": "audio",
+        "name": "Voice message",
+        "data": "data:audio/webm;base64,GkXfo0=",
+    }
     assert call(base, "/api/teacher/player/file", sound, **teacher)[0] == 200
     # only the newest files are kept; the rest say they are gone
     for _ in range(12):
@@ -339,12 +375,19 @@ def test_the_teacher_and_a_child_chat(hub_server):
     assert chat["messages"][0]["from"] == "child" and chat["messages"][0]["quick"] == "stuck"
     _, overview = call(base, "/api/teacher/overview", **teacher)
     assert overview["players"][0]["unread"] == 0
-    status, sent = call(base, "/api/teacher/player/message", {**mine, "text": "  Try   a loop " + "!" * 400}, **teacher)
+    status, sent = call(
+        base,
+        "/api/teacher/player/message",
+        {**mine, "text": "  Try   a loop " + "!" * 400},
+        **teacher,
+    )
     assert status == 200 and sent["from"] == "teacher" and sent["text"].startswith("Try a loop !")
     assert len(sent["text"]) == 300
     assert call(base, "/api/teacher/player/message", {**mine, "text": "   "}, **teacher)[0] == 400
     # only the teacher sends as the teacher
-    assert call(base, "/api/teacher/player/message", {**mine, "text": "hi"}, code=hub.code)[0] == 403
+    assert (
+        call(base, "/api/teacher/player/message", {**mine, "text": "hi"}, code=hub.code)[0] == 403
+    )
     # the child's page gets the chat with its state poll
     _, state = call(base, f"/api/class/state?profile={me['id']}", code=hub.code)
     assert state["messages"][-1]["text"] == sent["text"]

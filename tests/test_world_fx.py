@@ -28,6 +28,8 @@ def test_every_animal_has_one_world_matching_its_group():
     found = worlds()
     assert set(found) == set(animal_names())
     for animal, kind in found.items():
-        group = json.loads((ANIMALS / animal / "pack.json").read_text(encoding="utf-8")).get("group")
+        group = json.loads((ANIMALS / animal / "pack.json").read_text(encoding="utf-8")).get(
+            "group"
+        )
         expected = "water" if kind in {"sea", "pond", "ice"} else kind
         assert group == expected, f"{animal}: world {kind}, group {group}"

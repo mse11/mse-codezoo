@@ -9,6 +9,7 @@ browser (IndexedDB), never on a server. Standard library only.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import zipfile
@@ -43,6 +44,19 @@ PYODIDE_FILES = (  # what the page needs from a Pyodide distribution (the npm pa
     "pyodide.js", "pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip",
     "pyodide-lock.json",
 )  # fmt: skip
+
+
+# "maskable": the tablet may cut the corners round, the drawing keeps clear of them
+APP_ICONS = [
+    {
+        "src": f"icons/icon-{size}.png",
+        "sizes": f"{size}x{size}",
+        "type": "image/png",
+        "purpose": use,
+    }
+    for size in (192, 512)
+    for use in ("any", "maskable")
+]
 
 
 def engine_zip(target: Path) -> int:
@@ -115,9 +129,21 @@ def copy_voices(output: Path, folder: Path | None = None) -> list[str]:
     return [path.stem for _lang, path in sorted(files.items())]
 
 
+def _edition(output: Path, files: list[str]) -> str:
+    """A short name for exactly these files: a device keeps its copy of the site under this
+    name, so any change in a file (not only another version or file) reaches it."""
+    digest = hashlib.sha256()
+    for name in files:
+        digest.update(name.encode() + b"\0")
+        digest.update(hashlib.sha256((output / name).read_bytes()).digest())
+    return f"{__version__}-{digest.hexdigest()[:12]}"
+
+
 def _offline_page(html: str, config: dict[str, str]) -> str:
     setup = (
         '<link rel="manifest" href="manifest.webmanifest">\n'
+        '  <link rel="icon" href="icons/icon.svg">\n'
+        '  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n'
         f"  <script>window.CODEZOO_OFFLINE = {json.dumps(config)};</script>\n"
     )
     return html.replace("</head>", f"  {setup}</head>", 1)
@@ -179,7 +205,7 @@ def build(
                 "display": "standalone",
                 "background_color": "#f7f5ee",
                 "theme_color": "#3e6b2f",
-                "icons": [],
+                "icons": APP_ICONS,
             },
             indent=2,
         ),
@@ -187,7 +213,7 @@ def build(
     )
     files.append("manifest.webmanifest")
     preloaded = [name for name in files if not name.startswith(NOT_PRELOADED)]
-    worker = worker.replace("__CACHE__", f"codezoo-{__version__}-{len(files)}").replace(
+    worker = worker.replace("__CACHE__", f"codezoo-{_edition(output, preloaded)}").replace(
         "__FILES__", json.dumps(["./", *preloaded])
     )
     (output / "sw.js").write_text(worker, encoding="utf-8")

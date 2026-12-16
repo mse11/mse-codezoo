@@ -273,7 +273,7 @@ class _Converter:
         return taken
 
     def quote_of(self, node: ast.expr) -> str | None:
-        """A text's quotes as written ("'", '"""', "'''"); None for plain double quotes."""
+        """A text's quotes as written ("'", '""" ', "' "" "); None for plain double quotes." ""
         line = self.lines[node.lineno - 1] if 0 < node.lineno <= len(self.lines) else ""
         # col_offset counts UTF-8 bytes
         rest = line.encode("utf-8")[node.col_offset :].decode("utf-8", "replace").lstrip("rRbBuU")

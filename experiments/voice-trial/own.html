@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeZoo voice trial: my own words</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Voice trial: my own words</h1>
+  <p class="note">Say each word three times, then see if the computer knows your words. Works in any language. Your recordings are not saved, only what the model noted about each sound, in this browser.</p>
+  <nav><a href="./">The model writes text</a> · <b>My own words</b></nav>
+
+  <div class="row">
+    <label>Words in <select id="lang"><option value="sk">Slovak</option><option value="en">English</option></select></label>
+    <label>Whose words <select id="who"><option value="1">Person 1</option><option value="2">Person 2</option><option value="3">Person 3</option><option value="codezoo">CodeZoo's voice</option></select></label>
+    <label>Runs on <select id="device"><option value="auto">Graphics card (WebGPU)</option><option value="wasm">Processor (WebAssembly)</option></select></label>
+    <button id="load" type="button">Load the model</button>
+  </div>
+  <p id="status" class="note" role="status">The model is not loaded yet.</p>
+
+  <div class="card">
+    <div class="note" id="count"></div>
+    <div id="say"></div>
+    <button id="talk" type="button" disabled>Hold and speak</button>
+    <button id="listen" type="button" aria-pressed="false" disabled>Keep listening (hands-free)</button>
+    <p id="mic" role="status" hidden><span class="lamp" aria-hidden="true"></span> <span id="mic-text"></span></p>
+    <div id="heard" aria-live="polite"></div>
+    <button id="back" type="button">Take the last one back</button>
+    <button id="test" type="button">Test the words</button>
+    <button id="robot" type="button" disabled>Let CodeZoo's voice do it</button>
+    <label class="tick"><input id="aloud" type="checkbox"> Play what CodeZoo's voice says</label>
+  </div>
+
+  <h2>Words</h2>
+  <p class="note">Press a word to teach it again, or to use another word for it.</p>
+  <p id="mixed" class="unsure" role="status"></p>
+  <div id="words"></div>
+  <form id="edit" hidden>
+    <label><span id="edit-label"></span> <input id="edit-word" maxlength="30" autocomplete="off"></label>
+    <button type="submit">Teach it again</button>
+    <button id="edit-close" type="button">Close</button>
+  </form>
+  <p><button id="forget" type="button">Forget all these words</button></p>
+
+  <h2>Results</h2>
+  <p id="totals"></p>
+  <button id="copy" type="button">Copy the results</button>
+  <div class="scroll"><table>
+    <thead><tr><th>Said</th><th>Understood</th><th></th><th class="num">Distance</th><th class="num">Next word</th><th class="num">Time</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <script type="module" src="own.js"></script>
+</body>
+</html>

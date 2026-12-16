@@ -47,6 +47,7 @@ def test_the_dark_themes_are_known_to_both_scripts_and_have_their_colours():
     look = (WEB / "look.js").read_text(encoding="utf-8")
     early = (WEB / "early-look.js").read_text(encoding="utf-8")
     css = (WEB / "style.css").read_text(encoding="utf-8")
+
     def listed(pattern, text):
         return re.findall(r'"([a-z-]+)"', re.search(pattern, text).group(1))
 

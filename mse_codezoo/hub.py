@@ -330,7 +330,9 @@ class Hub:
             # have set them for this child only)
             state = self._state()
             player = (query or {}).get("profile")
-            profile = next((p for p in store.profiles() if p.id == player), None) if player else None
+            profile = (
+                next((p for p in store.profiles() if p.id == player), None) if player else None
+            )
             if profile:
                 state |= self.classes.effective(self.class_id, player)
                 state["messages"] = self.chats.get(player, [])
@@ -499,11 +501,15 @@ class Hub:
             return {
                 "screen": None if screen is None else {**screen, "ago": _ago(screen["at"])},
                 # which copy of their page is the latest (fetched with player/snapshot)
-                "snapshot": None if snapshot is None else {"id": snapshot["id"], "ago": _ago(snapshot["at"])},
+                "snapshot": None
+                if snapshot is None
+                else {"id": snapshot["id"], "ago": _ago(snapshot["at"])},
             }
         if route == "player/snapshot":
             snapshot = self.snapshots.get(_text(body, "profile"))
-            return {"snapshot": None if snapshot is None else {**snapshot, "ago": _ago(snapshot["at"])}}
+            return {
+                "snapshot": None if snapshot is None else {**snapshot, "ago": _ago(snapshot["at"])}
+            }
         if route == "player/messages":  # the chat with one child: now read
             profile = _text(body, "profile")
             self.unread.pop(profile, None)
@@ -750,6 +756,8 @@ def _ago(at: float) -> int:
 
 def _size(value: Any) -> int:
     return value if isinstance(value, int) and 0 < value < 20_000 else 0
+
+
 MAX_MESSAGE_TEXT = 300
 MAX_FILE = 1_450_000  # characters of a data: URL, about 1 MB of picture or sound
 MAX_FILES = 10  # per child: the pictures and sounds of the newest messages are kept

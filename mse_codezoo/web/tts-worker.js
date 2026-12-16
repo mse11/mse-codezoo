@@ -14,6 +14,7 @@
 // voice-models/. A voice model is kept in the browser's cache (Cache Storage, where the page
 // is a secure context: this computer or https), so it is fetched once per device.
 
+import { createPhonemizer } from "./phonemizer.js";
 import * as ort from "./vendor/onnxruntime/ort.wasm.min.js";
 
 const VENDOR = new URL("./vendor/", import.meta.url).href;
@@ -27,7 +28,7 @@ ort.env.wasm.wasmPaths = {
 // threads need a cross-origin isolated page; one thread is plenty for short sentences
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 
-let phonemizer = null; // a promise of {module, lines}
+let phonemizer = null; // a promise of run(language, text) (phonemizer.js)
 const voices = new Map(); // voice name -> a promise of {session, config}
 let queue = Promise.resolve(); // one job at a time: the phonemizer isn't re-entrant
 
@@ -88,18 +89,26 @@ function loadPhonemizer() {
   if (!phonemizer) {
     phonemizer = (async () => {
       const base = `${VENDOR}piper-phonemize/`;
-      const source = await (await fetchOk(`${base}piper_phonemize.js`)).text();
+      const bytes = async (file) => (await fetchOk(`${base}${file}`)).arrayBuffer();
+      // its files stay in memory: a new instance is started every few sentences
+      const [source, wasm, data] = await Promise.all([
+        fetchOk(`${base}piper_phonemize.js`).then((response) => response.text()),
+        bytes("piper_phonemize.wasm"),
+        bytes("piper_phonemize.data"),
+      ]);
       const url = URL.createObjectURL(new Blob([`${source}\nexport default createPiperPhonemize;\n`], { type: "text/javascript" }));
       const { default: create } = await import(url);
       URL.revokeObjectURL(url);
-      const state = { lines: [] };
-      state.module = await create({
-        print: (line) => state.lines.push(line),
-        printErr: () => {},
-        locateFile: (file) => base + file,
-        noInitialRun: true,
-      });
-      return state;
+      const start = (print) =>
+        create({
+          print,
+          printErr: () => {},
+          locateFile: (file) => base + file,
+          noInitialRun: true,
+          wasmBinary: wasm,
+          getPreloadedPackage: () => data,
+        });
+      return createPhonemizer(start);
     })();
     phonemizer.catch(() => (phonemizer = null));
   }
@@ -107,14 +116,12 @@ function loadPhonemizer() {
 }
 
 async function phonemeIds(text, config) {
-  const state = await loadPhonemizer();
-  state.lines = [];
-  const language = config.espeak?.voice || "en-us";
-  state.module.callMain(["-l", language, "--input", JSON.stringify([{ text }]), "--espeak_data", "/espeak-ng-data"]);
+  const phonemize = await loadPhonemizer();
+  const lines = await phonemize(config.espeak?.voice || "en-us", text);
   // the voice's own map from phoneme to ids: "^" starts a sentence, "$" ends it, "_" pads
   const map = config.phoneme_id_map;
   const ids = [];
-  for (const line of state.lines) {
+  for (const line of lines) {
     let phonemes;
     try {
       phonemes = JSON.parse(line).phonemes || [];

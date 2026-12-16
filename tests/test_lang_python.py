@@ -91,7 +91,7 @@ def test_printer_normalises_formatting():
 
 
 def test_texts_keep_their_quotes():
-    source = "say(\"a\")\nsay('b')\nsay(\"\"\"c\"\"\")\nsay('''d''')\nsay(\"\"\"e\nf\"\"\")\n"
+    source = 'say("a")\nsay(\'b\')\nsay("""c""")\nsay(\'\'\'d\'\'\')\nsay("""e\nf""")\n'
     assert print_program(parse(source).program).text == source
 
 

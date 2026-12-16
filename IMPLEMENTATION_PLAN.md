@@ -637,7 +637,7 @@ No cloud and no accounts. The teacher's computer runs a classroom hub on the loc
 - [x] Joining: the child types the code (case, spaces and the dash don't matter) or scans the QR code, then taps their picture or picks one of 32 animals (several children may pick the same one) (the family picker keeps its 8), plus a first name if allowed. Without a name, a player is called after the picture ("Cat", "Mačka"). The teacher can add, rename and remove players
 - [x] QR joining with the device's own camera app: the QR code (from the engine's own encoder) holds the hub's address and the class code; the page reads the code from the address and removes it from the address bar. Plain HTTP, no certificate, no camera access in the page
 - [x] Joining by the hub address (the default). "Take my progress home" (child) and "Save to a file" (teacher) give a file in the `codezoo profile export` format; at home it loads in the Grown-ups area ("Load a player from a file", new) or with `codezoo profile import`, keeping the class picture. "Bring my progress from home" loads one into a workshop
-- [ ] *Optional, deferred (build only if teachers ask for it):* the offline app (`codezoo build-web`) joins a hub with "Join a class". It would need the hub on HTTPS with a certificate each device trusts, CORS, and browsers allowing a public HTTPS site to reach a local-network address. Export and import files cover this until then. The offline build leaves out the teacher's screen
+- [ ] *Optional, deferred (build only if teachers ask for it):* the offline app (`codezoo build-web`) joins a hub with "Join a class". It would need the hub on HTTPS with a certificate each device trusts, CORS, and browsers allowing a public HTTPS site to reach a local-network address. Export and import files cover this until then. The offline build leaves out the teacher's screen **Looked at again Dec 17, 2026:** the hub doesn't need HTTPS for it any more, at least in Chrome (see "One CodeZoo, two ways in" in [section 5](#5-voice-guided-coding)).
 - [x] Class language (added Nov 22, 2026): the teacher picks the language children's devices open in (or each device's own); the QR code and the shared link carry `&lang=`, a typed address gets it from the hub, and a child can still switch. Language menus show a flag before each language (Windows draws the flags as the letters GB and SK)
 - [x] Stage view per class (added Nov 22, 2026): the teacher ticks 2D, 3D or both; with one, every child's device uses it and the 3D switch goes away (2D only for slow tablets), with both each child picks. A device without WebGL always falls back to 2D
 - [x] Per-child settings (added Nov 22, 2026): the class's stage view and language are the default; in the players table the teacher can set a child's own ("as the class", 2D, 3D or both; "as the class", the device's own, English or Slovak). The child's device asks for its player's settings when it polls, so a change arrives within a few seconds; a child who switched language keeps their choice until the teacher changes it. Removing a player removes their settings too
@@ -889,7 +889,7 @@ The roadmap assumes two developers, but the real setup is one developer working 
 | Blind and low-vision children | Screen reader reads blocks and code; keyboard-only moving and placing of blocks (a main reason for the Blockly spike, which already has keyboard navigation) |
 | Dyslexic children | Font choice, larger text and line spacing in the code pane |
 | Motion sensitivity, epilepsy, attention difficulties | "Reduced motion" setting (fewer glows, slides and wiggles, especially in Cub mode); adjustable animation speed |
-| Motor difficulties | Large tap targets, tap-to-place instead of precise drag, no time pressure |
+| Motor difficulties | Large tap targets, tap-to-place instead of precise drag, no time pressure; coding by voice, keyboard or switch (see [section 5](#5-voice-guided-coding)) |
 
 Accessibility is cheaper to design in than to add later, and schools increasingly require it for learning tools.
 
@@ -1022,3 +1022,250 @@ The interpreter's value is control (stepping, highlighting, deterministic concur
 
 **To discuss:** whether game mode comes before more curriculum content; which template is the first one; whether G3 is worth its cost or class sharing (G2) is enough.
 **Revisit:** after the first real pilot returns its metrics.
+
+### 5. Voice-guided coding
+
+*Idea noted Dec 16, 2026. Nothing in the game yet; a test page is in [experiments/voice-trial](experiments/voice-trial/README.md).* A child who can't use a mouse or touch well says what to do: "add step three", "move two after five". The child still builds the program block by block; voice replaces the hand, not the thinking.
+
+**What the sources give us**
+
+| Source | What it is | Use for CodeZoo |
+| --- | --- | --- |
+| [Simon Willison's post](https://simonwillison.net/2026/Dec/7/transcribe-2/) and [cohere-transcribe-ui](https://github.com/simonw/cohere-transcribe-ui) (Apache-2.0) | A Python server on the user's own computer running Cohere Transcribe 2 (Nano 0.9 GB, Full 4.3 GB). The model doesn't stream: the app reads the open sentence again about every 0.3 s and closes it after 1 s of silence | A pattern for live listening; too heavy to ship |
+| [Earshot](https://robert.wittams.com/posts/earshot/) ([code](https://github.com/rjwittams/earshot), Apache-2.0) | The Nano model in the browser: 286 MB, WebGPU with WebAssembly as fallback (about 14× slower on its author's M4 Mac), audio stays on the device | Shows private in-browser recognition works; a candidate for English |
+| [MeowCrophone](https://arxiv.org/abs/2603.28246) (2026 paper, found during this research) | Voice control for Scratch, for children with motor disabilities: spoken block names plus numbers drawn over the blocks | The closest match to our idea |
+
+- **No Slovak.** Cohere Transcribe 2 knows 14 languages (Polish is the closest to Slovak) and takes no list of expected words, which short commands need most.
+- **Matching matters more than the model.** MeowCrophone compares what was heard with the known commands: exact, then by sound, then by spelling. The right command came first in 80% of trials instead of 46%. Push-to-talk worked better than always listening. The test was 192 trials with one speaker, and no children; its code repository was empty when checked.
+
+**Simon Willison's app and Earshot compared**
+
+The same speech model; the main difference is where it runs.
+
+| | cohere-transcribe-ui | Earshot |
+| --- | --- | --- |
+| Runs in | A Python server on the computer (PyTorch); the browser shows the page | The browser itself (ONNX Runtime Web) |
+| To install | Python 3.11+, uv, ffmpeg, PyTorch | Nothing |
+| Model | Transcribe 2 Nano; Full optional | Nano in 4 bits; a larger one optional |
+| First download | 0.9 GB, or 4.3 GB for Full | 286 MB |
+| Hardware | Apple Silicon or an NVIDIA card recommended | WebGPU; without it WebAssembly, slower |
+| Where the sound goes | To the server, normally the same computer | Stays in the browser |
+| Extras | Compares two models, subtitles (SRT), JSON | Speaker labels, translation, podcasts |
+| Languages | 14, no Slovak | The same 14 |
+| Licence | Apache-2.0 | Apache-2.0 |
+
+**Decision: Earshot's engine.** Families install nothing extra, it fits the offline build, and the child's voice stays in the browser. A server would suit weak tablets, but then children's voices would travel over the network. Teaching one's own words is our addition; neither project has it.
+
+**Drag and drop by voice: no dragging**
+
+Copying a drag ("left, left, down, drop") is slow and tiring. The child names a block and a place instead:
+
+| Child says (en / sk) | What happens |
+| --- | --- |
+| "add step three" / "pridaj krok tri" | The block goes in at the *insertion mark*, a visible line in the program; the mark moves below it |
+| "go to four" / "choď na štyri" | The mark moves below the block on line 4 |
+| "inside" / "dnu", "out" / "von" | The mark moves into the loop or `if`, or out of it |
+| "move two after five" / "presuň dva za päť" | Block 2, without the blocks below it, goes after block 5 |
+| "change two to four" / "zmeň dva na štyri" | The number in block 2 becomes 4 |
+| "delete three", "undo", "run", "stop" | As the buttons do; every command is one undo step |
+
+- The block numbers exist already: `stepMarks` in `web/blocks.js` draws each block's code line beside it. "Two" is then also line 2 in the Python pane, so the child learns to read code by line.
+- The palette gets numbers only while it is being chosen from ("blocks" / "bloky"), so one number never means two things.
+- `addEntry` in `web/blocks.js` adds only at the end of the program today. New pieces: insert at a mark, move one block, set a value.
+- Every command is answered: the block wiggles and read aloud says what was done. When two commands are equally likely, the game shows both with numbers and changes nothing.
+
+**Moving elements by voice**
+
+| Where | How |
+| --- | --- |
+| The animal in a level | "Say it, see it": "step", "turn left" adds the block *and* plays it. Steering without adding blocks would skip the coding |
+| Stickers in the habitat, tiles in the level editor | A grid with letters and numbers: "tree to B three" / "strom na B tri", then "a bit left" for stickers |
+| Game mode | A tick is about 150 ms and speech takes far longer, so the game waits for a command before each move. No fast games by voice |
+
+**Design: commands first, microphone second**
+
+1. **Command layer**: words → one command → a block edit. It knows the blocks this level opens, so the vocabulary is small. The same commands work from the keyboard, a switch or a tap on a number.
+2. **Recogniser**: exchangeable, one per language, in a web worker like the natural voice (`neural-voice.js`).
+
+The order matters because voice alone leaves children out: motor difficulties such as cerebral palsy often come with unclear speech. Step 1 helps them too, and it can be tested without any speech model.
+
+| Recogniser | Slovak | For | Against |
+| --- | --- | --- | --- |
+| The child's own recorded words (each command said about 3 times, then compared by sound) | Any language, any speech | No model to download; may suit unclear speech best | Our idea, not tested; only about 20–40 words; recordings to set up and protect |
+| [Parakeet v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC-BY-4.0) | Yes, 8.8% word errors on adult read speech | Best measured Slovak found; runs in a browser with [parakeet.js](https://github.com/ysdede/parakeet.js) | About 1.3 GB [in the WebGPU version](https://huggingface.co/striimit/parakeet-tdt-0.6b-v3-webgpu): good computers only |
+| Cohere Nano through Earshot | No | 286 MB | No expected-words list; our vendored ONNX Runtime is the CPU-only build |
+| [Vosk](https://alphacephei.com/vosk/models) small models | No (Czech 44 MB, 21% word errors) | Small | Older, less accurate |
+| The browser's own recognition (Web Speech API) | On-device Slovak not confirmed | Nothing to ship | [Chrome sends the sound to a server by default](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition), which breaks our privacy promise. Only with `processLocally` |
+
+None of these figures were measured on children or on speech impairments; expect worse.
+
+**Known obstacles**
+
+- **Classroom tablets don't get the microphone from the hub.** Listening happens on the tablet and no sound goes over the network, but the page itself comes from the teacher's computer, and browsers refuse the microphone (and WebGPU) to a page from a plain `http://` address of another computer. The hub stays on plain HTTP; see "HTTPS for the hub" below. Until a better way is found, voice runs where no certificate is needed:
+  1. on a laptop that runs CodeZoo itself;
+  2. in the hosted offline build (a real HTTPS address), without the hub's class functions;
+  3. for our own tests, an Android tablet on a USB cable: `adb reverse tcp:8790 tcp:8790` makes the trial page `http://localhost:8790` on the tablet, which browsers trust (not tried yet).
+- **"Vľavo" and "vpravo" sound alike**, as do "doľava" and "doprava". Each player needs to be able to choose other words.
+- **Slovak word forms**: krok, kroky, krokov; dva, dve. The command layer must accept all of them.
+- **A noisy classroom**: push-to-talk, by a big button, a key or a switch, is the most reliable. A child who can't press gets hands-free listening, where other people's words can be taken for commands: it needs a close microphone (a headset), "undo" by voice, and words to pause and wake it ("pauza", "počúvaj"), so the child can also stop it alone.
+- **Privacy**: a child's voice is personal data; the rules are below and are not optional. `docs/classroom-privacy.md` says the hub stores no sound and needs an update before any classroom use.
+
+**First trial with Earshot's engine (Dec 16, 2026)**
+
+25 commands spoken by CodeZoo's own natural voice, on a desktop computer with an AMD graphics card, through push-to-talk-sized clips:
+
+| Commands | Model set to | Right | Carried out wrongly | Usual time |
+| --- | --- | --- | --- | --- |
+| English | English, WebGPU | 24 of 25 ("grab" was not understood) | 0 | 0.22 s |
+| English | English, WebAssembly | 24 of 25 | 0 | 1.3 s |
+| Slovak | Polish, five runs | 7–11 of 25 (46 of 125) | 2 of 125 | 0.22 s |
+| Slovak | any language, or de, it, es, pt, nl, fr, el, one run each | 0–8 of 25 | 0–3 | 0.22 s |
+
+- **English works** well enough to go on, also without a graphics card on a fast computer. Tablets are not measured.
+- **Choose words by how well they are heard.** "Grab" was heard as eight different words in eight tries, "pick up" and "take it" were right all eight times. The trial now asks for "pick up" and still accepts "grab"; the block and the Python stay `grab()`.
+- **Slovak through another language doesn't work.** The model turns short Slovak commands into other Polish words ("krok tri" became "Doctrine"), so better matching can't rescue it.
+- **Comparing with recorded examples looks promising.** The model's listening half turns each clip into a row of sound features, and the nearest recorded example wins (dynamic time warping, no text at all). 23 Slovak commands, 3 examples each, tested with other clips of the same synthetic voice at other speeds: 46 of 46 right, 45 of 46 with light noise (15 dB), 43 of 46 with strong noise (5 dB). Three of the four mistakes mixed up "vľavo" and "vpravo". The same comparison without the model, on the plain sound spectrum, fell to 9 of 46 with light noise, so the model is worth its size.
+  - Examples and tests came from one synthetic voice, so this shows the idea can work, not how well it works for a child, whose voice varies much more.
+  - Only what was recorded can be recognised, and "presuň dva za päť" alone has 90 number pairs. So record single words (about 25, with the numbers) and let the game ask step by step: "presuň" – "dva" – "päť".
+- **First real voice (teach page, one adult, Slovak):** 22 of 24 right, 0 wrong, 2 not understood, half of one test. Not tested yet: more people, children, unclear speech, a noisy room.
+
+**HTTPS for the hub: tried and taken out (Dec 17, 2026)**
+
+`codezoo class serve --https` with a certificate the hub made itself was built and worked in Chrome 159 on a desktop computer: one warning, then microphone and WebGPU. It was removed again, because it costs more than it gives:
+
+- Every tablet shows a warning page, and someone has to click through it. It comes back when the certificate changes, or when the browser forgets. One certificate per lesson would bring it back every lesson.
+- It teaches children to click security warnings away.
+- After the warning Chrome doesn't load the threads a page's workers start: the speech model waited for ever until it was held to one thread.
+- Taught words belong to one address, so a tablet has to be taught again when the address changes.
+- One more package (`cryptography`), a private key to look after, a second port for the firewall, and a longer explanation for teachers.
+- Never tried on an iPad or a real Android tablet.
+
+Other ways, if tablets in class turn out to need voice:
+
+| Way | Warning | Cost |
+| --- | --- | --- |
+| A domain of our own with a real certificate, whose names point to local addresses | None | A domain, renewing over the internet, and a private key that every hub would hold, so anyone could copy it |
+| [Tailscale](https://tailscale.com/) (real Let's Encrypt certificates for its own names) | None | An app and a sign-in on every tablet: against "no account". Fine for our own tests |
+| The school's IT installs a certificate, or allows the address by policy in Chrome | None | Managed tablets only |
+| A small CodeZoo app for tablets | None | An app to build and to keep in the stores |
+
+**One CodeZoo, two ways in (proposed Dec 17, 2026)**
+
+The tablet always opens CodeZoo at its public, secure address. At home a child taps its icon. In class the teacher's QR code opens the same address with the hub's address and the class code in it (`…/mse-codezoo/#hub=192.168.1.20:8765&class=TIGER-360`). Everything runs on the tablet; the hub only does the class: today's levels, progress, chat, pause. This gives the microphone without a certificate, and taught words belong to one address at home and in class.
+
+- **Tested in Chrome 159 on a desktop computer:** a page from `https://` could read from and post to a plain `http://192.168.…` server, once the browser's permission "local network" was given and the server sent CORS headers. Without the permission it was refused.
+- **Not tested:** the permission question itself (the test gave the permission beforehand), Android, iPad. Safari isn't expected to allow it; there the QR code has to open the hub's own page as today, without voice.
+- **To build:** joining a hub from the offline version; CORS on the hub for CodeZoo's own address only, never for every site; the class code and the teacher's key checked as today; two addresses on the teacher's screen (with and without voice). The hub and the page can then be of different versions, so the hub says which one it speaks.
+- The tablet's first visit needs the internet; a school without it keeps today's way.
+- **An app in the store** comes second, if tablets refuse this: it would wrap the same pages.
+
+Found on the way and fixed: the offline version had no icon, so browsers didn't install it; and an installed copy never got changed files, because its edition was named by the number of files.
+
+**Privacy rules for voice (decided Dec 16, 2026)**
+
+Voice ships only when all of these hold, and tests check the ones a test can check.
+
+1. **No recordings.** Sound is turned into features in memory and dropped; it is never written to disk. The one way to get better with use is to keep more features, never sound.
+2. **Nothing leaves the device.** (One exception is planned: a voice message a child chooses to send to the teacher, see below.) No cloud recognition, no statistics about speech. Every file comes from CodeZoo's own address, and a Content-Security-Policy makes the browser refuse other connections.
+3. **The person decides when the microphone is on, and always sees it.** Two ways, chosen per player: *hold to speak* (the microphone goes off 15 seconds after the last word) and *hands-free* (it stays on until someone stops it), because a child who can't press a button must not be shut out by a privacy rule (corrected Dec 17, 2026; the first version allowed only a button). Hands-free keeps about half a second of sound in memory while it waits for a word, and throws away longer talking without passing it to the model. Both rest while the page is hidden; hands-free comes back with the page by itself.
+4. **Off until a grown-up turns it on**, per player, behind the grown-ups' gate, with a short text on what is kept.
+5. **Features count as personal data.** They describe one child's voice, and part of the sound might be rebuilt from them. They are never used to recognise who is speaking.
+6. **Kept in one place, deleted with the player.** At home with the player's progress; in a classroom only on the child's device, never on the hub. "Forget my words" works at any time.
+7. **Not in an export** unless a grown-up ticks it, with a warning that the file describes the child's voice.
+8. **No trace elsewhere:** words heard and features never go into logs, pilot metrics or the teacher's screen.
+
+The trial page already keeps 1 to 3 (checked Dec 16, 2026: five ways of reaching another server were refused, and the microphone went off) and has "Forget". A Content-Security-Policy doesn't stop everything (a page can still open a link), so plugins and vendored code need review too. Before use in schools: a data-protection check with someone qualified, since voice of children with disabilities may count as especially sensitive data.
+
+**Decided Dec 17, 2026**
+
+- **Voice ships as an experimental feature**, marked so where it is switched on: "This is new and makes mistakes. Undo is always there." That lowers what V1 has to prove, not the privacy rules.
+- **Every child can teach their own words**, not only children with a disability. It is offered to all, off until a grown-up turns it on.
+- **Other words may name a command**, per language and per child. Start with words that are long and differ in their vowels; "vľavo"/"vpravo" get an alternative from the start ("hore"/"dole" don't fit, so test pairs such as "srdce"/"ruka" with children).
+- **Getting better, in this order:** compare only with the words that make sense right now; keep confirmed recordings as more examples (up to about 8 a word); point out one bad recording instead of blaming the word; set the two limits from real voices.
+- **Slovak in the model itself** is watched by `scripts/check_slovak_speech.py`, once a month on GitHub (`slovak-speech.yml`; red means it arrived). The languages come from Cohere's model, not from Earshot, which would then have to convert the new one. Even then the taught words stay: they fit unclear speech and need no text.
+
+**Idea: the child speaks to the teacher (noted Dec 17, 2026, not built)**
+
+The class chat exists already: children send quick answers or text, and the teacher also pictures and voice messages. A child who can't type could answer with a voice message too.
+
+- **The teacher decides:** a switch "Children may send voice messages" on the teacher's screen, for the class and per child, **off** at first and in every new class. Switched off, the button is gone from the child's page, and the hub refuses the message too.
+- **The child decides each time:** record, listen, then send or throw away. Never sent by itself, never from hands-free listening, up to 30 seconds.
+- **This is real sound that leaves the tablet**, unlike voice commands, so privacy rule 2 gets one named exception: from the child to their own teacher, over the class's network, when both want it. It is kept like the rest of the chat: in the hub's memory only, the newest 10 files per child, gone when the class ends, never in an export.
+- **No text from it:** the hub doesn't transcribe or check it.
+- **Limits:** it needs the tablet's microphone, so it meets the same HTTPS problem as voice commands. And the hub's plain HTTP isn't encrypted: someone on the same network could listen. So it waits until one of the ways under "HTTPS for the hub" solves both.
+- `docs/classroom-privacy.md` now says children can't send sound; that changes on the day this ships, and parents are told before.
+
+**Design: a package of its own, and plugins for CodeZoo**
+
+*Proposed Dec 16, 2026, not built.* Recognising taught words has nothing to do with animals or Python, so it becomes a package that any app can use. CodeZoo finds it through a small plugin system modelled on Simon Willison's [LLM](https://github.com/simonw/llm): [pluggy](https://pluggy.readthedocs.io/) hooks, found through entry points when both are installed.
+
+*The voice package* (working name `mse-voice`; check the name is free first). It starts in this repository as `packages/mse-voice`, a uv workspace member built with `uv_build`, and moves out when its interface is stable or a second app wants it.
+
+- **In:** a word list, `{"language": "sk", "commands": [{"id": "step", "say": "krok"}, …]}`, and which ids are allowed right now (after "presuň" only the numbers).
+- **Out:** `{status: "match" | "unsure" | "none", id}`. The app decides what a command does.
+- **Mostly JavaScript:** the listening runs in the browser. The Python part ships the web files, fetches the model and has the click commands `mse-voice serve --words words.json` (teach and test any list without CodeZoo), `mse-voice check words.json` (doubles, words too short or spelled too alike) and `mse-voice download`.
+- **Getting better with use:** a recording may become a new example only when the child confirmed the command. Otherwise it learns its own mistakes.
+- It leaves out CodeZoo's natural voice, because that brings GPL code (espeak-ng).
+
+*Two ways to listen, one engine.* The package can also do what cohere-transcribe-ui does. Teaching words is the core, because nobody else has it and CodeZoo needs it; writing text is an extra page on the same engine.
+
+| Feature of cohere-transcribe-ui | In `mse-voice` |
+| --- | --- |
+| Language, verbatim or clean text | In the engine already |
+| Transcribe a recording, also a long one | In the engine already; needs a page |
+| Transcribe a file | Needs a page; formats the browser can open, where the app's ffmpeg opens nearly all |
+| Word times, click a word to play it, SRT and JSON | Word times are in the engine; the rest is page work |
+| Live transcription | To build: Earshot has it (`src/live.ts`, Apache-2.0), we didn't copy it |
+| Compare Nano and Full | Last, if at all: a second download of 1.27 GB |
+| *Not in the app:* a list of commands, teaching them, hands-free single words | Working on the trial page |
+
+- **Order:** words first, then file and recording, then live text. Each page loads only what it needs.
+- **Text has no Slovak.** For Slovak only the taught words work, and the page must say so.
+- **Text is also personal data.** It is shown and can be saved by the person, never kept by itself. CodeZoo's plugin uses only the taught words, so a child's speech is never written down.
+- **Not a copy of Earshot:** for speaker labels, translation and podcasts, link to it.
+
+*Plugins in CodeZoo* (`mse_codezoo/plugins.py` and `hookspecs.py`). Three hooks, no more until a second plugin needs one:
+
+| Hook | What a plugin does with it |
+| --- | --- |
+| `register_commands(cli)` | Adds click commands, such as `codezoo voice …` (the same hook as in LLM) |
+| `register_web(register)` | Gives a folder of web files, served under `/plugins/<name>/`, and the JavaScript module the page loads |
+| `build_web(output)` | Copies its files into the offline build, which has no server |
+
+```toml
+# in the voice package: found by CodeZoo, ignored by everyone else
+[project.entry-points.codezoo]
+voice = "mse_voice.codezoo_plugin"
+```
+
+```powershell
+uvx --from mse-codezoo --with mse-voice codezoo serve
+```
+
+- **One package, not two.** The plugin is one module inside `mse-voice`; it makes its own `pluggy.HookimplMarker("codezoo")`, so the package doesn't depend on CodeZoo.
+- **The page's side is small too:** the module gets the commands, what is allowed now, and a way to carry one out. This is the command layer of V0, so keyboard and switch use the same door.
+- **The same address matters.** Browsers keep taught words per address, so the teach page has to be served by CodeZoo, not on a port of its own.
+- **The engine stays free of it.** `pluggy` is small and pure Python, but only `cli.py`, `server.py` and `webbuild.py` may import it: the engine also runs in Pyodide and stays stdlib-only.
+- **A broken plugin must not stop the game:** it is skipped with a message. `codezoo plugins` lists what is installed, and `CODEZOO_LOAD_PLUGINS=""` starts without any (as `LLM_LOAD_PLUGINS` does); the tests run that way.
+- **No `codezoo install`.** LLM has one and needs pip for it; with uv, `--with` does the job. A plugin can run any code, so installing one stays a grown-up's step outside the game.
+- **Limits:** the one-file teacher app can't find plugins installed later, so it would have to be built with them; a classroom hub loads none unless the teacher turns them on.
+
+**Steps**
+
+- [x] Test page with push-to-talk, the command matcher and both ways to run the model (`experiments/voice-trial`)
+- [x] Teach page (`experiments/voice-trial/own.html`): 25 words, three times each, then a test; another word can be used for any of them, and words that sound too alike are named. With CodeZoo's voice: 49 of 50 in quiet; 23–25 of 25 when taught in the same noise (20 to 5 dB); taught in quiet but used in noise, most are refused ("not understood") rather than mistaken, so teach where it will be used
+- [x] Hands-free listening on the teach page (Dec 17, 2026; simulated microphone, CodeZoo's voice): 21 of 22 right with nobody pressing anything, a long sentence in between ignored. Finding the words: 25 of 25 in quiet and in a noisy room, about half when the noise is as loud as the voice
+- [ ] Pause and wake words for hands-free; starting it by itself when a grown-up chose so
+- [ ] Test the teach page with real voices: an adult first, then children with their parents' consent. Then set its two limits (`CLEARLY`, `TOO_FAR` in `teach.js`) from those results; now they are guesses, and some untaught words ("prosím") still pass as a command
+- [ ] P1 Plugin system: the three hooks, `codezoo plugins`, loading switched off in tests, and a tiny test plugin
+- [ ] P2 `packages/mse-voice` from the teach page: words from a file instead of the fixed 25, "only these now", the click commands, and the CodeZoo plugin that opens the teach page
+- [ ] P3 Text pages in `mse-voice`: file and recording with word times, SRT and JSON; then live text. Not needed for CodeZoo, so after V2
+- [ ] V0 Command layer without a microphone: insertion mark, block numbers as targets, insert, move, change, delete, undo; from the keyboard and by tapping numbers; English and Slovak words with their forms. Check first what Blockly 13's built-in keyboard move mode already covers
+- [ ] V1 Listening test, outside the game: about 25 commands in Slovak and English from several speakers, children among them with their parents' consent; compare own recorded words, Parakeet and Earshot. Count right, wrong and not understood
+- [ ] V2 Push-to-talk in the Cub levels with the winner, off by default, set per player by a grown-up
+- [ ] V3 Grid for stickers and the level editor; games that wait for a command
+- [ ] Gate after V1: at least 9 of 10 commands right and at most 1 of 50 carried out wrongly; otherwise stay with V0. These are starting targets
+- [ ] Gate after V2: a child with motor difficulties solves a cub level without touching the screen except for the talk button, and wants to play again. Plan this with an occupational or speech therapist
+
+**To discuss:** which children come first (clear speech, or unclear speech too); Slovak first or English first.
+**Revisit:** after the first pilot; V0 can start earlier, since it helps keyboard and switch users on its own.
