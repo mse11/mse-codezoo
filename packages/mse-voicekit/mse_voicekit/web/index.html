@@ -10,7 +10,7 @@
 </head>
 <body>
   <h1 data-t>Teach your words</h1>
-  <p data-t>Say each word three times. Then test whether the computer knows your words. Any word and any way of speaking will do. This is an experiment and makes mistakes.</p>
+  <p data-t>Words marked ✓ are understood without teaching: they come with examples from a computer voice. Test them first. A word that isn't understood well: press it and say it three times in your own voice. Any word and any way of speaking will do. This is an experiment and makes mistakes.</p>
   <p class="note" data-t>Your recordings are not saved and nothing leaves this device. Only what the model noted about each sound is kept, in this browser.</p>
 
   <div class="row">
@@ -33,12 +33,13 @@
   </div>
 
   <h2 data-t>Words</h2>
-  <p class="note" data-t>Press a word to teach it again, or to use another word for it.</p>
+  <p class="note" data-t>Press a word to teach it in your own voice, or to use another word for it.</p>
   <div id="advice" role="status"></div>
   <div id="words"></div>
   <form id="edit" hidden>
     <label><span id="edit-label"></span> <input id="edit-word" maxlength="30" autocomplete="off"></label>
     <button type="submit" data-t>Teach it again</button>
+    <button id="edit-ready" type="button" data-t>Use the ready-made word</button>
     <button id="edit-close" type="button" data-t>Close</button>
   </form>
   <p><button id="forget" type="button" data-t>Forget all these words</button></p>

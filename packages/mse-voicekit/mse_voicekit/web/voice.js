@@ -1,8 +1,10 @@
-// One person's taught words, and understanding them: what an app uses.
+// One person's words, and understanding them: what an app uses. A word that comes with
+// ready-made examples (ready.js) is understood at once; the person's own recordings of a word
+// take their place.
 //
 //   import { createVoice } from ".../voice.js";
 //   const voice = createVoice({ commands: [{id: "step", say: "krok"}, …], language: "sk", person: "1" });
-//   await voice.open();                     the words this person taught before
+//   await voice.open();                     the words this person taught before, and the ready-made ones
 //   await voice.load("auto", (got, total) => …);   the model (a big download, once)
 //   const {status, id} = await voice.understand(sound, { only: ["1", "2", "3"] });
 //
@@ -13,6 +15,7 @@
 // Sound is only ever in memory. What is kept, in this browser, are the model's notes about each
 // taught word. They describe one person's voice: treat them as personal data.
 import { TIMES, makeBook, speech, understand } from "./compare.js";
+import { readyExamples } from "./ready.js";
 import { decode, padded } from "./sound.js";
 
 const DATABASE = "mse-voicekit";
@@ -48,13 +51,23 @@ export function createVoice({ commands, language, person }) {
   const start = Object.fromEntries(commands.map(({ id, say }) => [id, say]));
   let examples = {}; // word id -> [features]
   let order = []; // word ids as they were recorded, for taking one back
+  let prepared = null; // the ready-made examples of this language: {mean, words: {word: [features]}}
   let book = null; // made when it is needed: comparing all recordings takes a moment
   let worker = null;
   let nextId = 0;
   const waiting = new Map();
 
   const save = () => storage("readwrite", (store) => store.put({ words: voice.words, examples, order }, key));
-  const ready = () => (book ??= makeBook(Object.fromEntries(voice.known().map((id) => [id, examples[id]])), (a, b) => groups[a] === groups[b]));
+  const own = (id) => (examples[id]?.length || 0) >= TIMES;
+  // the ready-made examples of the word a person says for this command; none once they taught it
+  const readyFor = (id) => (own(id) ? null : prepared?.words[voice.words[id]] ?? null);
+  function ready() {
+    if (book) return book;
+    const mine = Object.fromEntries(voice.ids.filter(own).map((id) => [id, examples[id]]));
+    const list = voice.ids.flatMap((id) => (readyFor(id) || []).map((sound) => ({ id, sound })));
+    const base = list.length ? { mean: prepared.mean, list } : null;
+    return (book = makeBook(mine, (a, b) => groups[a] === groups[b], base));
+  }
   async function changed() {
     book = null;
     await save();
@@ -82,10 +95,14 @@ export function createVoice({ commands, language, person }) {
     device: "", // where the model runs: "webgpu", "wasm", or "" before it is loaded
     group: (id) => groups[id],
     times: (id) => examples[id]?.length || 0,
-    // every word has its recordings
-    taught: () => voice.ids.every((id) => voice.times(id) >= TIMES),
+    // understood with ready-made examples (not yet with the person's own)
+    isReady: (id) => readyFor(id) !== null,
+    // could be ready-made again: the word this command started with has examples
+    hasReady: (id) => Boolean(prepared?.words[start[id]]),
+    // every word can be understood
+    taught: () => voice.ids.every((id) => own(id) || voice.isReady(id)),
     // the words that can be understood already
-    known: () => voice.ids.filter((id) => voice.times(id) >= TIMES),
+    known: () => voice.ids.filter((id) => own(id) || voice.isReady(id)),
     // words that sound too alike, and single bad recordings (compare.js, makeBook)
     advice() {
       const { mixed = [], doubtful = [] } = (voice.taught() && ready()) || {};
@@ -95,6 +112,7 @@ export function createVoice({ commands, language, person }) {
 
     // also again later: the words may have been taught on another page meanwhile
     async open() {
+      prepared = await readyExamples(language);
       const kept = await storage("readonly", (store) => store.get(key)).catch(() => null);
       Object.assign(voice.words, start);
       const known = (id) => id in start; // the app's list may have changed since
@@ -156,7 +174,8 @@ export function createVoice({ commands, language, person }) {
       order.splice(order.lastIndexOf(id), 1);
       await changed();
     },
-    // another word for a command, or the same one taught anew
+    // another word for a command, or the same one taught anew; no word: the one it started with,
+    // ready-made again where there are examples
     async change(id, word) {
       voice.words[id] = word || start[id];
       delete examples[id];

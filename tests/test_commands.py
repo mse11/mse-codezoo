@@ -37,8 +37,10 @@ def test_typed_commands_are_understood_with_their_word_forms(result):
         ["goto", "4"],
         ["step", "2"],  # English is understood everywhere
         ["step"],
+        ["if", "not", "blocked"],
+        ["say", '"Ahoj, opička!'],  # a text in quotes stays as it is
     ]
-    assert result["parse"]["sk"][-1]["unknown"] == ["bum"]
+    assert result["parse"]["sk"][-3]["unknown"] == ["bum"]
     assert [one["ids"] for one in result["parse"]["en"]] == [
         ["step", "3"],
         ["left"],
@@ -85,6 +87,19 @@ def test_only_words_that_make_sense_are_offered(result):
     assert open_ == numbers | {"undo", "stop"}
     assert numbers <= fresh
     assert result["playing"] == {"allowed": ["stop"], "step": False, "stop": True, "again": False}
+
+
+def test_questions_go_into_if_and_while(result):
+    asked = result["question"]
+    assert not asked["early"] and not asked["else"]  # no "if" yet
+    assert asked["asked"] == "Added: if ?. Which question? You can say: blocked, here, not"
+    assert asked["allowed"] == ["blocked", "here", "not", "undo", "stop"]
+    assert not asked["number"] and not asked["missing"]  # the question stays open after these
+    assert result["questions"] == ["if not is_blocked", "jump", "while item_here", "say Hi"]
+    assert asked["skipped"] == [True, "if ?"]
+    assert asked["changed"] == ["if item_here", "own step"]
+    assert asked["elseAfter"]
+    assert asked["text"] == [False, False]
 
 
 def test_the_voice_package_knows_the_same_commands(result):

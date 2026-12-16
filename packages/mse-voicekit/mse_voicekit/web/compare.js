@@ -1,5 +1,5 @@
-// Understanding by example: a person records each word a few times, and a new sound is the word
-// whose recordings it is most like. No text and no language: any word works, in any speech.
+// Understanding by example: each word has a few recordings, ready-made ones (ready.js) or the
+// person's own, and a new sound is the word whose recordings it is most like. No text and no language: any word works, in any speech.
 //
 // A sound is a row of features from engine-worker.js: {frames, size, data}. Nothing of the page
 // or the browser in here: tests run it in Node.
@@ -9,6 +9,8 @@ export const TIMES = 3; // recordings per word
 export const CLEARLY = 1.08; // the next word must be at least this much farther away
 export const NOT_NOW = 1.25; // a word that makes no sense now must be this much nearer than those that do
 export const TOO_FAR = 2.2; // times the usual distance between two recordings of one word
+export const READY_USUAL = 0.1; // that distance for ready-made examples: between two voices
+const STEADY = 0.05; // a person repeating a word very evenly won't always: their usual is never less
 
 // The speech in a recording, without the quiet before and after; null when nobody spoke. What
 // counts as speech goes by how loud the recording's quiet parts are.
@@ -67,22 +69,32 @@ function apart(a, b) {
   return row[b.frames] / (a.frames + b.frames);
 }
 
+// each frame less an average frame (these recordings', when none is given), at length 1: what
+// ready.js holds
+export function levelled(list, mean = null) {
+  mean ??= average(list);
+  return { mean, sounds: list.map((features) => level(features, mean)) };
+}
+function average(list) {
+  const mean = new Float64Array(list[0].size);
+  let frames = 0;
+  for (const { frames: count, size, data } of list) {
+    frames += count;
+    data.forEach((v, i) => (mean[i % size] += v));
+  }
+  return mean.map((v) => v / frames);
+}
+
 // All recordings ({word id: [features]}) made ready to compare with; null without any.
+// ready: {mean, list: [{id, sound}]}, ready-made examples for the other words (ready.js)
 // together(a, b): whether two words can come at the same moment (else they can't be mixed up).
 //   mixed:    [[id, id]] words taken for each other by most of their recordings
 //   doubtful: [{id, index}] single recordings unlike the others of their word: said wrong, or
 //             cut off; the word itself is fine
-export function makeBook(examples, together = () => true) {
+export function makeBook(examples, together = () => true, ready = null) {
   const all = Object.entries(examples).flatMap(([id, list]) => list.map((features, index) => ({ id, index, features })));
-  if (!all.length) return null;
-  const { size } = all[0].features;
-  const mean = new Float64Array(size);
-  let frames = 0;
-  for (const { features } of all) {
-    frames += features.frames;
-    features.data.forEach((v, i) => (mean[i % size] += v));
-  }
-  for (let i = 0; i < size; i++) mean[i] /= frames;
+  if (!all.length && !ready?.list.length) return null;
+  const mean = ready?.mean ?? average(all.map(({ features }) => features));
   const book = { mean, list: all.map(({ id, index, features }) => ({ id, index, sound: level(features, mean) })), usual: 0, mixed: [], doubtful: [] };
   const same = []; // how far apart recordings of one word are
   const taken = {}; // word -> [{one, rival}] recordings nearer to a recording of another word
@@ -95,6 +107,12 @@ export function makeBook(examples, together = () => true) {
     if (other && other.far < own.far * CLEARLY) (taken[one.id] ??= []).push({ one, rival: other.one });
   }
   book.usual = same.sort((a, b) => a - b)[same.length >> 1] ?? 0;
+  if (ready) {
+    // a person's own recordings are nearer to each other than to any other voice: each kind is
+    // measured by its own usual distance, so that a taught word doesn't draw the others to it
+    book.usual = Math.max(book.usual, STEADY);
+    for (const { id, sound } of ready.list) if (!examples[id]) book.list.push({ id, index: -1, sound, usual: READY_USUAL });
+  }
   const often = (id, list) => list.length * 2 > examples[id].length;
   const alone = new Set(Object.entries(taken).flatMap(([id, list]) => (often(id, list) ? [] : list.map(({ one }) => one))));
   book.doubtful = [...alone].map(({ id, index }) => ({ id, index }));
@@ -114,7 +132,8 @@ function rank(book, sound, among) {
   const best = new Map();
   for (const one of book.list) {
     if (!among(one)) continue;
-    const far = apart(sound, one.sound);
+    // in usual distances, once those are known
+    const far = apart(sound, one.sound) / (one.usual || book.usual || 1);
     if (far < (best.get(one.id)?.far ?? Infinity)) best.set(one.id, { id: one.id, far, one });
   }
   return [...best.values()].sort((a, b) => a.far - b.far);
@@ -129,7 +148,8 @@ export function understand(book, features, only = null) {
   const allowed = only && new Set(only);
   const all = book ? rank(book, level(features, book.mean), () => true) : [];
   if (!all.length) return { status: "none", id: null, far: Infinity, clear: 1 };
-  const usual = book.usual || all[0].far;
+  // (a single recording has no usual distance: the nearest word is then as near as can be)
+  const usual = book.usual || all[0].one.usual ? 1 : all[0].far;
   const now = allowed ? all.filter(({ id }) => allowed.has(id)) : all;
   const [first, second] = now;
   if (!first || (first !== all[0] && first.far > all[0].far * NOT_NOW)) {

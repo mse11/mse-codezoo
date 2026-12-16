@@ -44,6 +44,30 @@ def test_one_bad_recording_is_told_from_words_that_sound_alike(result):
     assert result["apart"] == []
 
 
+def test_ready_made_examples_need_no_teaching(result):
+    known_a, known_b, stranger = result["ready"]
+    assert (known_a["status"], known_a["id"]) == ("match", "a")
+    assert (known_b["status"], known_b["id"]) == ("match", "b")
+    assert stranger["status"] == "none"  # a word that has no examples (its nearest means nothing)
+    said_a, old_b, new_b = result["readyMixed"]
+    assert (said_a["status"], said_a["id"]) == ("match", "a")
+    assert old_b["id"] != "b"  # its ready-made examples gave way to the taught ones
+    assert (new_b["status"], new_b["id"]) == ("match", "b")
+    assert "don't fit" in result["readyWrong"]
+
+
+def test_every_word_has_ready_made_examples():
+    """scripts/build_voice_examples.mjs made them for every word of words.json."""
+    for one in json.loads((WEB_DIR / "words.json").read_text("utf-8")):
+        folder = WEB_DIR / "examples"
+        made = json.loads((folder / f"{one['language']}.json").read_text("utf-8"))
+        assert [c["say"] for c in one["commands"]] == list(made["words"])
+        assert all(len(counts) == 5 for counts in made["words"].values())
+        frames = sum(sum(counts) for counts in made["words"].values())
+        size = (folder / f"{one['language']}.bin").stat().st_size
+        assert size == made["size"] * 4 + frames * made["size"]
+
+
 def test_silence_and_clicks_are_not_words(result):
     assert result["silence"] is None and result["click"] is None
     assert 0.5 <= result["trimmed"] <= 0.7

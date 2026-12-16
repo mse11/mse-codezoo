@@ -6,7 +6,8 @@
 // value) that keeps its IR, so nothing the learner typed is ever lost.
 
 import { createEditor } from "./block-edit.js";
-import { t } from "./i18n.js";
+import { QUESTIONS, wordFor } from "./commands.js";
+import { lang, t } from "./i18n.js";
 import { BLOCK_ICONS } from "./block-icons.js";
 
 const Blockly = window.Blockly;
@@ -1667,7 +1668,7 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       container,
       stateOf: (key) => (unlocked.includes(key) && PALETTE[key] ? structuredClone(PALETTE[key]) : null),
       at: marks.at,
-      describe: describeBlock,
+      describe: nameBlock,
     }),
     // called when a program was loaded: the blocks from before are gone
     onLoad(callback) {
@@ -2149,6 +2150,37 @@ export function describeBlock(block) {
       const text = typeof tip === "string" ? tip : "";
       return text.split(" · ").pop() || "";
     }
+  }
+}
+
+// A block's name in the answers to commands: "if not here", "fly 2". Shorter than what is read
+// aloud for a tap, which explains the block.
+function nameBlock(block) {
+  const word = (id) => wordFor(id, lang());
+  const question = (b) => {
+    if (b?.type === "cz_not") return `${word("not")} ${question(b.getInputTargetBlock("A"))}`;
+    const key = b?.getFieldValue("SENSOR") || b?.getFieldValue("TRICK");
+    const id = Object.keys(QUESTIONS).find((one) => QUESTIONS[one] === key);
+    return id ? word(id) : b ? "…" : "?";
+  };
+  switch (block.type) {
+    case "cz_if":
+    case "cz_if_else":
+      return `${word("if")} ${question(block.getInputTargetBlock("COND"))}`;
+    case "cz_while":
+      return `${word("while")} ${question(block.getInputTargetBlock("COND"))}`;
+    case "cz_say": {
+      const text = block.getInputTargetBlock("TEXT");
+      return `${word("say")} ${text?.type === "cz_text" ? `“${text.getFieldValue("TEXT")}”` : "…"}`;
+    }
+    case "cz_trick":
+      return word(block.getFieldValue("TRICK"));
+    case "cz_trick_number": {
+      const number = block.getInputTargetBlock("N");
+      return `${word(block.getFieldValue("TRICK"))} ${number?.type === "cz_number" ? number.getFieldValue("NUM") : "…"}`;
+    }
+    default:
+      return describeBlock(block);
   }
 }
 

@@ -8,7 +8,8 @@ It was made for [CodeZoo](../../README.md), so that children who can't use a mou
 
 | | What it does | |
 | --- | --- | --- |
-| **Commands in your own words** | An app gives a list of commands. Each person says every word three times; from then on the app is told which command was said. Any language, any way of speaking, any word | works |
+| **Commands without teaching** | Words with ready-made examples, made from a computer voice, are understood at once. CodeZoo's words have them, in Slovak and English | works; tried with computer voices only |
+| **Commands in your own words** | An app gives a list of commands. A person says a word three times; from then on that word is known in their voice, in place of its ready-made examples. Any language, any way of speaking, any word | works |
 | **Teach and test page** | Teaches the words of any list, warns about words that sound alike and about single bad recordings, and counts how well they are understood. English and Slovak | works |
 | **Hold to speak, or hands-free** | Hands-free finds each word by the pause after it and throws longer talking away | works |
 | **Only what makes sense now** | The app can say which words are possible at this moment ("now a number"), which prevents mix-ups | works |
@@ -23,7 +24,7 @@ uv run --group voice mse-voicekit serve
 
 The first start downloads the model (about 480 MB; a browser then loads about 215 MB of it, once). `mse-voicekit download` gets it ahead of time, `mse-voicekit download --from FOLDER` copies it from a folder instead of the internet. It is kept in the user's data folder, or in `MSE_VOICEKIT_HOME`.
 
-Teach your words, press "Test the words" and see. Teach in the place where you will speak: words taught in a quiet room are often not understood in a noisy one.
+Words marked ✓ have ready-made examples: press "Test the words" and see. Teach a word that isn't understood well. Teach in the place where you will speak: words taught in a quiet room are often not understood in a noisy one.
 
 ## Your own commands
 
@@ -40,7 +41,7 @@ Teach your words, press "Test the words" and see. Teach in the place where you w
 - `mse-voicekit check words.json`: finds mistakes, and words that will be hard to tell apart
 - `mse-voicekit serve --words words.json`: teach and test them (repeat `--words` for more languages)
 
-Short words, and words that differ in one sound, are the hard ones. Single words work better than sentences: let the app ask step by step.
+Words of your own list have no ready-made examples unless the same word, in the same language, is one of CodeZoo's: then they are used. Short words, and words that differ in one sound, are the hard ones. Single words work better than sentences: let the app ask step by step.
 
 ## In a web app
 
@@ -63,7 +64,7 @@ const listener = createListener({
 listener.start();            // after a click or a key
 ```
 
-Status is `match`, `unsure` (two words are about as likely), `later` (surely this word, but it isn't in `only`), `none` (not understood) or `silent`. Always show that the microphone is on, and always offer an undo.
+`voice.open()` also loads the ready-made examples (`examples/<language>.json` and `.bin`, see `ready.js`). Status is `match`, `unsure` (two words are about as likely), `later` (surely this word, but it isn't in `only`), `none` (not understood) or `silent`. Always show that the microphone is on, and always offer an undo.
 
 Browsers give the microphone only to pages from `https://` or from the same computer (`localhost`).
 
@@ -76,7 +77,9 @@ Browsers give the microphone only to pages from `https://` or from the same comp
 
 ## How it works
 
-The model is the listening half of [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), [converted for browsers](https://huggingface.co/rjwittams/cohere-transcribe-2-nano-onnx-q4) by Robert Wittams, whose [Earshot](https://github.com/rjwittams/earshot) showed the way; the idea of trying it came from Simon Willison's [cohere-transcribe-ui](https://github.com/simonw/cohere-transcribe-ui) and [his post about it](https://simonwillison.net/2026/Dec/7/transcribe-2/). It turns every 80 ms of sound into a row of numbers. A new word is compared with the taught recordings, letting either run faster or slower (dynamic time warping), and the nearest wins if it is near enough and clearly nearer than the next. Nothing is trained, so teaching takes effect at once.
+The model is the listening half of [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), [converted for browsers](https://huggingface.co/rjwittams/cohere-transcribe-2-nano-onnx-q4) by Robert Wittams, whose [Earshot](https://github.com/rjwittams/earshot) showed the way; the idea of trying it came from Simon Willison's [cohere-transcribe-ui](https://github.com/simonw/cohere-transcribe-ui) and [his post about it](https://simonwillison.net/2026/Dec/7/transcribe-2/). It turns every 80 ms of sound into a row of numbers. A new word is compared with the recordings of each word (ready-made or taught), letting either run faster or slower (dynamic time warping), and the nearest wins if it is near enough and clearly nearer than the next. Nothing is trained, so teaching takes effect at once. A person's own recordings are much nearer to each other than to another voice, so each kind is measured by its own usual distance.
+
+**Ready-made examples** come from `scripts/build_voice_examples.mjs` in the CodeZoo repository: CodeZoo's natural voices say each word five times, as they are and slower, faster and higher (sped up, nearer to a child's voice). Only the model's notes are kept, about 2 MB a language, and they fit this one model. With two other computer voices, comparing all 49 English words at once, 45 or 46 of 49 were right; for Slovak there was no second Slovak voice to try. Real people, and children, are not measured yet.
 
 | File in `mse_voicekit/web/` | |
 | --- | --- |
@@ -87,6 +90,7 @@ The model is the listening half of [Cohere Transcribe 2 Nano](https://huggingfac
 | `engine-worker.js` | Runs the model |
 | `index.html`, `teach.js`, `texts.js` | The teach page |
 | `words.json` | CodeZoo's commands, the list used when no other is given |
+| `ready.js`, `examples/` | The ready-made examples of those words |
 | `codezoo.js` | What CodeZoo loads |
 
 Licence: Apache-2.0, with third-party parts named in [NOTICE](NOTICE).

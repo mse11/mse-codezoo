@@ -5,7 +5,8 @@ import path from "node:path";
 
 const web = path.resolve(import.meta.dirname, "..", "mse_voicekit", "web");
 const load = (name) => import(pathToFileURL(path.join(web, name)).href);
-const { RATE, makeBook, speech, understand } = await load("compare.js");
+const { RATE, levelled, makeBook, speech, understand } = await load("compare.js");
+const { unpack } = await load("ready.js");
 const { createWordFinder } = await load("listen.js");
 
 // a repeatable "random" number, so the result is the same every time
@@ -42,6 +43,34 @@ out.twins = makeBook(twins).mixed;
 // two words that sound the same: only the one that makes sense now is taken
 out.only = ["x", "y"].map((id) => understand(makeBook(twins), features("abcd"), [id, "z"])).map(short);
 out.apart = makeBook(twins, (a, b) => a === b).mixed; // never at the same moment: no matter
+
+// ready-made examples, packed as ready.js reads them: understood with nothing taught; a word
+// taught by the person replaces its ready-made examples
+{
+  const { mean, sounds } = levelled(taught("abcd").concat(taught("efgh")));
+  const size = SIZE;
+  const frames = sounds.flatMap(({ frames: n, data }) => Array.from({ length: n }, (_, t) => {
+    const frame = data.subarray(t * size, (t + 1) * size);
+    const top = Math.max(...frame.map(Math.abs));
+    return Int8Array.from(frame, (v) => Math.round((v / top) * 127));
+  }));
+  const buffer = new Uint8Array(size * 4 + frames.length * size);
+  buffer.set(new Uint8Array(Float32Array.from(mean).buffer));
+  frames.forEach((frame, i) => buffer.set(new Uint8Array(frame.buffer), size * 4 + i * size));
+  const counts = sounds.map(({ frames: n }) => n);
+  const packed = unpack({ size, words: { a: counts.slice(0, 3), b: counts.slice(3) } }, buffer.buffer);
+  const list = Object.entries(packed.words).flatMap(([id, recordings]) => recordings.map((sound) => ({ id, sound })));
+  const ready = makeBook({}, () => true, { mean: packed.mean, list });
+  out.ready = ["abcd", "efgh", "mnop"].map((word) => short(understand(ready, features(word, { stretch: 1.3 }))));
+  // "b" taught as "ijkl": the ready-made "b" is gone
+  const mixed = makeBook({ b: taught("ijkl") }, () => true, { mean: packed.mean, list });
+  out.readyMixed = ["abcd", "efgh", "ijkl"].map((word) => short(understand(mixed, features(word, { stretch: 1.3 }))));
+  try {
+    unpack({ size, words: { a: [1] } }, buffer.buffer);
+  } catch (error) {
+    out.readyWrong = error.message;
+  }
+}
 
 // --- sound ---
 const sound = (seconds, loud) => Float32Array.from({ length: RATE * seconds }, () => loud * random());

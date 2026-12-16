@@ -1,8 +1,8 @@
 // The teach page's words: English in the code, Slovak here.
 const SK = {
   "Teach your words": "Nauč svoje slová",
-  "Say each word three times. Then test whether the computer knows your words. Any word and any way of speaking will do. This is an experiment and makes mistakes.":
-    "Každé slovo povedz trikrát. Potom vyskúšaj, či počítač tvoje slová pozná. Môže to byť hocijaké slovo a hocijaká výslovnosť. Je to pokus a robí chyby.",
+  "Words marked ✓ are understood without teaching: they come with examples from a computer voice. Test them first. A word that isn't understood well: press it and say it three times in your own voice. Any word and any way of speaking will do. This is an experiment and makes mistakes.":
+    "Slovám označeným ✓ počítač rozumie aj bez učenia: majú príklady od počítačového hlasu. Najprv ich vyskúšaj. Slovo, ktorému dobre nerozumie: stlač ho a povedz ho trikrát svojím hlasom. Môže to byť hocijaké slovo a hocijaká výslovnosť. Je to pokus a robí chyby.",
   "Your recordings are not saved and nothing leaves this device. Only what the model noted about each sound is kept, in this browser.":
     "Nahrávky sa neukladajú a nič neodchádza z tohto zariadenia. V tomto prehliadači ostáva iba to, čo si model zapísal o každom zvuku.",
   "Words in": "Slová v jazyku",
@@ -35,16 +35,19 @@ const SK = {
   "Test, say ({n} of {all}):": "Skúška, povedz ({n} z {all}):",
   "All done. Thank you!": "Hotovo. Ďakujem!",
   "Every word is taught. Now test them!": "Všetky slová sú naučené. Teraz ich vyskúšaj!",
+  "Every word is ready. Test them!": "Všetky slová sú pripravené. Vyskúšaj ich!",
   "I heard nothing. Say it once more, a little louder.": "Nič som nepočul. Povedz to ešte raz, trochu hlasnejšie.",
   "{word}: kept ({n} of {all})": "{word}: zapamätané ({n} z {all})",
   "{word}: taken back": "{word}: vzaté späť",
   "That didn't work, try it again: {error}": "Nepodarilo sa, skús to znova: {error}",
   "Words": "Slová",
-  "Press a word to teach it again, or to use another word for it.": "Stlač slovo, ak ho chceš naučiť znova alebo namiesto neho povedať iné.",
+  "Press a word to teach it in your own voice, or to use another word for it.": "Stlač slovo, ak ho chceš naučiť svojím hlasom alebo namiesto neho povedať iné.",
   "These sound much alike and may be mixed up: {pairs}. Another word for one of them may help.": "Tieto znejú veľmi podobne a môžu sa popliesť: {pairs}. Môže pomôcť iné slovo pre jedno z nich.",
   "One recording of “{word}” is unlike the others. It may be cut off, or something else was heard.": "Jedna nahrávka slova „{word}“ sa nepodobá na ostatné. Možno je odseknutá alebo bolo počuť niečo iné.",
   "Say it once more": "Povedať ešte raz",
   "{word}, said {n} of {all} times": "{word}, povedané {n} z {all}",
+  "{word}, ready-made": "{word}, pripravené",
+  "Use the ready-made word": "Použiť pripravené slovo",
   "The word for “{word}”": "Slovo pre „{word}“",
   "Teach it again": "Naučiť znova",
   "Close": "Zavrieť",

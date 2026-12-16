@@ -11,6 +11,11 @@ This product includes or downloads third-party work with its own licences:
   Labs, converted for the browser by Robert Wittams; downloaded with `mse-voicekit download`,
   not included
 - ONNX Runtime Web 1.31.1 (MIT), downloaded in the same way
+- ready-made examples of its words (mse_voicekit/web/examples/): the speech model's notes
+  about the words as two Piper voices said them, not the sound. Slovak voice "lili": its
+  recordings are CC0; it was fine-tuned from a voice trained on Hi-Fi TTS (reader 92, Cori
+  Samuel; Bakhturina, Lavrukhin, Ginsburg, Zhang, NVIDIA 2021), CC BY 4.0. English voice
+  "ljspeech": LJ Speech dataset, public domain
 
 The idea of trying it came from Simon Willison's cohere-transcribe-ui,
 https://github.com/simonw/cohere-transcribe-ui; none of its code is included. None of these

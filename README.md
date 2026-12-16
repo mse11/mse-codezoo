@@ -174,19 +174,21 @@ For children who can't or don't want to drag blocks: turn on "Build with command
 | Type (or say) | Slovak | What happens |
 | --- | --- | --- |
 | `step 3`, `left`, `right`, `grab`, `repeat 4` | `krok 3`, `vľavo`, `vpravo`, `chyť`, `opakuj 4` | The block goes in at the mark; after `repeat` the mark is inside the loop |
+| `if blocked`, `while not here`, `else` | `ak je prekážka`, `kým nie je niečo tu`, `inak` | An `if` or `while` with its question (`blocked`, `here`, `ahead`, `guard`, with `not` before them); after `else` the next block goes into the other part, and an `if` without one gets it |
+| `say "Hello"`, `jump`, `fly 2` | `povedz „Ahoj“`, `skoč`, `leť 2` | `say` with the text in quotes (spoken: “Yum!”, to be changed by hand); the animal's own tricks |
 | `go to 2` | `choď na 2` | The next block goes after block 2 |
 | `inside`, `outside` | `dnu`, `von` | The mark goes into the loop, or out of it |
 | `move 2 after 5`, `move 2 inside 5` | `presuň 2 za 5`, `presuň 2 dnu 5` | Moves the block, with what is in it |
 | `change 2 to 4`, `delete 3`, `undo` | `zmeň 2 na 4`, `vymaž 3`, `späť` | |
 | `run`, `stop`, `blocks` | `spusti`, `stoj`, `bloky` | `stop` a second time goes back to the start; `blocks` lists the words |
 
-A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for what is missing. The same commands come from the [voice plugin](#plugins). So far they add the five blocks above; other blocks still need the palette.
+A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for what is missing. The same commands come from the [voice plugin](#plugins). Only blocks the level has are added; the other blocks (variables, functions and the rest) still need the palette.
 
 ## Plugins
 
 Other packages can add commands and pages to CodeZoo. It finds them by itself when both are installed; `codezoo plugins` lists them. The idea is from Simon Willison's [LLM](https://github.com/simonw/llm), with the same library, [pluggy](https://pluggy.readthedocs.io/).
 
-The first one is **[mse-voicekit](packages/mse-voicekit/README.md)**, in this repository: private speech recognition in the browser, for any app. In CodeZoo a child can build programs by speaking, with words they taught themselves (see [Building with commands](#building-with-commands)). It is an experiment: a grown-up turns it on per player in the Grown-ups area and teaches the words there.
+The first one is **[mse-voicekit](packages/mse-voicekit/README.md)**, in this repository: private speech recognition in the browser, for any app. In CodeZoo a child can build programs by speaking (see [Building with commands](#building-with-commands)). The words work at once, with ready-made examples from CodeZoo's own voices; a word that isn't understood well can be taught in the child's own voice. It is an experiment: a grown-up turns it on per player in the Grown-ups area.
 
 ```bash
 uv run --group voice codezoo voice-commands download

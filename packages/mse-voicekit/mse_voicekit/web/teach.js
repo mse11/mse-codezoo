@@ -15,6 +15,7 @@ const RESULT = { match: ["✓", "right"], wrong: ["✗", "wrong"], unsure: ["?",
 let lists = []; // words.json: [{language, commands}]
 let voice = null;
 const state = { testing: false, list: [], at: 0, rows: [], busy: false, loading: false };
+const wanted = new Set(); // ready-made words a person chose to teach in their own voice
 
 const note = (text, name = "") => {
   $("heard").textContent = text;
@@ -47,6 +48,7 @@ async function open() {
   const old = voice;
   voice = createVoice({ language, commands, person: $("person").value });
   await voice.open();
+  wanted.clear();
   openTest();
   closeEdit();
   $("only-row").hidden = new Set(voice.ids.map(voice.group)).size < 2;
@@ -58,9 +60,11 @@ async function open() {
 }
 
 // --- what to say next -------------------------------------------------------------------------------
-// teaching goes round the words, not three times the same: people say a word differently later
+// teaching goes round the words, not three times the same: people say a word differently later.
+// A ready-made word only when the person chose to teach it, or has started to.
+const toLearn = (id) => voice.times(id) < TIMES && (!voice.isReady(id) || wanted.has(id) || voice.times(id) > 0);
 function toTeach() {
-  return voice.ids.reduce((best, id) => (voice.times(id) < TIMES && (best === null || voice.times(id) < voice.times(best)) ? id : best), null);
+  return voice.ids.reduce((best, id) => (toLearn(id) && (best === null || voice.times(id) < voice.times(best)) ? id : best), null);
 }
 const next = () => (state.testing ? state.list[state.at] ?? null : toTeach());
 
@@ -106,6 +110,7 @@ async function one(sound) {
         line = [`${word}: ${RESULT[result][0]} ${t(RESULT[result][1])}`, result];
       }
     } else if (await voice.teach(id, sound)) {
+      if (voice.times(id) >= TIMES) wanted.delete(id);
       line = [t("{word}: kept ({n} of {all})", { word, n: voice.times(id), all: TIMES }), "match"];
     } else line = silent;
   } catch (error) {
@@ -197,24 +202,27 @@ function advice() {
 }
 function show() {
   const id = next();
-  const left = voice.ids.reduce((sum, word) => sum + Math.max(0, TIMES - voice.times(word)), 0);
+  const left = voice.ids.reduce((sum, word) => sum + (toLearn(word) ? TIMES - voice.times(word) : 0), 0);
+  const anyReady = voice.ids.some(voice.isReady);
   if (state.testing) {
     $("count").textContent = id === null ? "" : t("Test, say ({n} of {all}):", { n: state.at + 1, all: state.list.length });
     $("say").textContent = id === null ? t("All done. Thank you!") : voice.words[id];
   } else {
     $("count").textContent = id === null ? "" : t("Teach, say ({n} to go):", { n: left });
-    $("say").textContent = id === null ? t("Every word is taught. Now test them!") : voice.words[id];
+    $("say").textContent = id === null ? (anyReady ? t("Every word is ready. Test them!") : t("Every word is taught. Now test them!")) : voice.words[id];
   }
   $("words").replaceChildren(
     ...voice.ids.map((word) => {
       const n = Math.min(TIMES, voice.times(word));
+      const ready = voice.isReady(word) && !n && !wanted.has(word);
       const dots = document.createElement("span");
-      dots.className = "dots";
-      dots.textContent = "●".repeat(n) + "○".repeat(TIMES - n);
+      dots.className = ready ? "dots ready" : "dots";
+      dots.textContent = ready ? "✓" : "●".repeat(n) + "○".repeat(TIMES - n);
       const made = button(voice.words[word], () => openEdit(word));
       made.append(dots);
       made.classList.toggle("now", word === id);
-      made.setAttribute("aria-label", t("{word}, said {n} of {all} times", { word: voice.words[word], n, all: TIMES }));
+      const label = ready ? t("{word}, ready-made", { word: voice.words[word] }) : t("{word}, said {n} of {all} times", { word: voice.words[word], n, all: TIMES });
+      made.setAttribute("aria-label", label);
       return made;
     }),
   );
@@ -235,6 +243,8 @@ function openEdit(id) {
   editing = id;
   $("edit-label").textContent = t("The word for “{word}”", { word: voice.start[id] });
   $("edit-word").value = voice.words[id];
+  // back to the word it started with, understood without teaching
+  $("edit-ready").hidden = !voice.hasReady(id) || (voice.isReady(id) && !wanted.has(id));
   $("edit").hidden = false;
   $("edit-word").focus();
 }
@@ -243,10 +253,20 @@ function closeEdit() {
   $("edit").hidden = true;
 }
 $("edit-close").addEventListener("click", closeEdit);
+$("edit-ready").addEventListener("click", async () => {
+  if (editing === null || state.busy) return;
+  await voice.change(editing, "");
+  wanted.delete(editing);
+  stopTest();
+  closeEdit();
+  note("");
+  show();
+});
 $("edit").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (editing === null || state.busy) return;
   await voice.change(editing, $("edit-word").value.trim());
+  wanted.add(editing);
   stopTest();
   closeEdit();
   note("");

@@ -28,6 +28,7 @@ th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(-
 #words { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
 #words button { display: flex; gap: .4rem; align-items: center; }
 #words .dots { letter-spacing: .1em; color: var(--good); }
+#words .dots.ready { letter-spacing: 0; }
 #words .now { outline: 3px solid var(--go); }
 #edit { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
 #edit[hidden] { display: none; }

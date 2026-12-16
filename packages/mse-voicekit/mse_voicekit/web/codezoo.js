@@ -1,6 +1,6 @@
-// mse-voicekit inside CodeZoo (codezoo_plugin.py): a child builds a program with words they
-// taught, through CodeZoo's command layer. An experiment: a grown-up turns it on per player,
-// and teaches the words on the teach page.
+// mse-voicekit inside CodeZoo (codezoo_plugin.py): a child builds a program by speaking, through
+// CodeZoo's command layer. An experiment: a grown-up turns it on per player. The words work at
+// once (ready-made examples); a word that isn't understood can be taught on the teach page.
 import { RATE } from "./compare.js";
 import { createListener } from "./listen.js";
 import { pushToTalk } from "./sound.js";
@@ -9,8 +9,8 @@ import { createVoice, forgetPerson } from "./voice.js";
 const TEXTS = {
   title: { en: "Voice commands (experiment)", sk: "Hlasové príkazy (pokus)" },
   about: {
-    en: "A child says “step” or “turn left” in their own words instead of dragging blocks. Teach the words first: each one three times. It makes mistakes; “undo” is always there. The sound stays on this device and isn't saved; only what the model noted about each taught word is kept in this browser, until you forget the words or remove the player.",
-    sk: "Dieťa namiesto ťahania blokov povie svojimi slovami „krok“ alebo „vľavo“. Slová treba najprv naučiť, každé trikrát. Robí to chyby; „späť“ je vždy poruke. Zvuk ostáva v tomto zariadení a neukladá sa; v tomto prehliadači ostáva iba to, čo si model zapísal o každom naučenom slove, kým slová nezabudnete alebo hráča neodstránite.",
+    en: "A child says “step” or “left” instead of dragging blocks. The words work at once, with examples from a computer voice. A word that isn't understood well can be taught in the child's own voice, or replaced by another word: “Teach words”. It makes mistakes; “undo” is always there. The sound stays on this device and isn't saved; only what the model noted about each taught word is kept in this browser, until you forget the words or remove the player.",
+    sk: "Dieťa namiesto ťahania blokov povie „krok“ alebo „vľavo“. Slová fungujú hneď, s príkladmi od počítačového hlasu. Slovo, ktorému dobre nerozumie, sa dá naučiť hlasom dieťaťa alebo nahradiť iným: „Učiť slová“. Robí to chyby; „späť“ je vždy poruke. Zvuk ostáva v tomto zariadení a neukladá sa; v tomto prehliadači ostáva iba to, čo si model zapísal o každom naučenom slove, kým slová nezabudnete alebo hráča neodstránite.",
   },
   teach: { en: "Teach words", sk: "Učiť slová" },
   start: { en: "🎤 Voice", sk: "🎤 Hlas" },
@@ -24,7 +24,7 @@ const TEXTS = {
   stop: { en: "🔴 Stop listening", sk: "🔴 Prestaň počúvať" },
   ready: { en: "Hold the button and speak, or let it keep listening.", sk: "Podrž tlačidlo a hovor, alebo zapni stále počúvanie." },
   listening: { en: "The microphone is on. Just say a word.", sk: "Mikrofón je zapnutý. Stačí povedať slovo." },
-  untaught: { en: "No words are taught yet. A grown-up opens the teach page in the Grown-ups area.", sk: "Ešte nie sú naučené žiadne slová. Dospelý otvorí stránku na učenie v časti pre dospelých." },
+  untaught: { en: "No words can be understood yet. A grown-up teaches them on the teach page in the Grown-ups area.", sk: "Zatiaľ nerozumiem žiadnym slovám. Dospelý ich naučí na stránke na učenie v časti pre dospelých." },
   again: { en: "I didn't understand. Say it once more.", sk: "Nerozumel som. Povedz to ešte raz." },
   which: { en: "Was it “{a}” or “{b}”? Say it once more.", sk: "Bolo to „{a}“ alebo „{b}“? Povedz to ešte raz." },
   mic: { en: "The microphone can't be used: {error}", sk: "Mikrofón sa nedá použiť: {error}" },
