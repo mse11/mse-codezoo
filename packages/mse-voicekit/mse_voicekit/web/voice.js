@@ -1,0 +1,156 @@
+// One person's taught words, and understanding them: what an app uses.
+//
+//   import { createVoice } from ".../voice.js";
+//   const voice = createVoice({ commands: [{id: "step", say: "krok"}, …], language: "sk", person: "1" });
+//   await voice.open();                     the words this person taught before
+//   await voice.load("auto", (got, total) => …);   the model (a big download, once)
+//   const {status, id} = await voice.understand(sound, { only: ["1", "2", "3"] });
+//
+// sound: a recording (Blob), or 16 kHz mono samples (Float32Array, from listen.js). status:
+// "match" (do it), "unsure" (id or next), "none" (say it again), "silent" (nobody spoke).
+//
+// Sound is only ever in memory. What is kept, in this browser, are the model's notes about each
+// taught word. They describe one person's voice: treat them as personal data.
+import { TIMES, makeBook, speech, understand } from "./compare.js";
+import { decode, padded } from "./sound.js";
+
+const DATABASE = "mse-voicekit";
+
+function storage(mode, work) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(DATABASE, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("people");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const deal = open.result.transaction("people", mode);
+      const job = work(deal.objectStore("people"));
+      deal.oncomplete = () => { open.result.close(); resolve(job.result); };
+      deal.onerror = deal.onabort = () => { open.result.close(); reject(deal.error); };
+    };
+  });
+}
+
+export function createVoice({ commands, language, person }) {
+  const key = `${language}:${person}`;
+  const groups = Object.fromEntries(commands.map(({ id, group = "" }) => [id, group]));
+  const start = Object.fromEntries(commands.map(({ id, say }) => [id, say]));
+  let examples = {}; // word id -> [features]
+  let order = []; // word ids as they were recorded, for taking one back
+  let book = null;
+  let worker = null;
+  let nextId = 0;
+  const waiting = new Map();
+
+  const save = () => storage("readwrite", (store) => store.put({ words: voice.words, examples, order }, key));
+  const renew = () => (book = voice.taught() ? makeBook(examples, (a, b) => groups[a] === groups[b]) : null);
+  async function changed() {
+    renew();
+    await save();
+  }
+  function ask(message) {
+    const id = ++nextId;
+    return new Promise((resolve, reject) => {
+      if (!worker) return reject(new Error("the model isn't loaded"));
+      waiting.set(id, { resolve, reject });
+      worker.postMessage({ id, ...message });
+    });
+  }
+  // {features, ms}, or null when nobody spoke
+  async function listenTo(sound) {
+    const said = speech(sound instanceof Float32Array ? sound : await decode(sound));
+    if (!said) return null;
+    const { frames, size, data, ms } = await ask({ type: "features", audio: padded(said) });
+    return { features: { frames, size, data }, ms };
+  }
+
+  const voice = {
+    ids: commands.map(({ id }) => id),
+    words: { ...start }, // id -> the word this person says for it
+    start,
+    device: "", // where the model runs: "webgpu", "wasm", or "" before it is loaded
+    group: (id) => groups[id],
+    times: (id) => examples[id]?.length || 0,
+    // every word has its recordings
+    taught: () => voice.ids.every((id) => voice.times(id) >= TIMES),
+    // words that sound too alike, and single bad recordings (compare.js, makeBook)
+    advice: () => ({ mixed: book?.mixed || [], doubtful: book?.doubtful || [] }),
+    last: () => order.at(-1) ?? null,
+
+    async open() {
+      const kept = await storage("readonly", (store) => store.get(key)).catch(() => null);
+      const known = (id) => id in start; // the app's list may have changed since
+      examples = Object.fromEntries(Object.entries(kept?.examples || {}).filter(([id]) => known(id)));
+      order = (kept?.order || []).filter(known);
+      for (const [id, word] of Object.entries(kept?.words || {})) if (known(id)) voice.words[id] = word;
+      renew();
+    },
+    // device: "auto" (the graphics card if it can) or "wasm" (the processor)
+    async load(device = "auto", progress = () => {}) {
+      voice.close();
+      worker = new Worker(new URL("./engine-worker.js", import.meta.url), { type: "module" });
+      worker.addEventListener("message", ({ data }) => {
+        if (data.type === "progress") return progress(data.got, data.total);
+        const job = waiting.get(data.id);
+        waiting.delete(data.id);
+        if (data.ok) job?.resolve(data);
+        else job?.reject(new Error(data.error));
+      });
+      worker.addEventListener("error", (event) => {
+        for (const job of waiting.values()) job.reject(new Error(event.message || "the worker could not start"));
+        waiting.clear();
+      });
+      const got = await ask({ type: "load", device });
+      voice.device = got.device;
+      return got;
+    },
+    close() {
+      worker?.terminate();
+      worker = null;
+      voice.device = "";
+      for (const job of waiting.values()) job.reject(new Error("the model was stopped"));
+      waiting.clear();
+    },
+
+    // keeps one more recording's features for a word; false when nobody spoke
+    async teach(id, sound) {
+      const heard = await listenTo(sound);
+      if (!heard) return false;
+      (examples[id] ??= []).push(heard.features);
+      order.push(id);
+      await changed();
+      return true;
+    },
+    async understand(sound, { only = null } = {}) {
+      const heard = await listenTo(sound);
+      if (!heard) return { status: "silent", id: null, ms: 0 };
+      return { ...understand(book, heard.features, only), ms: heard.ms };
+    },
+    async takeBack() {
+      const id = order.pop();
+      examples[id]?.pop();
+      await changed();
+      return id;
+    },
+    // drops one recording, so only that one is said again
+    async drop(id, index) {
+      examples[id].splice(index, 1);
+      order.splice(order.lastIndexOf(id), 1);
+      await changed();
+    },
+    // another word for a command, or the same one taught anew
+    async change(id, word) {
+      voice.words[id] = word || start[id];
+      delete examples[id];
+      order = order.filter((other) => other !== id);
+      await changed();
+    },
+    async forget() {
+      await storage("readwrite", (store) => store.delete(key));
+      voice.words = { ...start };
+      examples = {};
+      order = [];
+      renew();
+    },
+  };
+  return voice;
+}

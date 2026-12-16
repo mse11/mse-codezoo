@@ -2038,6 +2038,7 @@ async function start() {
     await loadLevel(state.levels.some((l) => l.id === wanted) ? wanted : first.id);
   }
   pageReady();
+  if (!TUTOR) import("./plugins.js").then((m) => m.loadPlugins()).catch(() => {}); // what plugins add
   if (TUTOR) {
     // a tutorial video being recorded (tutor.js): no player, so nothing is saved
     const { setupTutor } = await import("./tutor.js");

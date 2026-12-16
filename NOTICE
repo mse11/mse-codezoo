@@ -28,8 +28,9 @@ the installed package) includes or downloads:
 - the speech model Cohere Transcribe 2 Nano (Apache-2.0), by Cohere Labs, converted for the
   browser by Robert Wittams; downloaded when the experiment first starts, not included
 - ONNX Runtime Web 1.31.1 (MIT), downloaded in the same way
-The idea of trying it came from Simon Willison's cohere-transcribe-ui. None of these authors
-endorses CodeZoo.
+The idea of trying it came from Simon Willison's cohere-transcribe-ui,
+https://github.com/simonw/cohere-transcribe-ui; none of its code is included. None of these
+authors endorses CodeZoo.
 
 The animals' recorded voices (mse_codezoo/web/animal-sounds/*.mp3) are clips cut from
 recordings dedicated to the public domain under CC0 1.0, from Freesound and the Internet

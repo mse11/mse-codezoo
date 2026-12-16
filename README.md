@@ -167,6 +167,22 @@ The workflow "Pilot builds" builds this version on every push to `main` and puts
 2. *Settings → Secrets and variables → Actions → Variables → New repository variable:* name `CODEZOO_PAGES`, value `true`.
 3. *Actions → Pilot builds → Run workflow* (or push to `main`). The job "family-site" shows the address when it is done.
 
+## Plugins
+
+Other packages can add commands and pages to CodeZoo. It finds them by itself when both are installed; `codezoo plugins` lists them. The idea is from Simon Willison's [LLM](https://github.com/simonw/llm), with the same library, [pluggy](https://pluggy.readthedocs.io/).
+
+The first one is **[mse-voicekit](packages/mse-voicekit/README.md)**, in this repository: private speech recognition in the browser, for any app. In CodeZoo a child can teach their own words for the commands (Grown-ups area → "Voice commands"). It is an experiment; the levels don't listen yet.
+
+```bash
+uv run --group voice codezoo voice-commands download
+```
+
+```bash
+uv run --group voice codezoo serve --open
+```
+
+A plugin can do two things (`mse_codezoo/plugins.py` says how): add commands with `register_commands(cli)`, and add web files with `register_web(register)`, which are served under `/plugins/<name>/` and copied into the offline browser version. A plugin that fails is left out with a message. Plugins can run any code: install only those you trust. `CODEZOO_LOAD_PLUGINS=""` starts without any, `CODEZOO_LOAD_PLUGINS=name` loads only that one. The classroom hub loads none.
+
 ## Pilots and accessibility
 
 Everything for running a pilot with children is in [docs/pilot/](docs/pilot/README.md): parent letter and consent form (English, Slovak), facilitator guide, observation sheet, device checklist and the teacher app guide.
@@ -307,6 +323,7 @@ When a PIN is set, `profile cub`, `profile remove`, `parent set`, `parent pin`, 
 ### For developers
 
 - `codezoo schema`: JSON Schema of the program model (IR), the contract with the web client. `-o FILE`
+- `codezoo plugins`: Lists the installed [plugins](#plugins)
 - `codezoo build-web OUT`: The offline browser version as static files. `--pyodide URL`; `--pyodide-dir DIR` copies Pyodide into the site. The natural voices go in too (about 160 MB); `--no-voices` leaves them out
 
 ## Supported Python (phase 4)

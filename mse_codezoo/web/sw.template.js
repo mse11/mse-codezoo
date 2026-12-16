@@ -28,7 +28,9 @@ self.addEventListener("fetch", (event) => {
       (hit) =>
         hit ||
         fetch(event.request).then((response) => {
-          if (response.ok && !new URL(event.request.url).pathname.includes("/voice-models/")) {
+          const { pathname } = new URL(event.request.url);
+          // big models keep themselves: the natural voices, and those of plugins
+          if (response.ok && !pathname.includes("/voice-models/") && !/\/plugins\/.*\.(onnx|data)$/.test(pathname)) {
             const copy = response.clone();
             caches.open(CACHE).then((cache) => cache.put(event.request, copy));
           }

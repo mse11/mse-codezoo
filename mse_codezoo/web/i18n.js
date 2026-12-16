@@ -1164,6 +1164,7 @@ export function initialLang() {
 export function setLang(lang, { save = true } = {}) {
   current = lang in LANGS ? lang : "en";
   document.documentElement.lang = current;
+  if (typeof window !== "undefined") window.dispatchEvent?.(new Event("codezoo-lang")); // plugins.js
   if (!save) return;
   try {
     localStorage.setItem(LANG_KEY, current);

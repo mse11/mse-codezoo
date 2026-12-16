@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- also where no server can send it, such as CodeZoo's offline version: nothing said here leaves the device -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Teach your words</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1 data-t>Teach your words</h1>
+  <p data-t>Say each word three times. Then test whether the computer knows your words. Any word and any way of speaking will do. This is an experiment and makes mistakes.</p>
+  <p class="note" data-t>Your recordings are not saved and nothing leaves this device. Only what the model noted about each sound is kept, in this browser.</p>
+
+  <div class="row">
+    <label><span data-t>Words in</span> <select id="language"></select></label>
+    <label><span data-t>Whose words</span> <select id="person"></select></label>
+    <label><span data-t>Runs on</span> <select id="device"><option value="auto" data-t>Graphics card</option><option value="wasm" data-t>Processor (slower)</option></select></label>
+    <button id="load" type="button" class="go" data-t>Start</button>
+  </div>
+  <p id="status" class="note" role="status" data-t>Press Start. The first time, the model has to load (about 215 MB).</p>
+
+  <div class="card">
+    <div class="note" id="count"></div>
+    <div id="say"></div>
+    <button id="talk" type="button" disabled data-t>Hold and speak</button>
+    <button id="listen" type="button" aria-pressed="false" disabled data-t>Keep listening (hands-free)</button>
+    <p id="mic" role="status" hidden><span class="lamp" aria-hidden="true"></span> <span id="mic-text"></span></p>
+    <div id="heard" aria-live="polite"></div>
+    <button id="back" type="button" data-t>Take the last one back</button>
+    <button id="test" type="button" data-t>Test the words</button>
+  </div>
+
+  <h2 data-t>Words</h2>
+  <p class="note" data-t>Press a word to teach it again, or to use another word for it.</p>
+  <div id="advice" role="status"></div>
+  <div id="words"></div>
+  <form id="edit" hidden>
+    <label><span id="edit-label"></span> <input id="edit-word" maxlength="30" autocomplete="off"></label>
+    <button type="submit" data-t>Teach it again</button>
+    <button id="edit-close" type="button" data-t>Close</button>
+  </form>
+  <p><button id="forget" type="button" data-t>Forget all these words</button></p>
+
+  <h2 data-t>Results</h2>
+  <label class="tick" id="only-row" hidden><input id="only" type="checkbox" checked> <span data-t>Compare only words that can come at the same moment (a number, or a command)</span></label>
+  <p id="totals"></p>
+  <button id="copy" type="button" data-t>Copy the results</button>
+  <div class="scroll"><table>
+    <thead><tr><th data-t>Said</th><th data-t>Understood</th><th></th><th class="num" data-t>Distance</th><th class="num" data-t>Next word</th><th class="num" data-t>Time</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <script type="module" src="teach.js"></script>
+</body>
+</html>

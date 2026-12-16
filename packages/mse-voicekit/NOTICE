@@ -1,0 +1,17 @@
+mse-voicekit
+Copyright 2026 Michal Sestrienka
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or downloads third-party work with its own licences:
+- two speech files and a data file from Earshot (Apache-2.0), by Robert Wittams,
+  https://github.com/rjwittams/earshot, changed as the files say, in
+  mse_voicekit/web/earshot/ (licence beside them)
+- the listening half of the speech model Cohere Transcribe 2 Nano (Apache-2.0), by Cohere
+  Labs, converted for the browser by Robert Wittams; downloaded with `mse-voicekit download`,
+  not included
+- ONNX Runtime Web 1.31.1 (MIT), downloaded in the same way
+
+The idea of trying it came from Simon Willison's cohere-transcribe-ui,
+https://github.com/simonw/cohere-transcribe-ui; none of its code is included. None of these
+authors endorses mse-voicekit.

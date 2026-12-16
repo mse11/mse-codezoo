@@ -93,6 +93,7 @@ import re
 import secrets
 import socket
 import sys
+from collections.abc import Mapping
 from dataclasses import asdict
 from email.utils import formatdate, parsedate_to_datetime
 from http import HTTPStatus
@@ -125,6 +126,8 @@ from mse_codezoo.levels import (
     load_pack,
     validate_level_data,
 )
+from mse_codezoo.plugins import WebPart
+from mse_codezoo.plugins import listing as plugin_listing
 from mse_codezoo.profiles import PinError, ProfileError, ProfileStore
 from mse_codezoo.runs import RunFileError, make_run
 from mse_codezoo.story import storybook_html
@@ -793,6 +796,22 @@ def dispatch_json(
             return json.dumps({"status": 400, "data": {"error": str(exc)}})
 
 
+def _content_type(target: Path) -> str:
+    content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+    if target.suffix in (".js", ".mjs"):  # browsers run modules only with this type
+        content_type = "text/javascript"
+    if target.suffix == ".wasm":  # so WebAssembly compiles while it downloads
+        content_type = "application/wasm"
+    if target.suffix == ".webp":  # not every Python knows it yet
+        content_type = "image/webp"
+    if target.suffix == ".mp3":  # the animals' recordings; Windows may map it oddly
+        content_type = "audio/mpeg"
+    textual = ("application/json", "image/svg+xml")
+    if content_type.startswith("text/") or content_type in textual:
+        content_type += "; charset=utf-8"
+    return content_type
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"codezoo/{__version__}"
 
@@ -942,6 +961,9 @@ class Handler(BaseHTTPRequestHandler):
     def _static(self, path: str) -> None:
         relative = unquote(path).lstrip("/") or "index.html"
         root = WEB_DIR.resolve()
+        if relative.startswith("plugins/"):
+            self._plugin_file(relative.removeprefix("plugins/"))
+            return
         if relative.startswith("voice-models/"):
             # a natural voice's model or config, from the voices folder (voice.py), for the
             # page to speak with in the browser
@@ -964,21 +986,24 @@ class Handler(BaseHTTPRequestHandler):
         target = (root / relative).resolve()
         if not target.is_relative_to(root) or not target.is_file():
             raise ApiError(HTTPStatus.NOT_FOUND, "not found")
-        content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-        if target.suffix in (".js", ".mjs"):  # browsers run modules only with this type
-            content_type = "text/javascript"
-        if target.suffix == ".wasm":  # so WebAssembly compiles while it downloads
-            content_type = "application/wasm"
-        if target.suffix == ".webp":  # not every Python knows it yet
-            content_type = "image/webp"
-        if target.suffix == ".mp3":  # the animals' recordings; Windows may map it oddly
-            content_type = "audio/mpeg"
-        textual = ("application/json", "image/svg+xml")
-        if content_type.startswith("text/") or content_type in textual:
-            content_type += "; charset=utf-8"
-        self._send_file(target, content_type)
+        self._send_file(target, _content_type(target))
 
-    def _send_file(self, target: Path, content_type: str) -> None:
+    def _plugin_file(self, relative: str) -> None:
+        """A plugin's web file (plugins.py), or the list of plugins the page loads."""
+        parts = getattr(self.server, "plugins", [])
+        if relative == "index.json":
+            self._json(plugin_listing(parts))
+            return
+        name, _, inner = relative.partition("/")
+        part = next((p for p in parts if p.name == name), None)
+        target = part.file(inner) if part else None
+        if target is None:
+            raise ApiError(HTTPStatus.NOT_FOUND, "not found")
+        self._send_file(target, _content_type(target), part.headers)
+
+    def _send_file(
+        self, target: Path, content_type: str, headers: Mapping[str, str] | None = None
+    ) -> None:
         """A file the browser may keep: it asks again each time ("no-cache"), and gets "not
         modified" instead of the whole file when its copy is still the latest. That matters
         for the natural voice (a 60 MB voice and a 34 MB engine) on tablets in a classroom,
@@ -992,6 +1017,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.NOT_MODIFIED if fresh else HTTPStatus.OK)
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Last-Modified", formatdate(modified, usegmt=True))
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         if fresh:
             self.end_headers()
             return
@@ -1023,6 +1050,7 @@ class CodeZooServer(ThreadingHTTPServer):
         hub: Any = None,
         natural_voices: bool = True,
         cub: bool = False,
+        plugins: list[WebPart] | None = None,
     ):
         super().__init__((host, port), Handler)
         self.verbose = verbose
@@ -1033,6 +1061,7 @@ class CodeZooServer(ThreadingHTTPServer):
         # True: every player (and the guest) plays Cub mode while this server runs, whatever
         # their own setting says; nothing saved changes (`codezoo serve --cub`)
         self.cub = cub
+        self.plugins = plugins or []  # what plugins add to the page (a classroom hub: nothing)
 
     @property
     def url(self) -> str:

@@ -61,7 +61,7 @@ HELP_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("At home (grown-ups)", ("profile", "parent", "voices")),
     ("In the classroom", ("teacher", "class", "pilot")),
     ("Make content", ("levels", "world", "blocks", "translations", "icons", "tutorial")),
-    ("For developers", ("schema", "build-web")),
+    ("For developers", ("schema", "build-web", "plugins")),
 )
 
 
@@ -483,6 +483,7 @@ def serve(
     """Start the local web UI: stage, blocks and code in the browser."""
     import webbrowser
 
+    from mse_codezoo.plugins import plugins
     from mse_codezoo.server import CodeZooServer
 
     # the page opens the level named after # in its address (app.js); only the course's
@@ -497,6 +498,7 @@ def serve(
             store=ProfileStore(data_dir),
             natural_voices=not device_voice,
             cub=cub,
+            plugins=plugins(_plugin_warning).web_parts(),
         )
     except OSError as exc:
         raise click.ClickException(_cannot_listen(host, port, exc)) from None
@@ -2012,3 +2014,31 @@ def teacher(ctx: click.Context, port: int, device_voice: bool, no_voice_download
         device_voice=device_voice,
         no_voice_download=no_voice_download,
     )
+
+
+# --- plugins: other packages that add commands and pages (plugins.py) ---------------------
+
+
+def _plugin_warning(text: str) -> None:
+    click.echo(text, err=True)
+
+
+@main.command("plugins")
+def plugins_list() -> None:
+    """The installed plugins: packages that add commands and pages to CodeZoo."""
+    from mse_codezoo.plugins import plugins
+
+    loaded = plugins()  # what went wrong was said when they were loaded
+    for name, package in loaded.packages.items():
+        click.echo(f"{name}  ({package})")
+    if not loaded.packages:
+        click.echo('No plugins. See the README\'s "Plugins" section.')
+
+
+def _add_plugin_commands() -> None:
+    from mse_codezoo.plugins import plugins
+
+    plugins(_plugin_warning).add_commands(main)
+
+
+_add_plugin_commands()

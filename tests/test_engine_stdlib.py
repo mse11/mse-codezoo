@@ -1,7 +1,7 @@
 """The engine must import only the standard library (so it can run in Pyodide).
 
-``cli.py`` is the only module allowed to import click. ``tutorial.py`` uses an optional extra
-and never runs in Pyodide.
+``cli.py`` is the only module allowed to import click, and ``plugins.py`` pluggy.
+``tutorial.py`` uses an optional extra and never runs in Pyodide.
 """
 
 import ast
@@ -13,6 +13,7 @@ import pytest
 PACKAGE = Path(__file__).parents[1] / "mse_codezoo"
 ALLOWED_THIRD_PARTY = {
     "cli.py": {"click"},
+    "plugins.py": {"pluggy"},  # imported when plugins are loaded, by the command line
     "tutorial.py": {"playwright", "imageio_ffmpeg"},  # imported when the command runs
 }
 

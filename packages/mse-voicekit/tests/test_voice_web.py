@@ -1,0 +1,80 @@
+"""The browser side (web/) without a browser: comparing sounds and finding words in Node, and
+that the pages keep to themselves."""
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from mse_voicekit import WEB_DIR, words
+from mse_voicekit.policy import POLICY
+
+
+@pytest.fixture(scope="module")
+def result():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is not installed")
+    script = Path(__file__).parent / "compare.mjs"
+    done = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def test_a_word_is_known_by_its_recordings_at_any_speed(result):
+    assert result["right"] == ["a", "b", "c"]
+    assert result["stranger"] == "none"  # a word nobody taught
+    assert result["nobody"] == {"status": "none", "id": None}  # nothing taught yet
+
+
+def test_only_the_words_that_make_sense_now_are_compared(result):
+    assert result["only"] in ("b", "c")
+
+
+def test_one_bad_recording_is_told_from_words_that_sound_alike(result):
+    assert result["bad"] == {"mixed": [], "doubtful": [{"id": "b", "index": 2}]}
+    assert result["twins"] == [["x", "y"]]
+    assert result["apart"] == []
+
+
+def test_silence_and_clicks_are_not_words(result):
+    assert result["silence"] is None and result["click"] is None
+    assert 0.5 <= result["trimmed"] <= 0.7
+
+
+def test_hands_free_finds_single_words_and_leaves_talking_out(result):
+    assert len(result["words"]) == 3 and all(seconds < 1.6 for seconds in result["words"])
+    assert result["talking"] == 1  # the long talking is dropped, the word after it is heard
+
+
+def test_nothing_is_loaded_from_outside():
+    """Comments may name where things come from; code and pages may not go there."""
+    for path in WEB_DIR.glob("*"):
+        if path.suffix in (".js", ".html", ".css"):
+            code = re.sub(r"^\s*(//|\*|<!--).*$", "", path.read_text("utf-8"), flags=re.M)
+            assert not re.search(r"https?://", code), path.name
+    page = (WEB_DIR / "index.html").read_text("utf-8")
+    meta = re.search(r'Content-Security-Policy" content="([^"]+)"', page)[1]
+    # the page's own policy is the server's, less what browsers only take from a server
+    assert meta == POLICY.replace("; frame-ancestors 'none'", "")
+
+
+def test_every_text_of_the_teach_page_is_in_slovak():
+    texts = (WEB_DIR / "texts.js").read_text("utf-8")
+    known = {json.loads(f'"{m}"') for m in re.findall(r'^  "((?:[^"\\]|\\.)*)":', texts, re.M)}
+    page = (WEB_DIR / "index.html").read_text("utf-8")
+    used = set(re.findall(r"<[^>]*\bdata-t>([^<]+)<", page))
+    used |= set(re.findall(r'\bt\("((?:[^"\\]|\\.)*)"', (WEB_DIR / "teach.js").read_text("utf-8")))
+    used |= {"right", "wrong", "not sure", "not understood"}  # RESULT in teach.js
+    assert used - known == set()
+    assert known - used == set()
+
+
+def test_the_bundled_words_are_good_lists():
+    lists = json.loads((WEB_DIR / "words.json").read_text("utf-8"))
+    assert [one["language"] for one in lists] == ["sk", "en"]
+    for one in lists:
+        assert words.check(one).errors == []
+    assert len({tuple(c["id"] for c in one["commands"]) for one in lists}) == 1

@@ -7,6 +7,12 @@ resolution-markers = [
     "python_full_version < '3.12'",
 ]
 
+[manifest]
+members = [
+    "mse-codezoo",
+    "mse-voicekit",
+]
+
 [[package]]
 name = "attrs"
 version = "26.1.0"
@@ -177,6 +183,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
+    { name = "pluggy" },
 ]
 
 [package.optional-dependencies]
@@ -192,12 +199,16 @@ dev = [
     { name = "pytest-xdist" },
     { name = "ruff" },
 ]
+voice = [
+    { name = "mse-voicekit" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "click", specifier = ">=8.5.1" },
     { name = "imageio-ffmpeg", marker = "extra == 'tutorial'", specifier = ">=0.8.2" },
     { name = "playwright", marker = "extra == 'tutorial'", specifier = ">=1.66.0" },
+    { name = "pluggy", specifier = ">=1.6" },
 ]
 provides-extras = ["tutorial"]
 
@@ -208,6 +219,18 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.8.0" },
     { name = "ruff", specifier = ">=0.17.5" },
 ]
+voice = [{ name = "mse-voicekit", editable = "packages/mse-voicekit" }]
+
+[[package]]
+name = "mse-voicekit"
+version = "0.1.0"
+source = { editable = "packages/mse-voicekit" }
+dependencies = [
+    { name = "click" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "click", specifier = ">=8.5.1" }]
 
 [[package]]
 name = "packaging"

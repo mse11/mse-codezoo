@@ -38,7 +38,7 @@ VOICE_ENGINE = ("onnxruntime", "piper-phonemize")
 WEB_SKIP = (*SKIP, "teacher.html", "teacher.js", *VOICE_ENGINE)
 # what the service worker doesn't keep on install: the voices and their engine (about 160 MB)
 # are kept the first time a device speaks, not by every visitor up front
-NOT_PRELOADED = ("voice-models/", *(f"vendor/{name}/" for name in VOICE_ENGINE))
+NOT_PRELOADED = ("voice-models/", "plugins/", *(f"vendor/{name}/" for name in VOICE_ENGINE))
 PAGES = ("index.html", "editor.html", "check.html", "game.html")
 PYODIDE_FILES = (  # what the page needs from a Pyodide distribution (the npm package has them)
     "pyodide.js", "pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip",
@@ -129,6 +129,21 @@ def copy_voices(output: Path, folder: Path | None = None) -> list[str]:
     return [path.stem for _lang, path in sorted(files.items())]
 
 
+def copy_plugins(output: Path) -> list[str]:
+    """The installed plugins' web files (plugins.py), at the addresses a server gives them."""
+    from mse_codezoo.plugins import listing, plugins  # here: the engine never needs plugins
+
+    parts = plugins().web_parts()
+    for part in parts:
+        for prefix, folder in part.folders.items():
+            if folder.is_dir():
+                target = output / "plugins" / part.name / prefix
+                shutil.copytree(folder, target, dirs_exist_ok=True)
+    (output / "plugins").mkdir(exist_ok=True)
+    (output / "plugins" / "index.json").write_text(json.dumps(listing(parts)), encoding="utf-8")
+    return [part.name for part in parts]
+
+
 def _edition(output: Path, files: list[str]) -> str:
     """A short name for exactly these files: a device keeps its copy of the site under this
     name, so any change in a file (not only another version or file) reaches it."""
@@ -192,6 +207,7 @@ def build(
                     cards_html(animal, levels), encoding="utf-8"
                 )
 
+    plugin_names = copy_plugins(output)
     template = output / "sw.template.js"
     worker = template.read_text(encoding="utf-8")
     template.unlink()
@@ -213,7 +229,7 @@ def build(
     )
     files.append("manifest.webmanifest")
     preloaded = [name for name in files if not name.startswith(NOT_PRELOADED)]
-    worker = worker.replace("__CACHE__", f"codezoo-{_edition(output, preloaded)}").replace(
+    worker = worker.replace("__CACHE__", f"codezoo-{_edition(output, files)}").replace(
         "__FILES__", json.dumps(["./", *preloaded])
     )
     (output / "sw.js").write_text(worker, encoding="utf-8")
@@ -226,6 +242,7 @@ def build(
             if voice_names
             else "Voices: each device's own (no natural voices in the site).\n"
         )
+        + (f"Plugins: {', '.join(plugin_names)}.\n" if plugin_names else "")
         + "Put the folder on any static web host (GitHub Pages, Cloudflare Pages), or try it with\n"
         f"  python -m http.server --directory {output}"
     )

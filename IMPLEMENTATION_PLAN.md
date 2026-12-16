@@ -1197,19 +1197,21 @@ The class chat exists already: children send quick answers or text, and the teac
 
 **Design: a package of its own, and plugins for CodeZoo**
 
-*Proposed Dec 16, 2026, not built.* Recognising taught words has nothing to do with animals or Python, so it becomes a package that any app can use. CodeZoo finds it through a small plugin system modelled on Simon Willison's [LLM](https://github.com/simonw/llm): [pluggy](https://pluggy.readthedocs.io/) hooks, found through entry points when both are installed.
+*Proposed Dec 16, 2026; built Dec 17, with the changes below.* Recognising taught words has nothing to do with animals or Python, so it becomes a package that any app can use. CodeZoo finds it through a small plugin system modelled on Simon Willison's [LLM](https://github.com/simonw/llm): [pluggy](https://pluggy.readthedocs.io/) hooks, found through entry points when both are installed.
 
-*The voice package* (working name `mse-voice`; check the name is free first). It starts in this repository as `packages/mse-voice`, a uv workspace member built with `uv_build`, and moves out when its interface is stable or a second app wants it.
+*Built differently than planned:* two hooks instead of three (the offline build copies what `register_web` names, so `build_web` wasn't needed); the plugin is called `voice-commands`, because `codezoo voices` are the natural voices; CodeZoo itself now needs `pluggy`; `plugins.py` is used only by `cli.py` and `webbuild.py`, and the server is handed the result. The old trial page in `experiments/voice-trial` stays until the package is tried by real people.
+
+*The voice package* (`mse-voicekit`, named on Dec 17, 2026; free on PyPI and npm that day, trade marks not searched; `mse-voice` until then). It starts in this repository as `packages/mse-voicekit`, a uv workspace member built with `uv_build`, and moves out when its interface is stable or a second app wants it.
 
 - **In:** a word list, `{"language": "sk", "commands": [{"id": "step", "say": "krok"}, …]}`, and which ids are allowed right now (after "presuň" only the numbers).
 - **Out:** `{status: "match" | "unsure" | "none", id}`. The app decides what a command does.
-- **Mostly JavaScript:** the listening runs in the browser. The Python part ships the web files, fetches the model and has the click commands `mse-voice serve --words words.json` (teach and test any list without CodeZoo), `mse-voice check words.json` (doubles, words too short or spelled too alike) and `mse-voice download`.
+- **Mostly JavaScript:** the listening runs in the browser. The Python part ships the web files, fetches the model and has the click commands `mse-voicekit serve --words words.json` (teach and test any list without CodeZoo), `mse-voicekit check words.json` (doubles, words too short or spelled too alike) and `mse-voicekit download`.
 - **Getting better with use:** a recording may become a new example only when the child confirmed the command. Otherwise it learns its own mistakes.
 - It leaves out CodeZoo's natural voice, because that brings GPL code (espeak-ng).
 
 *Two ways to listen, one engine.* The package can also do what cohere-transcribe-ui does. Teaching words is the core, because nobody else has it and CodeZoo needs it; writing text is an extra page on the same engine.
 
-| Feature of cohere-transcribe-ui | In `mse-voice` |
+| Feature of cohere-transcribe-ui | In `mse-voicekit` |
 | --- | --- |
 | Language, verbatim or clean text | In the engine already |
 | Transcribe a recording, also a long one | In the engine already; needs a page |
@@ -1235,14 +1237,14 @@ The class chat exists already: children send quick answers or text, and the teac
 ```toml
 # in the voice package: found by CodeZoo, ignored by everyone else
 [project.entry-points.codezoo]
-voice = "mse_voice.codezoo_plugin"
+voice = "mse_voicekit.codezoo_plugin"
 ```
 
 ```powershell
-uvx --from mse-codezoo --with mse-voice codezoo serve
+uvx --from mse-codezoo --with mse-voicekit codezoo serve
 ```
 
-- **One package, not two.** The plugin is one module inside `mse-voice`; it makes its own `pluggy.HookimplMarker("codezoo")`, so the package doesn't depend on CodeZoo.
+- **One package, not two.** The plugin is one module inside `mse-voicekit`; it makes its own `pluggy.HookimplMarker("codezoo")`, so the package doesn't depend on CodeZoo.
 - **The page's side is small too:** the module gets the commands, what is allowed now, and a way to carry one out. This is the command layer of V0, so keyboard and switch use the same door.
 - **The same address matters.** Browsers keep taught words per address, so the teach page has to be served by CodeZoo, not on a port of its own.
 - **The engine stays free of it.** `pluggy` is small and pure Python, but only `cli.py`, `server.py` and `webbuild.py` may import it: the engine also runs in Pyodide and stays stdlib-only.
@@ -1257,9 +1259,10 @@ uvx --from mse-codezoo --with mse-voice codezoo serve
 - [x] Hands-free listening on the teach page (Dec 17, 2026; simulated microphone, CodeZoo's voice): 21 of 22 right with nobody pressing anything, a long sentence in between ignored. Finding the words: 25 of 25 in quiet and in a noisy room, about half when the noise is as loud as the voice
 - [ ] Pause and wake words for hands-free; starting it by itself when a grown-up chose so
 - [ ] Test the teach page with real voices: an adult first, then children with their parents' consent. Then set its two limits (`CLEARLY`, `TOO_FAR` in `teach.js`) from those results; now they are guesses, and some untaught words ("prosím") still pass as a command
-- [ ] P1 Plugin system: the three hooks, `codezoo plugins`, loading switched off in tests, and a tiny test plugin
-- [ ] P2 `packages/mse-voice` from the teach page: words from a file instead of the fixed 25, "only these now", the click commands, and the CodeZoo plugin that opens the teach page
-- [ ] P3 Text pages in `mse-voice`: file and recording with word times, SRT and JSON; then live text. Not needed for CodeZoo, so after V2
+- [x] P1 Plugin system (Dec 17, 2026): `plugins.py`, `web/plugins.js`, `codezoo plugins`, loading switched off in the tests, `tests/test_plugins.py`
+- [x] P2 `packages/mse-voicekit` (Dec 17, 2026): any word list, "only what makes sense now", `serve`, `check` and `download`, the teach page in English and Slovak, an interface for apps (`web/voice.js`), and the CodeZoo plugin with the teach page in the Grown-ups area. It loads only the model's listening half: about 215 MB in the browser instead of 286
+- [ ] P2b Tie taught words to CodeZoo's players (now "Person 1–3"), so they are deleted with the player, and a switch per player behind the gate (privacy rules 4 and 6)
+- [ ] P3 Text pages in `mse-voicekit`: file and recording with word times, SRT and JSON; then live text. Not needed for CodeZoo, so after V2
 - [ ] V0 Command layer without a microphone: insertion mark, block numbers as targets, insert, move, change, delete, undo; from the keyboard and by tapping numbers; English and Slovak words with their forms. Check first what Blockly 13's built-in keyboard move mode already covers
 - [ ] V1 Listening test, outside the game: about 25 commands in Slovak and English from several speakers, children among them with their parents' consent; compare own recorded words, Parakeet and Earshot. Count right, wrong and not understood
 - [ ] V2 Push-to-talk in the Cub levels with the winner, off by default, set per player by a grown-up
