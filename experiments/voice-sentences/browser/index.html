@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <title>Whisper sentences: browser prototype</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 1.5rem auto; padding: 0 1rem; }
+    button, select { font: inherit; padding: .4rem .8rem; }
+    #talk { font-size: 1.2rem; padding: .8rem 1.6rem; }
+    #talk.on { background: #c0392b; color: #fff; }
+    pre { background: #f3f3f3; padding: .6rem; white-space: pre-wrap; }
+    .row { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; margin: .6rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Whisper sentences in the browser (prototype)</h1>
+  <p>Slovak command sentences, choosing among the allowed ones with <code>kinit/whisper-base-sk</code> converted to ONNX. Nothing leaves this page.</p>
+  <div class="row">
+    <label>Runs on <select id="device"><option value="wasm">processor (WebAssembly)</option><option value="webgpu">graphics card (WebGPU)</option></select></label>
+    <label>Model <select id="variant"><option value="_int8pc">8-bit (77 MB)</option><option value="">full size (290 MB)</option></select></label>
+    <button id="load">Load</button>
+  </div>
+  <pre id="status">Press Load.</pre>
+  <div class="row">
+    <button id="talk" disabled>Hold and say a sentence</button>
+    <span id="heard"></span>
+  </div>
+  <p>Try: „zmeň dva na štyri“, „na riadku tri vlož vľavo“, „na riadku jedna zmeň krok na päť“, „vymaž tri“, „presuň päť za sedem“, „krok tri“.</p>
+  <div class="row">
+    <label>Test voice <select id="voice"><option>lili</option><option>child</option><option>ljs</option></select></label>
+    <label>Sentences <select id="count"><option>10</option><option selected>80</option></select></label>
+    <button id="test" disabled>Run the test sentences</button>
+  </div>
+  <pre id="result"></pre>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
