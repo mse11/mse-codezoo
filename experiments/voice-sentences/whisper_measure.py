@@ -11,7 +11,6 @@ import time
 import unicodedata
 from pathlib import Path
 
-import numpy as np
 import soundfile
 import torch
 from transformers import WhisperForConditionalGeneration, WhisperProcessor
@@ -28,12 +27,22 @@ EXTRA = {"sk": {"jedna": 1, "dve": 2}, "en": {}}
 
 
 def grammar(lang):
-    """[(words, meaning)]: every sentence the test allows. Numbers as words; digits are tried too."""
+    """[(words, meaning)]: every sentence the test allows. Numbers as words (digits are tried
+    too)."""
     out = []
     n = list(range(1, 11))
     if lang == "sk":
-        adds = {"krok": "krok", "vľavo": "vľavo", "vpravo": "vpravo", "zober": "zober", "opakuj": "opakuj"}
-        num = lambda i: {1: ["jeden", "jedna"], 2: ["dva", "dve"]}.get(i, [NUM["sk"][i - 1]])
+        adds = {
+            "krok": "krok",
+            "vľavo": "vľavo",
+            "vpravo": "vpravo",
+            "zober": "zober",
+            "opakuj": "opakuj",
+        }
+
+        def num(i):
+            return {1: ["jeden", "jedna"], 2: ["dva", "dve"]}.get(i, [NUM["sk"][i - 1]])
+
         for a in adds:
             out.append(([a], a))
         for a in ["krok", "opakuj"]:
@@ -54,8 +63,17 @@ def grammar(lang):
                             out.append((["na", "riadku", w, "zmeň", a, "na", v], f"change {x} {y}"))
                         out.append((["na", "riadku", w, "vlož", "krok", v], f"insert {x} krok {y}"))
     else:
-        adds = {"step": "step", "left": "left", "right": "right", "pick up": "grab", "repeat": "repeat"}
-        num = lambda i: [NUM["en"][i - 1]]
+        adds = {
+            "step": "step",
+            "left": "left",
+            "right": "right",
+            "pick up": "grab",
+            "repeat": "repeat",
+        }
+
+        def num(i):
+            return [NUM["en"][i - 1]]
+
         for a, m in adds.items():
             out.append((a.split(), m))
         for a in ["step", "repeat"]:
@@ -85,7 +103,9 @@ def plain(text):
 
 def digits(words, lang):
     """The same sentence with numbers written as digits."""
-    table = {w: str(i + 1) for i, w in enumerate(NUM[lang])} | {w: str(v) for w, v in EXTRA[lang].items()}
+    table = {w: str(i + 1) for i, w in enumerate(NUM[lang])} | {
+        w: str(v) for w, v in EXTRA[lang].items()
+    }
     return [table.get(w, w) for w in words]
 
 
@@ -115,7 +135,7 @@ def main():
     end = tok.convert_tokens_to_ids("<|endoftext|>")
     # the allowed sentences as a tree of tokens: decoding may only follow it
     trie = {}
-    for text, meaning in zip(texts, means):
+    for text, meaning in zip(texts, means, strict=True):
         node = trie
         for t in tok.encode(text, add_special_tokens=False) + [end]:
             node = node.setdefault(t, {})
@@ -163,7 +183,9 @@ def main():
             with torch.no_grad():
                 enc = model.model.encoder(feats).last_hidden_state
                 kw = {} if english_only else {"language": lang, "task": "transcribe"}
-                out = model.generate(encoder_outputs=BaseModelOutput(last_hidden_state=enc), max_new_tokens=40, **kw)
+                out = model.generate(
+                    encoder_outputs=BaseModelOutput(last_hidden_state=enc), max_new_tokens=40, **kw
+                )
                 free = tok.decode(out[0], skip_special_tokens=True)
                 t_free = time.perf_counter() - start
                 ranked = constrained(enc)
@@ -184,10 +206,11 @@ def main():
         tf = sorted(t for t, _ in times)[n // 2]
         ts = sorted(t for _, t in times)[n // 2]
         print(
-            f"  {voice:6} free {tally['free']}/{n} | scored {tally['scored']}/{n} | sure (margin>=2) "
-            f"{tally['sure']}, of them wrong {tally['sureWrong']} | time free {tf:.2f}s, scoring {ts:.2f}s"
+            f"  {voice:6} free {tally['free']}/{n} | scored {tally['scored']}/{n} | "
+            f"sure (margin>=2) {tally['sure']}, of them wrong {tally['sureWrong']} | "
+            f"time free {tf:.2f}s, scoring {ts:.2f}s"
         )
-        for line in bad[:int(__import__("os").environ.get("SHOW","8"))]:
+        for line in bad[: int(__import__("os").environ.get("SHOW", "8"))]:
             print("     ", line)
 
 

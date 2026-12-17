@@ -41,4 +41,30 @@ uv run --no-project --python 3.12 --with torch --with transformers --with soundf
 - A strong accent breaks it (14 of 80).
 - Times are from a slow script on the processor (no key-value cache, five runs at once): not a guide to the browser.
 
+## 3. Converting KInIT's Slovak model for the browser, without PyTorch (`convert/`)
+
+KInIT publishes `kinit/whisper-base-sk` only as PyTorch weights (`model.safetensors`); the browser needs ONNX. The model has exactly the structure of OpenAI's `whisper-base`, whose ONNX files exist (`onnx-community/whisper-base`). So the conversion puts KInIT's weights into those ONNX files and shrinks them to 8-bit:
+
+1. `mapper.py` (once, by a developer): finds for every number table in the two ONNX files which PyTorch tensor it is, by name or by its values in `openai/whisper-base`. All 245 tensors map; 96 are transposed; none are scaled. The result is `map.json` (30 KB), so a user never needs OpenAI's weights.
+2. `swap.py`: writes KInIT's tensors into the ONNX files using `map.json` (needs only `onnx`, `safetensors`, `numpy`).
+3. `quant.py`: 8-bit, per channel, decoder sub-graphs included (`onnxruntime`): encoder 23 MB, decoder 54 MB.
+
+Inputs are pinned: `onnx-community/whisper-base` 27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c (`onnx/encoder_model.onnx`, `onnx/decoder_model_merged.onnx`), `kinit/whisper-base-sk` d33c836202b33c75bd3d04633cb7ffa638fed0c5, `openai/whisper-base` e37978b90ca9030d5170a5c07aadb050351a65bb (for `mapper.py` only). Done twice, the output is the same byte for byte (onnx 1.23.2, onnxruntime 1.32.0):
+
+```
+ce581ac60579c2ffc774bc149972d92ebcaa6e169a882b7810be57c4893d67c0  encoder_model_int8.onnx
+02175ef1f70ebfa8d60b2cd95d7340a92eee28c5080d247dc4ba2282acde7564  decoder_model_merged_int8.onnx
+```
+
+`check.py` compares the result with KInIT's PyTorch model (encoder values within 0.0004, next-token scores within 0.00003, same best token); `ort_measure.py` runs the 80 Slovak sentences with ONNX Runtime, choosing among the allowed sentences (paths point at the scratch folders it was run from).
+
+| Version | lili | lili higher and faster | Size |
+| --- | --- | --- | --- |
+| PyTorch original (section 2) | 65 | 62 | 290 MB |
+| ONNX, full size | 65 | 62 | 290 MB |
+| ONNX, 8-bit (whole tables) | 62 | 60 | 77 MB |
+| ONNX, 8-bit per channel (`quant.py`) | **67** | **60** | **77 MB** |
+
+So the model can be fetched from KInIT and converted on the first run with about 30 MB of Python packages, no PyTorch and no hosting of our own.
+
 `real.mjs` is the single-word measurement of the ready-made examples (see the plan, V2b).

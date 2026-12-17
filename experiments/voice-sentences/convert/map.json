@@ -1,0 +1,1231 @@
+{
+ "og-encoder_model.onnx": {
+  "conv1.weight": [
+   "model.encoder.conv1.weight",
+   false,
+   1.0
+  ],
+  "conv1.bias": [
+   "model.encoder.conv1.bias",
+   false,
+   1.0
+  ],
+  "conv2.weight": [
+   "model.encoder.conv2.weight",
+   false,
+   1.0
+  ],
+  "conv2.bias": [
+   "model.encoder.conv2.bias",
+   false,
+   1.0
+  ],
+  "embed_positions.weight": [
+   "model.encoder.embed_positions.weight",
+   false,
+   1.0
+  ],
+  "layers.0.self_attn.v_proj.bias": [
+   "model.encoder.layers.0.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.0.self_attn.q_proj.bias": [
+   "model.encoder.layers.0.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.0.self_attn.out_proj.bias": [
+   "model.encoder.layers.0.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.0.self_attn_layer_norm.weight": [
+   "model.encoder.layers.0.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.0.self_attn_layer_norm.bias": [
+   "model.encoder.layers.0.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.0.fc1.bias": [
+   "model.encoder.layers.0.fc1.bias",
+   false,
+   1.0
+  ],
+  "layers.0.fc2.bias": [
+   "model.encoder.layers.0.fc2.bias",
+   false,
+   1.0
+  ],
+  "layers.0.final_layer_norm.weight": [
+   "model.encoder.layers.0.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.0.final_layer_norm.bias": [
+   "model.encoder.layers.0.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.1.self_attn.v_proj.bias": [
+   "model.encoder.layers.1.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.1.self_attn.q_proj.bias": [
+   "model.encoder.layers.1.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.1.self_attn.out_proj.bias": [
+   "model.encoder.layers.1.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.1.self_attn_layer_norm.weight": [
+   "model.encoder.layers.1.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.1.self_attn_layer_norm.bias": [
+   "model.encoder.layers.1.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.1.fc1.bias": [
+   "model.encoder.layers.1.fc1.bias",
+   false,
+   1.0
+  ],
+  "layers.1.fc2.bias": [
+   "model.encoder.layers.1.fc2.bias",
+   false,
+   1.0
+  ],
+  "layers.1.final_layer_norm.weight": [
+   "model.encoder.layers.1.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.1.final_layer_norm.bias": [
+   "model.encoder.layers.1.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.2.self_attn.v_proj.bias": [
+   "model.encoder.layers.2.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.2.self_attn.q_proj.bias": [
+   "model.encoder.layers.2.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.2.self_attn.out_proj.bias": [
+   "model.encoder.layers.2.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.2.self_attn_layer_norm.weight": [
+   "model.encoder.layers.2.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.2.self_attn_layer_norm.bias": [
+   "model.encoder.layers.2.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.2.fc1.bias": [
+   "model.encoder.layers.2.fc1.bias",
+   false,
+   1.0
+  ],
+  "layers.2.fc2.bias": [
+   "model.encoder.layers.2.fc2.bias",
+   false,
+   1.0
+  ],
+  "layers.2.final_layer_norm.weight": [
+   "model.encoder.layers.2.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.2.final_layer_norm.bias": [
+   "model.encoder.layers.2.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.3.self_attn.v_proj.bias": [
+   "model.encoder.layers.3.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.3.self_attn.q_proj.bias": [
+   "model.encoder.layers.3.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.3.self_attn.out_proj.bias": [
+   "model.encoder.layers.3.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.3.self_attn_layer_norm.weight": [
+   "model.encoder.layers.3.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.3.self_attn_layer_norm.bias": [
+   "model.encoder.layers.3.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.3.fc1.bias": [
+   "model.encoder.layers.3.fc1.bias",
+   false,
+   1.0
+  ],
+  "layers.3.fc2.bias": [
+   "model.encoder.layers.3.fc2.bias",
+   false,
+   1.0
+  ],
+  "layers.3.final_layer_norm.weight": [
+   "model.encoder.layers.3.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.3.final_layer_norm.bias": [
+   "model.encoder.layers.3.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.4.self_attn.v_proj.bias": [
+   "model.encoder.layers.4.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.4.self_attn.q_proj.bias": [
+   "model.encoder.layers.4.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.4.self_attn.out_proj.bias": [
+   "model.encoder.layers.4.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.4.self_attn_layer_norm.weight": [
+   "model.encoder.layers.4.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.4.self_attn_layer_norm.bias": [
+   "model.encoder.layers.4.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.4.fc1.bias": [
+   "model.encoder.layers.4.fc1.bias",
+   false,
+   1.0
+  ],
+  "layers.4.fc2.bias": [
+   "model.encoder.layers.4.fc2.bias",
+   false,
+   1.0
+  ],
+  "layers.4.final_layer_norm.weight": [
+   "model.encoder.layers.4.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.4.final_layer_norm.bias": [
+   "model.encoder.layers.4.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.5.self_attn.v_proj.bias": [
+   "model.encoder.layers.5.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.5.self_attn.q_proj.bias": [
+   "model.encoder.layers.5.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.5.self_attn.out_proj.bias": [
+   "model.encoder.layers.5.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "layers.5.self_attn_layer_norm.weight": [
+   "model.encoder.layers.5.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.5.self_attn_layer_norm.bias": [
+   "model.encoder.layers.5.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layers.5.fc1.bias": [
+   "model.encoder.layers.5.fc1.bias",
+   false,
+   1.0
+  ],
+  "layers.5.fc2.bias": [
+   "model.encoder.layers.5.fc2.bias",
+   false,
+   1.0
+  ],
+  "layers.5.final_layer_norm.weight": [
+   "model.encoder.layers.5.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layers.5.final_layer_norm.bias": [
+   "model.encoder.layers.5.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "layer_norm.weight": [
+   "model.encoder.layer_norm.weight",
+   false,
+   1.0
+  ],
+  "layer_norm.bias": [
+   "model.encoder.layer_norm.bias",
+   false,
+   1.0
+  ],
+  "onnx::MatMul_967": [
+   "model.encoder.layers.0.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_968": [
+   "model.encoder.layers.0.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_975": [
+   "model.encoder.layers.0.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_987": [
+   "model.encoder.layers.0.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_988": [
+   "model.encoder.layers.0.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_989": [
+   "model.encoder.layers.0.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_990": [
+   "model.encoder.layers.1.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_991": [
+   "model.encoder.layers.1.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_998": [
+   "model.encoder.layers.1.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1010": [
+   "model.encoder.layers.1.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1011": [
+   "model.encoder.layers.1.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1012": [
+   "model.encoder.layers.1.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1013": [
+   "model.encoder.layers.2.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1014": [
+   "model.encoder.layers.2.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1021": [
+   "model.encoder.layers.2.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1033": [
+   "model.encoder.layers.2.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1034": [
+   "model.encoder.layers.2.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1035": [
+   "model.encoder.layers.2.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1036": [
+   "model.encoder.layers.3.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1037": [
+   "model.encoder.layers.3.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1044": [
+   "model.encoder.layers.3.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1056": [
+   "model.encoder.layers.3.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1057": [
+   "model.encoder.layers.3.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1058": [
+   "model.encoder.layers.3.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1059": [
+   "model.encoder.layers.4.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1060": [
+   "model.encoder.layers.4.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1067": [
+   "model.encoder.layers.4.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1079": [
+   "model.encoder.layers.4.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1080": [
+   "model.encoder.layers.4.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1081": [
+   "model.encoder.layers.4.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1082": [
+   "model.encoder.layers.5.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1083": [
+   "model.encoder.layers.5.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1090": [
+   "model.encoder.layers.5.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1102": [
+   "model.encoder.layers.5.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1103": [
+   "model.encoder.layers.5.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1104": [
+   "model.encoder.layers.5.fc2.weight",
+   true,
+   1.0
+  ]
+ },
+ "og-decoder_model_merged.onnx": {
+  "model.decoder.embed_tokens.weight_merged_0": [
+   "model.decoder.embed_tokens.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.embed_positions.weight_merged_0": [
+   "model.decoder.embed_positions.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.self_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.0.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.self_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.0.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.self_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.0.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.self_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.0.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.self_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.0.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.encoder_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.0.encoder_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.encoder_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.0.encoder_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.encoder_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.0.encoder_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.encoder_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.0.encoder_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.encoder_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.0.encoder_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.fc1.bias_merged_0": [
+   "model.decoder.layers.0.fc1.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.fc2.bias_merged_0": [
+   "model.decoder.layers.0.fc2.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.final_layer_norm.weight_merged_0": [
+   "model.decoder.layers.0.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.0.final_layer_norm.bias_merged_0": [
+   "model.decoder.layers.0.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.self_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.1.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.self_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.1.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.self_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.1.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.self_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.1.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.self_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.1.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.encoder_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.1.encoder_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.encoder_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.1.encoder_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.encoder_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.1.encoder_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.encoder_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.1.encoder_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.encoder_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.1.encoder_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.fc1.bias_merged_0": [
+   "model.decoder.layers.1.fc1.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.fc2.bias_merged_0": [
+   "model.decoder.layers.1.fc2.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.final_layer_norm.weight_merged_0": [
+   "model.decoder.layers.1.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.1.final_layer_norm.bias_merged_0": [
+   "model.decoder.layers.1.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.self_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.2.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.self_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.2.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.self_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.2.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.self_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.2.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.self_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.2.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.encoder_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.2.encoder_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.encoder_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.2.encoder_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.encoder_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.2.encoder_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.encoder_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.2.encoder_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.encoder_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.2.encoder_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.fc1.bias_merged_0": [
+   "model.decoder.layers.2.fc1.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.fc2.bias_merged_0": [
+   "model.decoder.layers.2.fc2.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.final_layer_norm.weight_merged_0": [
+   "model.decoder.layers.2.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.2.final_layer_norm.bias_merged_0": [
+   "model.decoder.layers.2.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.self_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.3.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.self_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.3.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.self_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.3.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.self_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.3.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.self_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.3.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.encoder_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.3.encoder_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.encoder_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.3.encoder_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.encoder_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.3.encoder_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.encoder_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.3.encoder_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.encoder_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.3.encoder_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.fc1.bias_merged_0": [
+   "model.decoder.layers.3.fc1.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.fc2.bias_merged_0": [
+   "model.decoder.layers.3.fc2.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.final_layer_norm.weight_merged_0": [
+   "model.decoder.layers.3.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.3.final_layer_norm.bias_merged_0": [
+   "model.decoder.layers.3.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.self_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.4.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.self_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.4.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.self_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.4.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.self_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.4.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.self_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.4.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.encoder_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.4.encoder_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.encoder_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.4.encoder_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.encoder_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.4.encoder_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.encoder_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.4.encoder_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.encoder_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.4.encoder_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.fc1.bias_merged_0": [
+   "model.decoder.layers.4.fc1.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.fc2.bias_merged_0": [
+   "model.decoder.layers.4.fc2.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.final_layer_norm.weight_merged_0": [
+   "model.decoder.layers.4.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.4.final_layer_norm.bias_merged_0": [
+   "model.decoder.layers.4.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.self_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.5.self_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.self_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.5.self_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.self_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.5.self_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.self_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.5.self_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.self_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.5.self_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.encoder_attn.v_proj.bias_merged_0": [
+   "model.decoder.layers.5.encoder_attn.v_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.encoder_attn.q_proj.bias_merged_0": [
+   "model.decoder.layers.5.encoder_attn.q_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.encoder_attn.out_proj.bias_merged_0": [
+   "model.decoder.layers.5.encoder_attn.out_proj.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.encoder_attn_layer_norm.weight_merged_0": [
+   "model.decoder.layers.5.encoder_attn_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.encoder_attn_layer_norm.bias_merged_0": [
+   "model.decoder.layers.5.encoder_attn_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.fc1.bias_merged_0": [
+   "model.decoder.layers.5.fc1.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.fc2.bias_merged_0": [
+   "model.decoder.layers.5.fc2.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.final_layer_norm.weight_merged_0": [
+   "model.decoder.layers.5.final_layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layers.5.final_layer_norm.bias_merged_0": [
+   "model.decoder.layers.5.final_layer_norm.bias",
+   false,
+   1.0
+  ],
+  "model.decoder.layer_norm.weight_merged_0": [
+   "model.decoder.layer_norm.weight",
+   false,
+   1.0
+  ],
+  "model.decoder.layer_norm.bias_merged_0": [
+   "model.decoder.layer_norm.bias",
+   false,
+   1.0
+  ],
+  "onnx::MatMul_1682_merged_0": [
+   "model.decoder.layers.0.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1683_merged_0": [
+   "model.decoder.layers.0.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2011_merged_0": [
+   "model.decoder.layers.0.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2024_merged_0": [
+   "model.decoder.layers.0.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1703_merged_0": [
+   "model.decoder.layers.0.encoder_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2026_merged_0": [
+   "model.decoder.layers.0.encoder_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2033_merged_0": [
+   "model.decoder.layers.0.encoder_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1715_merged_0": [
+   "model.decoder.layers.0.encoder_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2046_merged_0": [
+   "model.decoder.layers.0.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1717_merged_0": [
+   "model.decoder.layers.0.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1718_merged_0": [
+   "model.decoder.layers.1.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1719_merged_0": [
+   "model.decoder.layers.1.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1726_merged_0": [
+   "model.decoder.layers.1.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2069_merged_0": [
+   "model.decoder.layers.1.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2070_merged_0": [
+   "model.decoder.layers.1.encoder_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2071_merged_0": [
+   "model.decoder.layers.1.encoder_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2078_merged_0": [
+   "model.decoder.layers.1.encoder_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1751_merged_0": [
+   "model.decoder.layers.1.encoder_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2091_merged_0": [
+   "model.decoder.layers.1.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2092_merged_0": [
+   "model.decoder.layers.1.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1754_merged_0": [
+   "model.decoder.layers.2.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1755_merged_0": [
+   "model.decoder.layers.2.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1762_merged_0": [
+   "model.decoder.layers.2.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1774_merged_0": [
+   "model.decoder.layers.2.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2115_merged_0": [
+   "model.decoder.layers.2.encoder_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2116_merged_0": [
+   "model.decoder.layers.2.encoder_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2123_merged_0": [
+   "model.decoder.layers.2.encoder_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2135_merged_0": [
+   "model.decoder.layers.2.encoder_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2136_merged_0": [
+   "model.decoder.layers.2.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2137_merged_0": [
+   "model.decoder.layers.2.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2138_merged_0": [
+   "model.decoder.layers.3.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2139_merged_0": [
+   "model.decoder.layers.3.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1798_merged_0": [
+   "model.decoder.layers.3.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1810_merged_0": [
+   "model.decoder.layers.3.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2160_merged_0": [
+   "model.decoder.layers.3.encoder_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2161_merged_0": [
+   "model.decoder.layers.3.encoder_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2168_merged_0": [
+   "model.decoder.layers.3.encoder_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1823_merged_0": [
+   "model.decoder.layers.3.encoder_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2181_merged_0": [
+   "model.decoder.layers.3.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1825_merged_0": [
+   "model.decoder.layers.3.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2183_merged_0": [
+   "model.decoder.layers.4.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2184_merged_0": [
+   "model.decoder.layers.4.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1834_merged_0": [
+   "model.decoder.layers.4.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2204_merged_0": [
+   "model.decoder.layers.4.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2205_merged_0": [
+   "model.decoder.layers.4.encoder_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2206_merged_0": [
+   "model.decoder.layers.4.encoder_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2213_merged_0": [
+   "model.decoder.layers.4.encoder_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2225_merged_0": [
+   "model.decoder.layers.4.encoder_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1860_merged_0": [
+   "model.decoder.layers.4.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2227_merged_0": [
+   "model.decoder.layers.4.fc2.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1862_merged_0": [
+   "model.decoder.layers.5.self_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1863_merged_0": [
+   "model.decoder.layers.5.self_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2236_merged_0": [
+   "model.decoder.layers.5.self_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2249_merged_0": [
+   "model.decoder.layers.5.self_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2250_merged_0": [
+   "model.decoder.layers.5.encoder_attn.q_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2251_merged_0": [
+   "model.decoder.layers.5.encoder_attn.k_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2258_merged_0": [
+   "model.decoder.layers.5.encoder_attn.v_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_1895_merged_0": [
+   "model.decoder.layers.5.encoder_attn.out_proj.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2271_merged_0": [
+   "model.decoder.layers.5.fc1.weight",
+   true,
+   1.0
+  ],
+  "onnx::MatMul_2272_merged_0": [
+   "model.decoder.layers.5.fc2.weight",
+   true,
+   1.0
+  ]
+ }
+}
