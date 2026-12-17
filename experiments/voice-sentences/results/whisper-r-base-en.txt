@@ -1,0 +1,40 @@
+Loading weights:   0%|          | 0/245 [00:00<?, ?it/s]Loading weights:  22%|██▏       | 54/245 [00:00<00:00, 528.44it/s]Loading weights: 100%|██████████| 245/245 [00:00<00:00, 2187.98it/s]
+openai/whisper-base.en en: 695 sentences (1385 written forms)
+[transformers] Using custom `forced_decoder_ids` from the (generation) config. This is deprecated in favor of the `task` and `language` flags/config options.
+[transformers] Passing `generation_config` together with generation-related arguments=({'begin_suppress_tokens', 'suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+  ljs    free 24/60 | scored 57/60 | sure (margin>=2) 54, of them wrong 0 | time free 1.46s, scoring 7.50s
+      "move ten after seven" free="Move 10 off to 7." scored=move 10 7 (10.4)
+      "delete eight" free="Elite Eight." scored=delete 8 (9.1)
+      "on line eight change to six" free="Online 8 Change to 6." scored=change 8 6 (8.1)
+      "on line two change repeat to six" free="online to change repeat to six." scored=change 2 6 (6.9)
+      "on line four delete" free="online Finner Delete." scored=repeat (0.5)
+      "on line two insert repeat" free="online to insert repeat." scored=insert 2 repeat (3.0)
+      "on line seven insert step five" free="1-line 7-in-search, step 5." scored=insert 7 step 5 (3.5)
+      "delete nine" free="3.9" scored=delete 9 (4.6)
+  lilien free 7/60 | scored 51/60 | sure (margin>=2) 44, of them wrong 3 | time free 1.54s, scoring 7.55s
+      "left" free="Latt." scored=left (6.2)
+      "step five" free="Stick file." scored=step 5 (2.3)
+      "move ten after seven" free="Northern Esther 7." scored=move 10 7 (1.3)
+      "delete eight" free="Delete it." scored=repeat (2.6)
+      "on line eight change to six" free="On one, it changed the six." scored=change 8 6 (4.8)
+      "on line two change repeat to six" free="Online pull change, repeat the six." scored=change 2 6 (3.2)
+      "on line four delete" free="On the line for the lead." scored=delete 4 (7.1)
+      "on line two insert repeat" free="Online to insert the beat." scored=insert 2 repeat (4.6)
+  david  free 32/60 | scored 60/60 | sure (margin>=2) 60, of them wrong 0 | time free 1.33s, scoring 7.81s
+      "delete eight" free="Delete it" scored=delete 8 (7.1)
+      "on line eight change to six" free="Online 8 Change to 6" scored=change 8 6 (9.6)
+      "on line two change repeat to six" free="Online 2 change repeat to 6" scored=change 2 6 (10.1)
+      "on line four delete" free="Online for Delete" scored=delete 4 (9.2)
+      "on line two insert repeat" free="Online to insert repeat" scored=insert 2 repeat (9.4)
+      "on line seven insert step five" free="Online 7 insert step 5" scored=insert 7 step 5 (8.1)
+      "on line four change to eight" free="Online 4 Change to 8" scored=change 4 8 (6.8)
+      "on line three change step to four" free="Online 3 Change Step 2-4" scored=change 3 4 (8.0)
+  zira   free 30/60 | scored 60/60 | sure (margin>=2) 60, of them wrong 0 | time free 1.35s, scoring 7.73s
+      "on line eight change to six" free="Online 8 Change to 6." scored=change 8 6 (10.1)
+      "on line two change repeat to six" free="Online 2 change repeat to 6." scored=change 2 6 (10.1)
+      "on line four delete" free="Online for Delete" scored=delete 4 (9.4)
+      "on line two insert repeat" free="Online 2 insert repeat." scored=insert 2 repeat (9.0)
+      "on line seven insert step five" free="Online 7 in third step 5." scored=insert 7 step 5 (7.6)
+      "on line four change to eight" free="Online 4 Change to 8" scored=change 4 8 (7.5)
+      "on line three change step to four" free="Online 3 Change Step to 4" scored=change 3 4 (9.1)
+      "on line five delete" free="Online 5 Delete" scored=delete 5 (9.3)

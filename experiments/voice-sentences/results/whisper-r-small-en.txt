@@ -1,0 +1,21 @@
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights:   4%|▍         | 20/479 [00:00<00:02, 198.92it/s]Loading weights:   8%|▊         | 40/479 [00:00<00:03, 146.14it/s]Loading weights:  12%|█▏        | 56/479 [00:00<00:02, 142.56it/s]Loading weights:  15%|█▍        | 71/479 [00:00<00:02, 140.76it/s]Loading weights:  20%|██        | 98/479 [00:00<00:02, 174.04it/s]Loading weights:  24%|██▍       | 116/479 [00:00<00:02, 136.52it/s]Loading weights: 100%|██████████| 479/479 [00:00<00:00, 535.15it/s]
+openai/whisper-small en: 695 sentences (1385 written forms)
+[transformers] Passing `generation_config` together with generation-related arguments=({'begin_suppress_tokens', 'suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+  ljs    free 27/60 | scored 52/60 | sure (margin>=2) 54, of them wrong 4 | time free 4.29s, scoring 26.02s
+      "move ten after seven" free="Move 10 of to 7." scored=move 10 7 (8.2)
+      "on line eight change to six" free="online 8 change to 6." scored=change 8 6 (8.5)
+      "on line two change repeat to six" free="online to change repeat to six." scored=change 2 6 (7.1)
+      "on line four delete" free="On the line, finna delete." scored=right (2.3)
+      "on line two insert repeat" free="online to insert repeat." scored=repeat (0.8)
+      "on line seven insert step five" free="Online 7 Insert Step 5." scored=insert 7 step 5 (4.6)
+      "delete nine" free="The following week, the" scored=delete 9 (5.6)
+      "on line four change to eight" free="online Fibre Change to 8." scored=change 5 8 (0.8)
+  lilien free 10/60 | scored 51/60 | sure (margin>=2) 47, of them wrong 2 | time free 3.35s, scoring 22.47s
+      "step five" free="Stay tuned." scored=step 5 (3.8)
+      "change five to two" free="Change fast at home." scored=change 5 2 (1.8)
+      "move ten after seven" free="Move then after 7." scored=move 10 7 (5.5)
+      "delete eight" free="Deletant." scored=delete 10 (0.1)
+      "on line eight change to six" free="Online at change.6" scored=change 8 6 (1.9)
+      "on line two change repeat to six" free="Online, the change, vp.tasix." scored=right (4.9)
+      "on line four delete" free="On the line 4 delete." scored=delete 4 (7.7)
+      "on line two insert repeat" free="online to insert repeat." scored=insert 2 repeat (4.9)

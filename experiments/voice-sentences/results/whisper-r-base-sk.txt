@@ -1,0 +1,30 @@
+Loading weights:   0%|          | 0/245 [00:00<?, ?it/s]Loading weights: 100%|██████████| 245/245 [00:00<00:00, 3582.88it/s]
+kinit/whisper-base-sk sk: 977 sentences (1949 written forms)
+[transformers] Passing `generation_config` together with generation-related arguments=({'begin_suppress_tokens', 'suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+  lili   free 2/80 | scored 65/80 | sure (margin>=2) 64, of them wrong 5 | time free 1.54s, scoring 9.74s
+      "vpravo" free="stavu." scored=vľavo (1.2)
+      "krok päť" free="trukpeť" scored=krok 5 (1.7)
+      "zmeň osem na šesť" free="Zmení osemná šesť." scored=change 8 6 (9.3)
+      "presuň päť za sedem" free="Taj sa opäť za sedem." scored=move 5 7 (2.5)
+      "vymaž dva" free="Mimoškna." scored=vpravo (2.7)
+      "na riadku tri zmeň na osem" free="Nariadku 3 zmeny - Násem" scored=change 3 8 (8.4)
+      "na riadku deväť zmeň opakuj na deväť" free="Naviatku 9 zmeny, opakuj na 9." scored=change 9 9 (10.8)
+      "na riadku štyri vymaž" free="Nariadku štyri vy máš." scored=delete 4 (9.4)
+  child  free 1/80 | scored 62/80 | sure (margin>=2) 64, of them wrong 9 | time free 1.82s, scoring 11.96s
+      "vpravo" free="stav" scored=krok (1.4)
+      "krok päť" free="ťoknéď" scored=krok (0.5)
+      "zmeň osem na šesť" free="Zmenej osemnáš šesť." scored=change 8 6 (6.2)
+      "presuň päť za sedem" free="tajšou 5 za 7" scored=opakuj (4.2)
+      "vymaž dva" free="Mimošlé." scored=vpravo (5.1)
+      "na riadku tri zmeň na osem" free="V nariadku 3/8" scored=change 3 8 (9.2)
+      "na riadku deväť zmeň opakuj na deväť" free="Nariadku 9 smeň opakujú na 9." scored=change 9 9 (8.7)
+      "na riadku štyri vymaž" free="Nariadku 4, vy máš." scored=delete 4 (8.7)
+  ljs    free 0/80 | scored 14/80 | sure (margin>=2) 33, of them wrong 21 | time free 1.67s, scoring 8.51s
+      "vpravo" free="ekonáhre" scored=krok (1.1)
+      "krok päť" free="chrbkejča." scored=krok (3.8)
+      "zmeň osem na šesť" free="smer a sedná šestr." scored=krok (1.9)
+      "presuň päť za sedem" free="koreštúpe, že zásadu." scored=krok (4.2)
+      "vymaž dva" free="výmer špev." scored=delete 2 (1.6)
+      "na riadku tri zmeň na osem" free="nariadku to ísť, mňa násil." scored=opakuj (1.3)
+      "na riadku deväť zmeň opakuj na deväť" free="nariadku kde nebude dnes mapecký neádebit." scored=krok (3.3)
+      "na riadku štyri vymaž" free="na aieď kustili výmš" scored=opakuj (0.1)

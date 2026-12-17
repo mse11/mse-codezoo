@@ -1,0 +1,30 @@
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights:   4%|▍         | 19/479 [00:00<00:02, 186.16it/s]Loading weights:  10%|▉         | 46/479 [00:00<00:01, 227.49it/s]Loading weights:  14%|█▍        | 69/479 [00:00<00:01, 226.51it/s]Loading weights:  19%|█▉        | 92/479 [00:00<00:02, 178.83it/s]Loading weights:  23%|██▎       | 112/479 [00:00<00:02, 160.99it/s]Loading weights:  27%|██▋       | 129/479 [00:00<00:02, 158.56it/s]Loading weights:  30%|███       | 146/479 [00:00<00:02, 152.09it/s]Loading weights:  34%|███▍      | 162/479 [00:00<00:02, 146.53it/s]Loading weights: 100%|██████████| 479/479 [00:00<00:00, 479.92it/s]
+kinit/whisper-small-sk en: 695 sentences (1385 written forms)
+[transformers] Passing `generation_config` together with generation-related arguments=({'begin_suppress_tokens', 'suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+  ljs    free 22/60 | scored 41/60 | sure (margin>=2) 39, of them wrong 6 | time free 4.41s, scoring 19.61s
+      "delete eight" free="Lead eight." scored=right (0.9)
+      "on line eight change to six" free="Online eight changed to six." scored=change 8 6 (8.2)
+      "on line two change repeat to six" free="Online two change repeat to six." scored=change 2 6 (7.8)
+      "on line four delete" free="Online, finner delete." scored=right (1.0)
+      "on line two insert repeat" free="Online, two inserf repeat." scored=insert 2 repeat (7.5)
+      "on line seven insert step five" free="Online seven, install step five." scored=step 5 (4.5)
+      "delete nine" free="Line 9." scored=delete 9 (0.4)
+      "on line four change to eight" free="Online, remember change to eight." scored=left (1.8)
+  lilien free 4/60 | scored 26/60 | sure (margin>=2) 29, of them wrong 8 | time free 3.75s, scoring 15.26s
+      "left" free="Less." scored=left (3.9)
+      "step five" free="It's the file." scored=step 5 (3.6)
+      "move ten after seven" free="Move them at the seven." scored=step 7 (0.4)
+      "delete eight" free="Deleted." scored=right (4.0)
+      "on line eight change to six" free="Online, it changed to six." scored=change 8 6 (2.8)
+      "on line two change repeat to six" free="Online to change the six." scored=right (0.5)
+      "on line four delete" free="Online for the lead." scored=delete 4 (4.5)
+      "on line two insert repeat" free="Online to Insetwapid." scored=left (2.1)
+  david  free 25/60 | scored 50/60 | sure (margin>=2) 46, of them wrong 4 | time free 2.89s, scoring 15.43s
+      "delete eight" free="Deleted." scored=right (2.5)
+      "on line eight change to six" free="Online eight changed to six." scored=change 8 6 (7.8)
+      "on line two change repeat to six" free="Online two change repeat to six." scored=change 2 6 (8.7)
+      "on line four delete" free="Online for delete." scored=delete 4 (7.7)
+      "on line two insert repeat" free="Online to install it again." scored=insert 2 repeat (3.7)
+      "on line seven insert step five" free="Online 7 inserts step five." scored=insert 7 step 5 (2.0)
+      "change eight to eight" free="Change aid to aid." scored=change 8 8 (3.6)
+      "delete nine" free="Delete nine." scored=right (1.7)

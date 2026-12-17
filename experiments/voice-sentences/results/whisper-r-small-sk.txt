@@ -1,0 +1,12 @@
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights:   4%|▍         | 18/479 [00:00<00:02, 154.90it/s]Loading weights:  10%|▉         | 46/479 [00:00<00:02, 214.50it/s]Loading weights:  14%|█▍        | 68/479 [00:00<00:02, 189.56it/s]Loading weights:  24%|██▎       | 113/479 [00:00<00:01, 280.48it/s]Loading weights:  30%|██▉       | 143/479 [00:00<00:01, 217.25it/s]Loading weights:  35%|███▌      | 168/479 [00:00<00:01, 174.27it/s]Loading weights:  42%|████▏     | 202/479 [00:00<00:01, 210.86it/s]Loading weights: 100%|██████████| 479/479 [00:01<00:00, 478.61it/s]
+kinit/whisper-small-sk sk: 977 sentences (1949 written forms)
+[transformers] Passing `generation_config` together with generation-related arguments=({'begin_suppress_tokens', 'suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+  lili   free 11/80 | scored 72/80 | sure (margin>=2) 72, of them wrong 2 | time free 4.20s, scoring 39.60s
+      "vpravo" free="stavu" scored=vpravo (7.3)
+      "krok päť" free="truktyť" scored=krok (0.3)
+      "zmeň osem na šesť" free="Zmej 8 na 6." scored=change 8 6 (7.5)
+      "presuň päť za sedem" free="Tak som 5 za 7." scored=move 5 7 (2.7)
+      "vymaž dva" free="Mimeš dva." scored=delete 2 (8.2)
+      "na riadku tri zmeň na osem" free="na riadku tri zmeny na osem" scored=change 3 8 (7.3)
+      "na riadku deväť zmeň opakuj na deväť" free="Na viatku deväť zmeň, opakuj na deväť." scored=change 9 9 (6.7)
+      "na riadku tri vlož vľavo" free="na riadku tri vošveľa" scored=insert 3 vpravo (1.3)
