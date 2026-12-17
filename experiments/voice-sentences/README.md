@@ -84,10 +84,13 @@ Measured on the developer's desktop computer (8 threads; AMD RDNA 2 graphics), C
 | Processor | 8-bit, 77 MB | lili | **74** | 1 | 15 + 28 + 406 ms ≈ **0.45 s** |
 | Processor | 8-bit, 77 MB | lili higher and faster | **67** | 6 | 16 + 27 + 391 ms ≈ 0.43 s |
 | Graphics card | full size, 290 MB | lili (10 only) | 6 of 10 | 0 | 13 + 65 + 508 ms |
+| Processor, scored ÷ √length | 8-bit, 77 MB | lili | **77** | 1 | 13 + 18 + 334 ms ≈ **0.36 s** |
+| Processor, scored ÷ √length | 8-bit, 77 MB | lili higher and faster | **74** | 3 | 11 + 17 + 330 ms |
+| Processor, scored ÷ √length | 8-bit, 77 MB | English voice reading Slovak | 46 | 14 | 13 + 17 + 339 ms |
 
 - On this computer the graphics card doesn't help: with Whisper's full 30 s the encoder took 0.75 s there (also OpenAI's own file, also half precision), and even with the short input the many small decoder runs are slower than on the processor. Other graphics cards may differ.
 - Before batching and the short input, the processor took about 1.5 s a sentence; the full 30 s on the processor took 0.26 s for the encoder alone.
-- The child-like voice's mistakes are mostly the beginning being lost: "na riadku 8 vlož krok 1" → "krok 1". A sentence that explains only part of the speech should be penalised; not tried yet.
+- **The lost beginning, fixed:** at first the child-like voice's mistakes were mostly the beginning being lost ("na riadku 8 vlož krok 1" → "krok 1"): a sentence's score is a sum of negative numbers, so a short one wins by having fewer words. Now each sentence's score is divided by the square root of its length in tokens, and beams are cut by that score too. Python (`ort_len` runs, 8-bit, speech + 1.5 s): plain 73 → 76, child-like 68 → 74, English voice reading Slovak 19 → 40; dividing by the whole length was a little worse (76, 74, 37). The mistakes left are numbers that sound alike ("päť" → 9 or 2) and "vľavo"/"vpravo".
 - Not measured: real voices (the page has "Hold and say a sentence"), tablets, English.
 
 `real.mjs` is the single-word measurement of the ready-made examples (see the plan, V2b).

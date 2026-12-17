@@ -16,6 +16,20 @@ const WIDTH = 8; // beams
 // the encoder gets the speech and this much quiet after it, not Whisper's whole 30 s: faster, and
 // more often right (measured: 73 and 68 of 80 instead of 67 and 60)
 const QUIET_AFTER = 1.5;
+// A sentence's score is divided by the square root of its length in tokens: otherwise a short
+// sentence wins just by having fewer words ("na riadku 8 vlož krok 1" -> "krok 1"). Measured:
+// 76 and 74 of 80 instead of 73 and 68.
+const norm = (score, length) => score / Math.sqrt(length);
+const CUT = 4; // a beam further below the best finished sentence than this (normalised) stops
+
+// the best sentence, and how far ahead of the next one with another meaning it is (in whole-
+// sentence units, as before)
+function result(done, ms, runs) {
+  const ranked = done.map((d) => ({ ...d, value: norm(d.score, d.length) })).sort((a, b) => b.value - a.value);
+  const winner = ranked[0];
+  const next = ranked.find((d) => d.meaning !== winner.meaning);
+  return { meaning: winner.meaning, margin: next ? (winner.value - next.value) * Math.sqrt(winner.length) : 99, ms, runs };
+}
 let enc = null;
 let dec = null;
 let reorder = null; // gathers the decoder's memory by beam, on the graphics card
@@ -97,7 +111,7 @@ async function chooseBatched(hidden, t0, t1, t2) {
   let past = names("present", "decoder").map((n) => out[n]);
   const vocab = out.logits.dims[2];
   const rowOf = (logits, slot, length) => logSoftmax(logits.data.subarray(((slot + 1) * length - 1) * vocab, (slot + 1) * length * vocab));
-  let beams = [{ score: 0, node: tree, logp: rowOf(out.logits, 0, prefix.length) }];
+  let beams = [{ score: 0, length: 0, node: tree, logp: rowOf(out.logits, 0, prefix.length) }];
   const done = [];
   let runs = 1;
   while (beams.length) {
@@ -105,13 +119,13 @@ async function chooseBatched(hidden, t0, t1, t2) {
     beams.forEach((beam, slot) => {
       for (const [t, child] of beam.node) {
         const score = beam.score + beam.logp(t);
-        if (t === end) done.push({ score, meaning: child.meaning });
-        else grown.push({ score, t, node: child, slot });
+        if (t === end) done.push({ score, length: beam.length + 1, meaning: child.meaning });
+        else grown.push({ score, length: beam.length + 1, t, node: child, slot });
       }
     });
     grown.sort((a, b) => b.score - a.score);
-    const best = done.reduce((m, d) => Math.max(m, d.score), -Infinity);
-    const kept = grown.slice(0, W).filter((g) => g.score > best - 8);
+    const best = done.reduce((m, d) => Math.max(m, norm(d.score, d.length)), -Infinity);
+    const kept = grown.slice(0, W).filter((g) => norm(g.score, g.length) > best - CUT);
     if (!kept.length) break;
     const pad = (list) => [...list, ...Array(W - list.length).fill(list[0])];
     const index = pad(kept.map((g) => g.slot));
@@ -124,14 +138,11 @@ async function chooseBatched(hidden, t0, t1, t2) {
     out = await dec.run(step);
     for (const t of past) t.dispose?.();
     past = names("present", "decoder").map((n) => out[n]);
-    beams = kept.map((g, slot) => ({ score: g.score, node: g.node, logp: rowOf(out.logits, slot, 1) }));
+    beams = kept.map((g, slot) => ({ score: g.score, length: g.length, node: g.node, logp: rowOf(out.logits, slot, 1) }));
     runs++;
   }
   for (const t of [...past, ...cross]) t.dispose?.();
-  done.sort((a, b) => b.score - a.score);
-  const winner = done[0];
-  const next = done.find((d) => d.meaning !== winner.meaning);
-  return { meaning: winner.meaning, margin: next ? winner.score - next.score : 99, ms: { mel: t1 - t0, encoder: t2 - t1, choose: performance.now() - t2 }, runs };
+  return result(done, { mel: t1 - t0, encoder: t2 - t1, choose: performance.now() - t2 }, runs);
 }
 
 async function choose({ sound }) {
@@ -149,7 +160,7 @@ async function choose({ sound }) {
   const first = await run([s["<|startoftranscript|>"], s["<|sk|>"], s["<|transcribe|>"], s["<|notimestamps|>"]], hidden, null, null);
   const cross = first.cross;
   const end = s["<|endoftext|>"];
-  let beams = [{ score: 0, node: tree, state: first }];
+  let beams = [{ score: 0, length: 0, node: tree, state: first }];
   const done = [];
   let runs = 1;
   while (beams.length) {
@@ -157,27 +168,23 @@ async function choose({ sound }) {
     for (const beam of beams) {
       for (const [t, child] of beam.node) {
         const score = beam.score + beam.state.logp(t);
-        if (t === end) done.push({ score, meaning: child.meaning });
-        else grown.push({ score, t, node: child, parent: beam });
+        if (t === end) done.push({ score, length: beam.length + 1, meaning: child.meaning });
+        else grown.push({ score, length: beam.length + 1, t, node: child, parent: beam });
       }
     }
     grown.sort((a, b) => b.score - a.score);
-    const best = done.reduce((m, d) => Math.max(m, d.score), -Infinity);
-    const kept = grown.slice(0, WIDTH).filter((g) => g.score > best - 8);
+    const best = done.reduce((m, d) => Math.max(m, norm(d.score, d.length)), -Infinity);
+    const kept = grown.slice(0, WIDTH).filter((g) => norm(g.score, g.length) > best - CUT);
     beams = [];
     for (const g of kept) {
-      beams.push({ score: g.score, node: g.node, state: await run([g.t], hidden, g.parent.state.past, cross) });
+      beams.push({ score: g.score, length: g.length, node: g.node, state: await run([g.t], hidden, g.parent.state.past, cross) });
       runs++;
     }
   }
   for (const tensor of made) tensor.dispose?.();
   hidden.dispose?.();
   made = [];
-  done.sort((a, b) => b.score - a.score);
-  const winner = done[0];
-  const next = done.find((d) => d.meaning !== winner.meaning);
-  const t3 = performance.now();
-  return { meaning: winner.meaning, margin: next ? winner.score - next.score : 99, ms: { mel: t1 - t0, encoder: t2 - t1, choose: t3 - t2 }, runs };
+  return result(done, { mel: t1 - t0, encoder: t2 - t1, choose: performance.now() - t2 }, runs);
 }
 
 let queue = Promise.resolve();
