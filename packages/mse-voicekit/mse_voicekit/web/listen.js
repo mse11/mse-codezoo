@@ -2,7 +2,8 @@
 // until it is switched off, and each single word said between two pauses is handed on.
 //
 // Only the last moment of sound is kept in memory, and only to find where a word begins.
-// Talking (anything longer than LONGEST) is not a command: it is thrown away unheard.
+// Talking (anything longer than the longest command) is not a command: it is thrown away unheard.
+// A whole sentence (whisper.js) is let be longer, and a pause in it a little longer too.
 import { RATE } from "./compare.js";
 
 const PIECE = 0.02; // seconds, as listen-worklet.js sends them
@@ -10,11 +11,15 @@ const BEFORE = 25; // pieces kept from before the word (0.5 s): a soft first sou
 const START = 3; // this many loud pieces in a row begin a word
 const PAUSE = 25; // this many quiet ones end it (0.5 s)
 const LONGEST = 125; // 2.5 s
+// for whole sentences: "na riadku dvanásť vlož opakuj päť" takes about 3 s, said slowly 5
+export const SENTENCE = { longest: 6, pause: 0.7 };
 const MEMORY = 150; // how loud the room is goes by the last 3 s
 
 // Finds words in a stream of pieces. push(piece) -> a word's sound (Float32Array), or null.
-// No microphone in here.
-export function createWordFinder() {
+// No microphone in here. longest, pause: in seconds (default: one word's).
+export function createWordFinder({ longest = LONGEST * PIECE, pause = PAUSE * PIECE } = {}) {
+  const most = Math.round(longest / PIECE);
+  const rest = Math.round(pause / PIECE);
   let recent = []; // how loud the last pieces were
   let before = [];
   let word = null; // the pieces of the word being said
@@ -43,13 +48,13 @@ export function createWordFinder() {
         return null;
       }
       // past the longest word the sound itself is dropped, and only the pause is waited for
-      if (word.length <= LONGEST) word.push(piece);
+      if (word.length <= most) word.push(piece);
       quiet = level > Math.max(room * 2, 0.004) ? 0 : quiet + 1;
-      if (quiet < PAUSE) return null;
+      if (quiet < rest) return null;
       const said = word;
       word = null;
       loud = 0;
-      if (said.length > LONGEST) return null;
+      if (said.length > most) return null;
       const sound = new Float32Array(said.length * piece.length);
       said.forEach((p, i) => sound.set(p, i * piece.length));
       return sound;
@@ -59,13 +64,15 @@ export function createWordFinder() {
 
 // The microphone with a word finder. {on, start(), stop()}; heard(sound) gets each word,
 // changed({on, speaking, problem}) is told whenever what the person should see changes; a
-// problem is "gone" (unplugged, or the permission taken back) or an Error.
-export function createListener({ heard, changed }) {
+// problem is "gone" (unplugged, or the permission taken back) or an Error. limits: how long a
+// command may be ({longest, pause}, as createWordFinder), taken at each start.
+export function createListener({ heard, changed, limits = {} }) {
   let context = null;
   let stream = null;
   let turn = 0; // a stop while the microphone is still starting wins
   const listener = {
     on: false, // what the person chose; the microphone itself rests while the page is hidden
+    limits,
     async start() {
       listener.on = true;
       await open();
@@ -95,7 +102,7 @@ export function createListener({ heard, changed }) {
       if (mine !== turn) return;
       await context.resume();
       const pieces = new AudioWorkletNode(context, "pieces", { numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
-      const finder = createWordFinder();
+      const finder = createWordFinder(listener.limits);
       let speaking = false;
       pieces.port.onmessage = ({ data }) => {
         if (mine !== turn) return;

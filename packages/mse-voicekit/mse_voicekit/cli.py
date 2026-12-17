@@ -8,7 +8,7 @@ from pathlib import Path
 
 import click
 
-from mse_voicekit import __version__, model
+from mse_voicekit import __version__, model, sentences
 from mse_voicekit import words as word_lists
 
 WordFile = click.Path(exists=True, dir_okay=False, path_type=Path)
@@ -96,11 +96,23 @@ def check(files: tuple[Path, ...]) -> None:
     type=click.Path(exists=True, file_okay=False, path_type=Path),
     help="Copy the files from this folder when they are there, instead of the internet.",
 )
-def download(source: Path | None) -> None:
+@click.option(
+    "--sentences",
+    "languages",
+    multiple=True,
+    type=click.Choice(sorted(sentences.LANGUAGES)),
+    help="Also make the model for whole sentences in this language (repeat for several): "
+    "about 300 MB fetched, 80 MB kept.",
+)
+def download(source: Path | None, languages: tuple[str, ...]) -> None:
     """Get the speech model ahead of time (about 480 MB, once)."""
-    if not model.missing():
+    if model.missing():
+        _need_model(source)
+    else:
         model.write_manifest()
-        click.echo(f"Already there: {model.home()}")
-        return
-    _need_model(source)
+    for language in languages:
+        try:
+            sentences.prepare(language, click.echo, source)
+        except model.DownloadError as exc:
+            raise click.ClickException(str(exc)) from None
     click.echo(f"Ready in {model.home()}")

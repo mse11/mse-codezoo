@@ -34,7 +34,7 @@ class Handler(SimpleHTTPRequestHandler):
     def translate_path(self, path: str) -> str:
         target = Path(super().translate_path(path))
         first, *rest = target.relative_to(WEB_DIR).parts or ("",)
-        if first in ("model", "runtime"):  # outside the package: they are downloaded
+        if first in ("model", "runtime", "sentences"):  # outside the package: downloaded
             return str(model.folder(first).joinpath(*rest))
         return str(target)
 

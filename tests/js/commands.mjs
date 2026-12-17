@@ -42,6 +42,7 @@ function pretend(keys = ["step", "turn_left", "grab", "for_range"]) {
     goElse: () => rows.some((row) => row.key === "if"),
     at: (line) => rows[line - 1]?.id ?? null,
     goAfter: (id) => Boolean(log.push(`after ${id}`)),
+    goBefore: (id) => Boolean(log.push(`before ${id}`)),
     goInside: () => Boolean(log.push("inside")),
     goOutside: () => false,
     move: (id, to, { inside = false } = {}) => Boolean(log.push(`${id} ${inside ? "into" : "after"} ${to}`)),
@@ -92,5 +93,27 @@ out.parse = {
   out.question.changed = [say("change", "1", "here").text, log.at(-1)];
   out.question.elseAfter = say("else").ok;
   out.question.text = [say("step", '"Hi').ok, commands.allowed().includes("guard")];
+}
+{
+  // whole sentences: the ones that make sense now, and what each stands for
+  const { say, log, commands } = pretend(["step", "turn_left", "for_range", "if", "while", "is_blocked", "not"]);
+  say("step", "left", "repeat");
+  const meaning = (lang, texts) => {
+    const all = commands.sentences(lang);
+    return texts.map((text) => all.find((one) => one.text === text)?.ids ?? null);
+  };
+  out.sentences = {
+    sk: meaning("sk", [
+      "na riadku 3 zmeň na 4", "na riadku tri zmeň opakuj na štyri", "zmeň 1 na desať", "na riadku 2 zmeň na 4",
+      "presuň jedna za 3", "presuň 1 do 3", "na riadku 1 vlož vľavo", "na riadku 2 vlož krok päť", "vymaž dva",
+      "na riadku 4 vymaž", "krok 3", "opakuj 5 krát", "ak nie zatarasené", "kým zatarasené", "späť", "inak", "vľavo",
+    ]),
+    en: meaning("en", ["on line 3 change repeat to four", "move 1 into 3", "on line 1 insert left", "delete line 2", "if not blocked"]),
+    count: commands.sentences("sk").length,
+    unique: new Set(commands.sentences("sk").map((one) => one.text)).size,
+  };
+  out.sentences.inserted = [say("insert").text, say("2").text, log.at(-1), say("step").ok];
+  say("run");
+  out.sentences.playing = commands.sentences("sk");
 }
 console.log(JSON.stringify(out));

@@ -27,7 +27,12 @@ def register_commands(cli: Any) -> None:
 def register_web(register: Any) -> None:
     register(
         "voice-commands",
-        {"": WEB_DIR, "model": model.folder("model"), "runtime": model.folder("runtime")},
+        {
+            "": WEB_DIR,
+            "model": model.folder("model"),
+            "runtime": model.folder("runtime"),
+            "sentences": model.folder("sentences"),
+        },
         module="codezoo.js",
         headers=HEADERS,
     )

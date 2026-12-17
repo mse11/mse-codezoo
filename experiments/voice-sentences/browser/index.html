@@ -9,6 +9,11 @@
     #talk { font-size: 1.2rem; padding: .8rem 1.6rem; }
     #talk.on { background: #c0392b; color: #fff; }
     pre { background: #f3f3f3; padding: .6rem; white-space: pre-wrap; }
+    #rec { border: 2px solid #ddd; border-radius: .6rem; padding: .8rem 1rem; }
+    #rec[hidden] { display: none; }
+    #say { font-size: 1.8rem; margin: .4rem 0 .8rem; }
+    #hold { font-size: 1.2rem; padding: .8rem 1.6rem; }
+    #hold.on { background: #c0392b; color: #fff; }
     .row { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; margin: .6rem 0; }
   </style>
 </head>
@@ -26,8 +31,27 @@
     <span id="heard"></span>
   </div>
   <p>Try: „zmeň dva na štyri“, „na riadku tri vlož vľavo“, „na riadku jedna zmeň krok na päť“, „vymaž tri“, „presuň päť za sedem“, „krok tri“.</p>
+  <h2>Record your voice</h2>
+  <p>Read the test sentences aloud, one at a time. Each one is saved as <code>a/sk-VOICE-N.wav</code> in the sounds folder; then run the test below with the same voice name. Hold the button or the space bar while you read, let go when you finish; ← and → move between sentences.</p>
   <div class="row">
-    <label>Test voice <select id="voice"><option>lili</option><option>child</option><option>ljs</option></select></label>
+    <label>Voice name <input id="voice" list="voices" value="me" size="10" pattern="[a-z0-9]{1,20}" title="small letters and digits"></label>
+    <datalist id="voices"><option>me</option><option>lili</option><option>child</option><option>ljs</option></datalist>
+    <button id="rec-start">Start recording</button>
+  </div>
+  <div id="rec" hidden>
+    <div>Sentence <b id="rec-at"></b> of <span id="rec-of"></span> <span id="rec-have"></span></div>
+    <div id="say"></div>
+    <div class="row">
+      <button id="hold">Hold and read it</button>
+      <button id="back">← Back</button>
+      <button id="skip">Next →</button>
+      <button id="listen" disabled>Listen</button>
+    </div>
+  </div>
+  <div id="rec-status"></div>
+  <h2>Test</h2>
+  <div class="row">
+    <span>Uses the voice name above: lili, child and ljs are computer voices.</span>
     <label>Sentences <select id="count"><option>10</option><option selected>80</option></select></label>
     <button id="test" disabled>Run the test sentences</button>
   </div>

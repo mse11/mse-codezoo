@@ -11,6 +11,13 @@ This product includes or downloads third-party work with its own licences:
   Labs, converted for the browser by Robert Wittams; downloaded with `mse-voicekit download`,
   not included
 - ONNX Runtime Web 1.31.1 (MIT), downloaded in the same way
+- for whole sentences (`mse-voicekit download --sentences`), downloaded and changed on the
+  computer, not included: KInIT's Slovak Whisper, kinit/whisper-base-sk (Apache-2.0), by the
+  Kempelen Institute of Intelligent Technologies; OpenAI's Whisper base and base.en
+  (Apache-2.0) as ONNX files from onnx-community; their tokenizers. mse_voicekit/
+  whisper_sk_map.json says where each of KInIT's weights goes in those files
+- mse_voicekit/web/whisper/mel80.bin: Whisper's sound filters (from its feature extractor,
+  Apache-2.0)
 - ready-made examples of its words (mse_voicekit/web/examples/): the speech model's notes
   about the words as two Piper voices said them, not the sound. Slovak voice "lili": its
   recordings are CC0; it was fine-tuned from a voice trained on Hi-Fi TTS (reader 92, Cori

@@ -75,7 +75,14 @@ A test page that runs the converted Slovak model in a worker, with mse-voicekit'
 - `grammar.js`, `tokens-sk.json`: the sentences as tokens, joined from each word's tokens (a sentence's tokens are exactly its words' tokens joined), so the browser needs no tokenizer.
 - `whisper-worker.js`: encoder once, then a beam search (8 beams) that may only follow the tree of allowed sentences. All beams go through the decoder together, one run per token (12 runs a sentence); `reorder.onnx` (made by `gather.py`) reorders the decoder's memory between runs.
 - **The encoder gets only the speech plus 1.5 s of quiet** (`convert/shorten.py` lets it take less than Whisper's 30 s). That made it about 10 times faster and *more* accurate (Python: 73 and 68 of 80 instead of 67 and 60), and it made the confident mistakes rarer.
-- `serve.py MODEL_FOLDER SOUNDS_FOLDER` serves it on http://localhost:8796 with the headers that let WebAssembly use threads. The model files are the ones `convert/` makes (`sk-encoder_model_int8pc_short.onnx`, `sk-decoder_model_merged_int8pc.onnx`).
+- `serve.py MODEL_FOLDER SOUNDS_FOLDER` serves it on http://localhost:8796 with the headers that let WebAssembly use threads. From the repository folder:
+
+  ```
+  uv run --no-sync python experiments/voice-sentences/browser/serve.py experiments/voice-sentences/models experiments/voice-sentences/sounds
+  ```
+
+  `models/` holds the two 8-bit files from `convert/` and `sounds/` the test sounds from `wavgen.mjs`; git ignores both.
+- Record mode: the page shows the 80 test sentences one at a time; you hold the button (or the space bar) while you read one, and `serve.py` saves it as `SOUNDS_FOLDER/a/sk-VOICE-N.wav`. Each one is checked straight away when the model is loaded; then the test runs on your voice like on the computer voices (sentences not recorded are left out). Open it in Chrome or Edge: the app's browser pane gives no microphone. `sounds/` is a good SOUNDS_FOLDER: git ignores it, so recordings of people's voices stay on the computer. The model files are the ones `convert/` makes (`sk-encoder_model_int8pc_short.onnx`, `sk-decoder_model_merged_int8pc.onnx`).
 
 Measured on the developer's desktop computer (8 threads; AMD RDNA 2 graphics), Chrome, Dec 17, 2026:
 

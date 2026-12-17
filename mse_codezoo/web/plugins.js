@@ -16,6 +16,8 @@
 //       tools                 the place in the bar for the plugin's own buttons
 //       allowed()             the ids of the commands that make sense now
 //       say([id, …])          do them; a promise of {ok, text}
+//       sentences()           whole sentences that make sense now: [{text, ids}], in the page's language
+//       saySentence([id, …])  do a heard sentence's ids, whatever a word left open before
 //       tell({ok, text, quiet})  show something in the bar (quiet: never read it aloud)
 //       quietFor()            milliseconds since the game itself last spoke
 
@@ -46,7 +48,7 @@ export async function loadPlugins(page) {
 const pick = (text) => (typeof text === "string" ? text : text?.[lang()] ?? text?.en ?? "");
 
 function toolsFor(name, { commands, player }) {
-  const { show, tools, allowed, say, tell, quietFor } = commands;
+  const { show, tools, allowed, say, sentences, saySentence, tell, quietFor } = commands;
   return {
     lang,
     player: () => player()?.id ?? "guest",
@@ -54,7 +56,7 @@ function toolsFor(name, { commands, player }) {
       for (const event of ["codezoo-player", "codezoo-lang"]) window.addEventListener(event, () => call());
     },
     onPlayerRemoved: (call) => window.addEventListener("codezoo-player-removed", ({ detail }) => call(detail)),
-    commands: { show, tools, allowed, say, tell, quietFor },
+    commands: { show, tools, allowed, say, sentences, saySentence, tell, quietFor },
     addForGrownUps({ title, text, player: fill }) {
       const section = document.createElement("section");
       section.dataset.plugin = name;

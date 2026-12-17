@@ -62,6 +62,12 @@ export function setupCommandBar({ editor, runner, settled }) {
   return {
     say,
     allowed: () => commands.allowed(),
+    // whole sentences that make sense now: [{text, ids}]; one heard is said as a whole
+    sentences: () => commands.sentences(lang()),
+    saySentence(ids) {
+      commands.forget(); // whatever a word left open: a sentence says it all
+      return say(ids);
+    },
     forget: () => {
       commands.forget();
       $("command-answer").textContent = "";

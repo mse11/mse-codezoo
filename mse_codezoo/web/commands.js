@@ -4,6 +4,9 @@
 // (parse), spoken (a plugin such as mse-voicekit) or a switch. Blocks are named by the code
 // line shown beside them, and a mark in the program shows where the next block goes.
 //
+// Or as a whole sentence ("na riadku 2 zmeň na 4"): sentences() lists the ones that make sense
+// now, each with the ids it stands for, and a plugin that hears one says those ids in a row.
+//
 // No page and no Blockly in here: what changes the blocks is `editor` (block-edit.js), what
 // runs them is `runner` (app.js). Tests run it in Node.
 
@@ -51,6 +54,63 @@ const FILLERS = {
   en: ["add", "turn", "to", "up", "after", "the", "a", "times", "block", "line", "it", "is", "item", "path", "there"],
   sk: ["pridaj", "otoč", "sa", "na", "za", "po", "krát", "x", "blok", "riadok", "a", "je", "niečo", "čo", "cesta"],
 };
+// Numbers in sentences: a block's line can be more than 10. Whisper writes a number as a word or
+// in digits, so both are allowed.
+const SAID_NUMBERS = {
+  en: ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"],
+  sk: [["jeden", "jedna", "jedno"], ["dva", "dve"], "tri", "štyri", "päť", "šesť", "sedem", "osem", "deväť", "desať", "jedenásť", "dvanásť", "trinásť", "štrnásť", "pätnásť", "šestnásť", "sedemnásť", "osemnásť", "devätnásť", "dvadsať"],
+};
+const LINES = SAID_NUMBERS.en.length; // blocks further down can't be named in a sentence
+// the blocks a number belongs to when it is said with them: "krok tri"
+const COUNTED = ["step", "repeat"];
+// Whole sentences, by language: what is said -> the ids it stands for. In what is said, {line} and
+// {to} are a block's line, {numbered} one of a block with a number, {n} a number, {add} a block
+// to add, {count} one that takes a number, {test} "if" or "while", {q} a question; in the ids
+// "{count}" is the block said, "{n}" the number and so on. "insert" exists only here: the
+// next block goes before the one on that line, so it takes its line.
+const SENTENCES = {
+  en: [
+    ["{add}", ["{add}"]],
+    ["{count} {n}", ["{count}", "{n}"]],
+    ["{count} {n} times", ["{count}", "{n}"]],
+    ["{test} {q}", ["{test}", "{q}"]],
+    ["{test} not {q}", ["{test}", "not", "{q}"]],
+    ["delete {line}", ["delete", "{line}"]],
+    ["delete line {line}", ["delete", "{line}"]],
+    ["on line {line} delete", ["delete", "{line}"]],
+    ["change {numbered} to {n}", ["change", "{numbered}", "{n}"]],
+    ["change line {numbered} to {n}", ["change", "{numbered}", "{n}"]],
+    ["on line {numbered} change to {n}", ["change", "{numbered}", "{n}"]],
+    ["on line {numbered} change {count} to {n}", ["change", "{numbered}", "{n}"]],
+    ["move {line} after {to}", ["move", "{line}", "{to}"]],
+    ["move {line} into {to}", ["move", "{line}", "inside", "{to}"]],
+    ["on line {line} insert {add}", ["insert", "{line}", "{add}"]],
+    ["on line {line} insert {count} {n}", ["insert", "{line}", "{count}", "{n}"]],
+    ["go after {line}", ["goto", "{line}"]],
+  ],
+  sk: [
+    ["{add}", ["{add}"]],
+    ["{count} {n}", ["{count}", "{n}"]],
+    ["{count} {n} krát", ["{count}", "{n}"]],
+    ["{test} {q}", ["{test}", "{q}"]],
+    ["{test} nie {q}", ["{test}", "not", "{q}"]],
+    ["vymaž {line}", ["delete", "{line}"]],
+    ["vymaž riadok {line}", ["delete", "{line}"]],
+    ["na riadku {line} vymaž", ["delete", "{line}"]],
+    ["zmeň {numbered} na {n}", ["change", "{numbered}", "{n}"]],
+    ["zmeň riadok {numbered} na {n}", ["change", "{numbered}", "{n}"]],
+    ["na riadku {numbered} zmeň na {n}", ["change", "{numbered}", "{n}"]],
+    ["na riadku {numbered} zmeň {count} na {n}", ["change", "{numbered}", "{n}"]],
+    ["presuň {line} za {to}", ["move", "{line}", "{to}"]],
+    ["presuň {line} do {to}", ["move", "{line}", "inside", "{to}"]],
+    ["na riadku {line} vlož {add}", ["insert", "{line}", "{add}"]],
+    ["na riadku {line} vlož {count} {n}", ["insert", "{line}", "{count}", "{n}"]],
+    ["choď za {line}", ["goto", "{line}"]],
+  ],
+};
+// said alone, as a sentence of one word
+const ALONE = ["else", "inside", "outside", "undo", "run", "stop", "blocks"];
+
 // small letters without accents: "Vlavo" is "vľavo" too
 const plain = (word) => word.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -102,6 +162,7 @@ export function createCommands({ editor, runner, t, word }) {
     delete: () => t("Which block? Say its number."),
     change: (from) => (from ? t("To which number?") : t("Which block? Say its number.")),
     move: (from) => (from ? t("After which block? Say its number.") : t("Which block? Say its number.")),
+    insert: () => t("Before which block? Say its number."),
   };
 
   const questions = () => Object.keys(QUESTIONS).filter((id) => editor.can(QUESTIONS[id]));
@@ -152,6 +213,7 @@ export function createCommands({ editor, runner, t, word }) {
       return yes(`${editor.describe(id)}. ${ASK[name](id)}`);
     }
     open = null;
+    if (name === "insert") return editor.goBefore(id) ? yes(t("The next block goes before: {what}", { what: editor.describe(id) })) : no(t("A block can't go there."));
     if (name === "goto") return editor.goAfter(id) ? yes(t("The next block goes after: {what}", { what: editor.describe(id) })) : no(t("A block can't go there."));
     if (name === "delete") {
       const what = editor.describe(id);
@@ -183,6 +245,7 @@ export function createCommands({ editor, runner, t, word }) {
     }
     switch (id) {
       case "goto":
+      case "insert":
       case "delete":
       case "change":
       case "move":
@@ -226,6 +289,47 @@ export function createCommands({ editor, runner, t, word }) {
       const adds = Object.keys(ADDS).filter((id) => editor.can(ADDS[id]));
       const actions = ACTIONS.filter((id) => id !== "else" || editor.can("if_else"));
       return [...adds, ...actions, ...(fresh && editor.takesNumber(fresh) ? NUMBERS : [])];
+    },
+    // Whole sentences that make sense now, in this language: [{text, ids}]. Said from the start:
+    // whatever a word left open before is let go (forget()).
+    sentences(lang) {
+      const forms = SENTENCES[lang] || SENTENCES.en;
+      const said = (id) => (WORDS[lang] || WORDS.en)[id] || [];
+      const number = (n) => {
+        const words = (SAID_NUMBERS[lang] || SAID_NUMBERS.en)[n - 1];
+        return { id: String(n), said: [...[words].flat(), String(n)] };
+      };
+      if (runner.playing()) return said("stop").map((text) => ({ text, ids: ["stop"] }));
+      const lines = [];
+      for (let n = 1; n <= LINES; n++) if (editor.at(n)) lines.push(n);
+      const adds = Object.keys(ADDS).filter((id) => editor.can(ADDS[id]));
+      const slots = {
+        add: adds.map((id) => ({ id, said: said(id) })),
+        count: COUNTED.filter((id) => adds.includes(id)).map((id) => ({ id, said: said(id) })),
+        test: ["if", "while"].filter((id) => adds.includes(id)).map((id) => ({ id, said: said(id) })),
+        q: Object.keys(QUESTIONS).filter((id) => editor.can(QUESTIONS[id])).map((id) => ({ id, said: said(id) })),
+        n: NUMBERS.map(Number).map(number),
+        line: lines.map(number),
+        to: lines.map(number),
+        numbered: lines.filter((n) => editor.takesNumber(editor.at(n))).map(number),
+      };
+      const out = [];
+      for (const [form, ids] of forms) {
+        if (form.includes(" not ") || form.includes(" nie ")) if (!editor.can("not")) continue;
+        // every way of saying it: [[words so far], {slot: id}]
+        let ways = [[[], {}]];
+        for (const part of form.split(" ")) {
+          const slot = /^\{(\w+)\}$/.exec(part)?.[1];
+          const options = slot ? slots[slot].flatMap(({ id, said: words }) => words.map((word) => [word, slot, id])) : [[part]];
+          ways = ways.flatMap(([words, values]) => options.map(([word, name, id]) => [[...words, word], name ? { ...values, [name]: id } : values]));
+        }
+        for (const [words, values] of ways) out.push({ text: words.join(" "), ids: ids.map((id) => id.replace(/^\{(\w+)\}$/, (all, name) => values[name])) });
+      }
+      for (const id of ALONE) {
+        if (id === "else" && !editor.can("if_else")) continue;
+        for (const text of said(id)) out.push({ text, ids: [id] });
+      }
+      return out;
     },
     // the blocks were changed in another way, or another level opened
     forget() {

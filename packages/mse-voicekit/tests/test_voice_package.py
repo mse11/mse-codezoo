@@ -146,5 +146,5 @@ def test_codezoo_gets_a_command_and_a_page():
     parts = []
     codezoo_plugin.register_web(lambda *args, **kwargs: parts.append((args, kwargs)))
     (name, folders), extra = parts[0]
-    assert name == "voice-commands" and set(folders) == {"", "model", "runtime"}
+    assert name == "voice-commands" and set(folders) == {"", "model", "runtime", "sentences"}
     assert (folders[""] / extra["module"]).is_file()

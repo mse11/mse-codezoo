@@ -12,6 +12,7 @@ It was made for [CodeZoo](../../README.md), so that children who can't use a mou
 | **Commands in your own words** | An app gives a list of commands. A person says a word three times; from then on that word is known in their voice, in place of its ready-made examples. Any language, any way of speaking, any word | works |
 | **Teach and test page** | Teaches the words of any list, warns about words that sound alike and about single bad recordings, and counts how well they are understood. English and Slovak | works |
 | **Hold to speak, or hands-free** | Hands-free finds each word by the pause after it and throws longer talking away | works |
+| **Whole sentences** | "na riadku 2 zmeň krok na 4": Whisper chooses which of the sentences the app allows now was said. Nothing to teach. Slovak (KInIT's model) and English | works with computer voices (77 and 74 of 80 Slovak sentences); real people not measured yet |
 | **Only what makes sense now** | The app can say which words are possible at this moment ("now a number"), which prevents mix-ups | works |
 | **A plugin for CodeZoo** | Found by itself when both are installed | works: a child builds programs by speaking, when a grown-up turned it on |
 | **Speech as text** | Files, recordings and live speech as text, with word times and subtitles, in the model's 14 languages (no Slovak) | planned |
@@ -41,11 +42,36 @@ Words marked ✓ have ready-made examples: press "Test the words" and see. Teach
 - `mse-voicekit check words.json`: finds mistakes, and words that will be hard to tell apart
 - `mse-voicekit serve --words words.json`: teach and test them (repeat `--words` for more languages)
 
-Words of your own list have no ready-made examples unless the same word, in the same language, is one of CodeZoo's: then they are used. Short words, and words that differ in one sound, are the hard ones. Single words work better than sentences: let the app ask step by step.
+Words of your own list have no ready-made examples unless the same word, in the same language, is one of CodeZoo's: then they are used. Short words, and words that differ in one sound, are the hard ones. For sentences, see below.
+
+## Whole sentences
+
+```
+uv run --group voice mse-voicekit download --sentences sk --sentences en
+```
+
+makes the model for whole sentences, once: about 300 MB are fetched for each language, 80 MB are kept. Slovak is KInIT's [`kinit/whisper-base-sk`](https://huggingface.co/kinit/whisper-base-sk), published only as PyTorch weights: they are put into the ONNX files of OpenAI's `whisper-base`, which has the same structure. English is OpenAI's `whisper-base.en`. Both are then shrunk to 8 bits, and the encoder is changed to take less than 30 s of sound. That needs `numpy`, `onnx` and `onnxruntime` (`pip install mse-voicekit[sentences]`, in the `voice` group); without them the finished files are fetched from mse-codezoo's GitHub releases. Every file comes from a fixed revision and is checked against its hash; with onnx 1.23.2 and onnxruntime 1.32.0 the result is the same byte for byte.
+
+```js
+import { createSentences } from "/voice/whisper.js";
+
+const sentences = createSentences({ language: "sk" });
+if (await sentences.available()) await sentences.load((got, total) => { /* progress */ });
+const { meaning, text, margin } = await sentences.choose(sound, [
+  { text: "vymaž 2", meaning: "delete 2" },
+  { text: "vymaž dva", meaning: "delete 2" },
+  { text: "na riadku 2 vlož krok", meaning: "insert 2 step" },
+]);
+if (meaning && margin >= UNSURE) carryOut(meaning);   // else: "Did you say …? Say it once more."
+```
+
+Whisper is not asked what was said. The decoder may only follow the allowed sentences (a tree of their tokens, beam search), so the fewer sentences make sense at a moment, the surer it is: an app should allow only the lines that exist, the numbers that fit. Give numbers both as words and as digits; Whisper writes either. A sentence's score is divided by the square root of its length, or short sentences win. On the processor with 8 threads a sentence takes about 0.4 s; a page that isn't cross-origin isolated gets one thread, about 1–1.5 s. `listen.js`'s `SENTENCE` lets hands-free listening take sentences up to 6 s, with pauses up to 0.7 s inside.
+
+Measured with computer voices only (80 sentences): 77 right with the Slovak voice, 74 with it higher and faster; the mistakes are numbers that sound alike (päť and deväť) and vľavo and vpravo. `experiments/voice-sentences/` in the CodeZoo repository has the measurements and a page that records your own voice to measure it.
 
 ## In a web app
 
-Serve the folder `mse_voicekit.WEB_DIR` and, next to its files, `mse_voicekit.model.folder("model")` as `model/` and `mse_voicekit.model.folder("runtime")` as `runtime/`, with the headers in `mse_voicekit.policy.HEADERS`. Then:
+Serve the folder `mse_voicekit.WEB_DIR` and, next to its files, `mse_voicekit.model.folder("model")` as `model/`, `mse_voicekit.model.folder("runtime")` as `runtime/` and `mse_voicekit.model.folder("sentences")` as `sentences/`, with the headers in `mse_voicekit.policy.HEADERS`. Then:
 
 ```js
 import { createVoice } from "/voice/voice.js";
@@ -91,6 +117,7 @@ The model is the listening half of [Cohere Transcribe 2 Nano](https://huggingfac
 | `index.html`, `teach.js`, `texts.js` | The teach page |
 | `words.json` | CodeZoo's commands, the list used when no other is given |
 | `ready.js`, `examples/` | The ready-made examples of those words |
-| `codezoo.js` | What CodeZoo loads |
+| `whisper.js`, `whisper/` | Whole sentences: what an app uses, and the worker that runs Whisper, its tokenizer, sound features and tree of sentences |
+| `codezoo.js` | What CodeZoo loads: sentences when their model is there, else words |
 
 Licence: Apache-2.0, with third-party parts named in [NOTICE](NOTICE).

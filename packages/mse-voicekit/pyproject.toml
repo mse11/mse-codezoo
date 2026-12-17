@@ -11,6 +11,15 @@ dependencies = [
     "click>=8.5.1",
 ]
 
+[project.optional-dependencies]
+# making the model for whole sentences on this computer (sentences.py); without them the
+# finished files are fetched
+sentences = [
+    "numpy>=2.0",
+    "onnx>=1.23.2",
+    "onnxruntime>=1.32.0",
+]
+
 [project.scripts]
 mse-voicekit = "mse_voicekit.cli:main"
 

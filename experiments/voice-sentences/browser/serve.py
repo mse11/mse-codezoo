@@ -3,10 +3,11 @@
     python serve.py MODEL_FOLDER SOUNDS_FOLDER
 
 MODEL_FOLDER has the converted sk-*.onnx files (convert/), SOUNDS_FOLDER sk.json and a/*.wav
-(wavgen.mjs).
+(wavgen.mjs). Record mode saves your own readings there too, as a/sk-VOICE-N.wav.
 
 The runtime comes from mse-voicekit's model folder (mse-voicekit download)."""
 
+import re
 import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -23,6 +24,9 @@ ROOTS = {
 }
 
 
+RECORDING = re.compile(r"/record/(sk-[a-z0-9]{1,20}-[0-9]{1,3}\.wav)")
+
+
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = SimpleHTTPRequestHandler.extensions_map | {
         ".js": "text/javascript",
@@ -36,6 +40,21 @@ class Handler(SimpleHTTPRequestHandler):
             return str(ROOTS[first] / rest)
         return super().translate_path(path)
 
+    def do_POST(self):
+        """Saves one recorded sentence (record mode) next to the computer voices' sounds."""
+        name = RECORDING.fullmatch(self.path)
+        size = int(self.headers.get("Content-Length", 0))
+        if not name or not 44 < size < 5_000_000:
+            self.send_error(400)
+            return
+        body = self.rfile.read(size)
+        if body[:4] != b"RIFF" or body[8:12] != b"WAVE":
+            self.send_error(400)
+            return
+        (ROOTS["sounds"] / "a" / name[1]).write_bytes(body)
+        self.send_response(204)
+        self.end_headers()
+
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
@@ -46,4 +65,6 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
-ThreadingHTTPServer(("127.0.0.1", 8796), partial(Handler, directory=str(HERE))).serve_forever()
+server = ThreadingHTTPServer(("127.0.0.1", 8796), partial(Handler, directory=str(HERE)))
+print("Open http://localhost:8796 in Chrome or Edge (Ctrl+C stops the server).", flush=True)
+server.serve_forever()

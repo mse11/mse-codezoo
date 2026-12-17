@@ -31,7 +31,7 @@ dev = [
 
 # voice commands (packages/mse-voicekit), a plugin: `uv run --group voice codezoo serve`
 voice = [
-    "mse-voicekit",
+    "mse-voicekit[sentences]",
 ]
 
 [tool.uv.workspace]

@@ -123,3 +123,46 @@ def test_every_added_block_is_in_the_palette(result):
     palette = palette[palette.index("const PALETTE = {") :]
     for key in result["adds"].values():
         assert re.search(rf"^  {key}: {{", palette, re.M), key
+
+
+def test_whole_sentences_stand_for_commands_in_a_row(result):
+    """A heard sentence is said as its commands; only the ones that fit the program are allowed:
+    lines that are there, numbers only where a block has one."""
+    said = result["sentences"]
+    assert said["sk"] == [
+        ["change", "3", "4"],
+        ["change", "3", "4"],
+        ["change", "1", "10"],
+        None,  # block 2 ("left") has no number
+        ["move", "1", "3"],
+        ["move", "1", "inside", "3"],
+        ["insert", "1", "left"],
+        ["insert", "2", "step", "5"],
+        ["delete", "2"],
+        None,  # there is no line 4
+        ["step", "3"],
+        ["repeat", "5"],
+        ["if", "not", "blocked"],
+        ["while", "blocked"],
+        ["undo"],
+        None,  # this level has no "else"
+        ["left"],
+    ]
+    assert said["en"] == [
+        ["change", "3", "4"],
+        ["move", "1", "inside", "3"],
+        ["insert", "1", "left"],
+        ["delete", "2"],
+        ["if", "not", "blocked"],
+    ]
+    assert said["count"] == said["unique"]  # no sentence means two things
+    assert said["playing"] == [{"text": "stoj", "ids": ["stop"]}, {"text": "stop", "ids": ["stop"]}]
+
+
+def test_insert_puts_the_next_block_in_a_line_s_place(result):
+    assert result["sentences"]["inserted"] == [
+        "Before which block? Say its number.",
+        "The next block goes before: turn_left",
+        "before b2",
+        True,
+    ]

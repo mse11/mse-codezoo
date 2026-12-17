@@ -7,7 +7,8 @@ const Blockly = window.Blockly;
 // workspace: the blocks; stateOf(key): a palette entry as a block's saved state, or null when
 // the level doesn't have it; at(line): the id of the block with this code line; describe(block)
 export function createEditor({ workspace, container, stateOf, at, describe }) {
-  let mark = null; // {id, inside}: after this block, or first inside it ("ELSE": in that part of it)
+  let mark = null; // {id, inside}: after this block, or first inside it ("ELSE": in that part of it);
+  // {id, before: true}: before the first block of the program, which has nothing above it
   let group = ""; // the undo step of the last command, for a number that follows it
   let shown = false;
 
@@ -39,7 +40,7 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
   function place() {
     const marked = mark && block(mark.id);
     if (marked) {
-      const connection = mark.inside ? room(marked, mark.inside) : marked.nextConnection;
+      const connection = mark.before ? marked.previousConnection : mark.inside ? room(marked, mark.inside) : marked.nextConnection;
       if (connection) return connection;
     }
     mark = null;
@@ -164,7 +165,12 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
       return edit(() => {
         const target = place();
         const added = Blockly.serialization.blocks.append(state, workspace, { recordUndo: true });
-        if (target) target.connect(added.previousConnection); // what was there moves under it
+        if (mark?.before) {
+          // on top of the program: in its place, the program under it
+          const { x, y } = block(mark.id).getRelativeToSurfaceXY();
+          added.moveTo(new Blockly.utils.Coordinate(x, y));
+          added.nextConnection.connect(target);
+        } else if (target) target.connect(added.previousConnection); // what was there moves under it
         else added.moveBy(64, 24);
         // a block with room is filled first: "repeat", "step"
         mark = { id: added.id, inside: room(added) !== null };
@@ -194,6 +200,21 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
       if (!block(id)?.nextConnection) return false;
       mark = { id, inside: false };
       show(block(id));
+      refresh({ follow: true });
+      return true;
+    },
+    // the next block goes where this one is, and this one under it
+    goBefore(id) {
+      const b = block(id);
+      if (!b?.previousConnection) return false;
+      const above = b.previousConnection.targetConnection;
+      if (!above) mark = { id, before: true };
+      else {
+        const parent = above.getSourceBlock();
+        const input = parent.inputList.find((one) => one.connection === above);
+        mark = { id: parent.id, inside: input ? input.name : false };
+      }
+      show(b);
       refresh({ follow: true });
       return true;
     },
