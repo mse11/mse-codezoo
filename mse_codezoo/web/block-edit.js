@@ -11,6 +11,8 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
   // {id, before: true}: before the first block of the program, which has nothing above it
   let group = ""; // the undo step of the last command, for a number that follows it
   let shown = false;
+  let picked = []; // the blocks lit up by "riadok 3" or "riadky 2 až 5"
+  let lit = null; // the current line's block, lit softly while nothing is picked
 
   const line = document.createElement("div");
   line.className = "insert-mark";
@@ -64,7 +66,20 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
     setTimeout(() => root?.classList.remove("cz-wiggle"), 700);
   }
 
+  // the current line: the block the mark is after (or inside, or before), else the program's last
+  function current() {
+    place(); // forgets a mark whose block is gone
+    if (mark) return mark.id;
+    const last = stacks().at(-1);
+    return last ? lastOf(last).id : null;
+  }
   function draw() {
+    const now = shown && !picked.length ? current() : null;
+    if (now !== lit) {
+      block(lit)?.getSvgRoot?.()?.classList.remove("cz-current");
+      lit = now;
+      block(lit)?.getSvgRoot?.()?.classList.add("cz-current");
+    }
     const connection = shown ? place() : null;
     line.hidden = !connection;
     if (!connection) return;
@@ -97,6 +112,182 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
       shown = on;
       refresh();
     },
+    // the blocks "riadok 3" or "riadky 2 až 5" picked light up until others are (null: none)
+    pick(first, last = first) {
+      for (const id of picked) block(id)?.getSvgRoot?.()?.classList.remove("cz-picked");
+      picked = first && block(first) ? chain(block(first), block(last))?.map((b) => b.id) || [] : [];
+      for (const id of picked) block(id).getSvgRoot?.()?.classList.add("cz-picked");
+      if (picked.length) show(block(picked[0]));
+      refresh({ follow: true });
+    },
+    // the blocks from one to another, one under the other in one row: [first, last] ids, or null.
+    // The last may be inside a block of the row (a loop's line): then that block is the last.
+    range(first, last) {
+      const from = block(first);
+      let to = block(last);
+      if (!from || !to) return null;
+      for (let b = from; b; b = b.getNextBlock()) if (b === to || isWithin(to, b)) return [first, b.id];
+      return null;
+    },
+    takesText: (id) => valueIn(block(id), "cz_text") !== null,
+    // the text box of a "say" opens for typing: a voice can't spell a text
+    editText(id) {
+      const text = valueIn(block(id), "cz_text");
+      if (!text) return false;
+      show(block(id));
+      text.getField("TEXT")?.showEditor();
+      return true;
+    },
+    removeRange(first, last) {
+      const blocks = chain(block(first), block(last));
+      if (!blocks) return false;
+      return edit(() => {
+        const before = blocks[0].getPreviousBlock();
+        const around = blocks[0].getSurroundParent();
+        detach(blocks);
+        mark = before ? { id: before.id, inside: false } : around ? { id: around.id, inside: true } : null;
+        blocks[0].dispose(false); // and the rest of the row, which hangs under it
+        return true;
+      });
+    },
+    moveRange(first, last, to, { inside = false } = {}) {
+      const blocks = chain(block(first), block(last));
+      const target = block(to);
+      const connection = inside ? room(target) : target?.nextConnection;
+      if (!blocks || !blocks[0].previousConnection || !connection || blocks.some((b) => b === target || isWithin(target, b))) return false;
+      return edit(() => {
+        detach(blocks);
+        connection.connect(blocks[0].previousConnection); // what was there goes under the last one
+        mark = { id: last, inside: false };
+        show(blocks[0]);
+        return true;
+      });
+    },
+    // the blocks in place of other blocks (a row, "riadky 6 až 8"), which are gone: neither may
+    // be inside the other
+    replaceRange(first, last, from, to) {
+      const blocks = chain(block(first), block(last));
+      const gone = chain(block(from), block(to));
+      if (!blocks || !gone || !blocks[0].previousConnection) return false;
+      const apart = (a, b) => a.every((x) => b.every((y) => x !== y && !isWithin(x, y) && !isWithin(y, x)));
+      if (!apart(blocks, gone)) return false;
+      return edit(() => {
+        detach(blocks);
+        const above = gone[0].previousConnection?.targetConnection;
+        const { x, y } = gone[0].getRelativeToSurfaceXY();
+        const after = gone.at(-1).getNextBlock();
+        detach(gone);
+        gone[0].dispose(false);
+        if (above) above.connect(blocks[0].previousConnection); // what was under them goes under the last
+        else {
+          blocks[0].moveTo(new Blockly.utils.Coordinate(x, y));
+          if (after) blocks.at(-1).nextConnection.connect(after.previousConnection);
+        }
+        mark = { id: last, inside: false };
+        show(blocks[0]);
+        return true;
+      });
+    },
+    // the blocks go inside a new block ("opakuj", "ak", "kým") in their place: its id
+    wrap(first, last, key) {
+      const blocks = chain(block(first), block(last));
+      const state = stateOf(key);
+      if (!blocks || !state) return null;
+      const [top] = blocks;
+      const end = blocks.at(-1);
+      return edit(() => {
+        const around = Blockly.serialization.blocks.append(state, workspace, { recordUndo: true });
+        if (!room(around)) {
+          around.dispose(false);
+          return null;
+        }
+        const above = top.previousConnection?.targetConnection;
+        const after = end.getNextBlock();
+        const { x, y } = top.getRelativeToSurfaceXY();
+        after?.previousConnection.disconnect();
+        if (above) top.previousConnection.disconnect();
+        if (above) above.connect(around.previousConnection);
+        else around.moveTo(new Blockly.utils.Coordinate(x, y));
+        room(around).connect(top.previousConnection);
+        if (after) around.nextConnection.connect(after.previousConnection);
+        mark = { id: around.id, inside: false };
+        show(around);
+        return around.id;
+      });
+    },
+    // a copy of the blocks right under them: the ids of the copy's first and last block
+    duplicate(first, last) {
+      const blocks = chain(block(first), block(last));
+      if (!blocks || !blocks.at(-1).nextConnection) return null;
+      return edit(() => {
+        let connection = blocks.at(-1).nextConnection;
+        let firstCopy = null;
+        for (const b of blocks) {
+          const state = Blockly.serialization.blocks.save(b, { addCoordinates: false, addNextBlocks: false, saveIds: false });
+          const copy = Blockly.serialization.blocks.append(state, workspace, { recordUndo: true });
+          connection.connect(copy.previousConnection); // what was there goes under the copy
+          connection = copy.nextConnection;
+          firstCopy ??= copy;
+        }
+        const lastCopy = connection.getSourceBlock();
+        mark = { id: lastCopy.id, inside: false };
+        show(firstCopy);
+        return [firstCopy.id, lastCopy.id];
+      });
+    },
+    // another block in this one's place: the number, the question and the blocks inside stay
+    // where the new one has room for them. The new block's id.
+    replace(id, key) {
+      const old = block(id);
+      const state = stateOf(key);
+      if (!old?.previousConnection || !state) return null;
+      return edit(() => {
+        const added = Blockly.serialization.blocks.append(state, workspace, { recordUndo: true });
+        if (!added.previousConnection) {
+          added.dispose(false);
+          return null;
+        }
+        const oldNumber = numberIn(old);
+        const newNumber = numberIn(added);
+        if (oldNumber && newNumber) newNumber.setFieldValue(oldNumber.getFieldValue("NUM"), "NUM");
+        const question = old.getInput("COND")?.connection?.targetBlock();
+        const socket = added.getInput("COND")?.connection;
+        if (question && socket) {
+          question.outputConnection.disconnect();
+          socket.targetBlock()?.dispose(false);
+          socket.connect(question.outputConnection);
+        }
+        const above = old.previousConnection.targetConnection;
+        const after = old.getNextBlock();
+        const { x, y } = old.getRelativeToSurfaceXY();
+        after?.previousConnection.disconnect();
+        // the blocks inside: into the new one's room of the same name, else under it
+        const homeless = [];
+        for (const input of old.inputList) {
+          const inner = input.connection?.type === Blockly.inputs.inputTypes.STATEMENT && input.connection.targetBlock();
+          if (!inner) continue;
+          inner.previousConnection.disconnect();
+          const into = room(added, input.name) || (input.name === "DO" ? room(added) : null);
+          if (into && !into.targetBlock()) into.connect(inner.previousConnection);
+          else homeless.push(inner);
+        }
+        if (above) {
+          old.previousConnection.disconnect();
+          above.connect(added.previousConnection);
+        } else added.moveTo(new Blockly.utils.Coordinate(x, y));
+        let end = added;
+        for (const inner of homeless) {
+          end.nextConnection.connect(inner.previousConnection);
+          end = lastOf(inner);
+        }
+        if (after) end.nextConnection.connect(after.previousConnection);
+        old.dispose(false);
+        mark = { id: added.id, inside: false };
+        show(added);
+        return added.id;
+      });
+    },
+    current,
     can: (key) => stateOf(key) !== null,
     at,
     describe: (id) => (block(id) ? describe(block(id)) : ""),
@@ -271,6 +462,28 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
     },
   };
 
+  // the blocks from first to last in one row, or null
+  function chain(first, last) {
+    const blocks = [];
+    for (let b = first; b; b = b.getNextBlock()) {
+      blocks.push(b);
+      if (b === last) return blocks;
+    }
+    return null;
+  }
+  // the row taken out of the program, the blocks above and under it joined
+  function detach(blocks) {
+    const [top] = blocks;
+    const above = top.previousConnection?.targetConnection;
+    const after = blocks.at(-1).getNextBlock();
+    const { x, y } = top.getRelativeToSurfaceXY();
+    after?.previousConnection.disconnect();
+    if (above) top.previousConnection.disconnect();
+    if (after) {
+      if (above) above.connect(after.previousConnection);
+      else after.moveTo(new Blockly.utils.Coordinate(x, y));
+    }
+  }
   // inside the moved block (it moves along); the blocks under it stay
   function isWithin(b, moved) {
     for (let parent = b.getSurroundParent(); parent; parent = parent.getSurroundParent()) if (parent === moved) return true;

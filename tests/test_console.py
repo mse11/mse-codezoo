@@ -125,12 +125,15 @@ def test_zoom_reaches_far_and_titles_zoom_together():
 def test_the_top_bar_is_in_groups():
     page = (WEB / "index.html").read_text(encoding="utf-8")
     header = page[page.index("<header") : page.index("</header>")]
-    # first row: the modes, then the player's group and the grown-ups;
-    # second row: the level and its Python release together with the buttons that run it
-    run = header[header.index("run-group") :]
+    # one row: the modes, then the player's group and the grown-ups. The level and the buttons
+    # that run it are in the Playground's title, beside the stage (app.js placeRunRow puts them
+    # back in the top bar on a narrow screen); the Python release is shown in Settings
+    tools = page[page.index('class="stage-tools"') : page.index('id="stage"')]
+    run = tools[tools.index("run-group") :]
     assert 'id="run"' in run and 'id="step"' in run and 'id="speed"' in run
-    assert 'id="level-select"' in run and 'id="python-select"' in run
-    assert header.index("user-group") < header.index("bar-break") < header.index("run-group")
+    assert 'id="level-select"' in run and "run-group" not in header
+    assert 'id="python-select"' in header[header.index('id="python-home"') :]
+    assert header.index("user-group") < header.index("bar-break")
     user = header[header.index("user-group") : header.index("bar-break")]
     for part in (
         'id="player"',

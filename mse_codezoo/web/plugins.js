@@ -21,7 +21,11 @@
 //       sentences()           whole sentences that make sense now: [{text, ids}], in the page's language
 //       saySentence([id, …])  do a heard sentence's ids, whatever a word left open before
 //       guide()               open the gallery of what can be said (📖🎤)
+//       mode()                the voice mode now: "code" or "menu" (sentences say theirs)
+//       elsewhere([id, …], {quiet})  a heard sentence of another mode: not done, its mode shown
 //       tell({ok, text, quiet})  show something in the bar (quiet: never read it aloud)
+//       risk([id, …])         how much a wrong guess would cost: "low", "normal" or "high"
+//       offer([{text, ids}], {onPick, quiet})  close guesses as buttons, numbered: a tap does one
 //       quietFor()            milliseconds since the game itself last spoke
 
 import { lang, t } from "./i18n.js";
@@ -51,7 +55,7 @@ export async function loadPlugins(page) {
 const pick = (text) => (typeof text === "string" ? text : text?.[lang()] ?? text?.en ?? "");
 
 function toolsFor(name, { commands, player }) {
-  const { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide } = commands;
+  const { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer } = commands;
   return {
     lang,
     player: () => player()?.id ?? "guest",
@@ -63,7 +67,7 @@ function toolsFor(name, { commands, player }) {
       button.dataset.plugin = name;
       $("sounds").after(button);
     },
-    commands: { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide },
+    commands: { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer },
     addForGrownUps({ title, text, player: fill }) {
       const section = document.createElement("section");
       section.dataset.plugin = name;

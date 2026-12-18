@@ -127,7 +127,8 @@ def get(url):
 
 
 def test_the_server_gives_out_a_plugins_files_and_no_others(web, tmp_path):
-    part = WebPart("hello", {"": web, "model": tmp_path / "not yet"}, "main.js", {"X-Test": "1"})
+    own = {"X-Test": "1", "Cross-Origin-Embedder-Policy": "require-corp"}
+    part = WebPart("hello", {"": web, "model": tmp_path / "not yet"}, "main.js", own)
     server = CodeZooServer("127.0.0.1", 0, store=ProfileStore(tmp_path / "data"), plugins=[part])
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_address[1]}/plugins/"
@@ -135,6 +136,8 @@ def test_the_server_gives_out_a_plugins_files_and_no_others(web, tmp_path):
         assert json.loads(get(base + "index.json")[1]) == listing([part])
         status, _, headers = get(base + "hello/main.js")
         assert status == 200 and headers["X-Test"] == "1"
+        # the page's isolation is sent once, also when a plugin sends its own
+        assert headers.get_all("Cross-Origin-Embedder-Policy") == ["require-corp"]
         assert headers["Content-Type"].startswith("text/javascript")
         for path in ("hello/../secret.txt", "hello/..%2fsecret.txt", "hello/", "other/main.js"):
             assert get(base + path)[0] == 404, path

@@ -12,19 +12,24 @@ const START = 3; // this many loud pieces in a row begin a word
 const PAUSE = 25; // this many quiet ones end it (0.5 s)
 const LONGEST = 125; // 2.5 s
 // for whole sentences: "na riadku dvanásť vlož opakuj päť" takes about 3 s, said slowly 5
-export const SENTENCE = { longest: 6, pause: 0.7 };
+// floor, sound: at least this loud (1 is the loudest there is) for this many seconds in all, or it
+// isn't a voice: a click or a tap is over sooner, and a faint noise never gets there. The test
+// voices pass at less than a third of their loudness.
+export const SENTENCE = { longest: 6, pause: 0.7, floor: 0.01, sound: 0.12 };
 const MEMORY = 150; // how loud the room is goes by the last 3 s
 
 // Finds words in a stream of pieces. push(piece) -> a word's sound (Float32Array), or null.
-// No microphone in here. longest, pause: in seconds (default: one word's).
-export function createWordFinder({ longest = LONGEST * PIECE, pause = PAUSE * PIECE } = {}) {
+// No microphone in here. longest, pause: in seconds (default: one word's); floor, sound: SENTENCE.
+export function createWordFinder({ longest = LONGEST * PIECE, pause = PAUSE * PIECE, floor = 0.006, sound: least = 0 } = {}) {
   const most = Math.round(longest / PIECE);
   const rest = Math.round(pause / PIECE);
+  const enough = Math.round(least / PIECE);
   let recent = []; // how loud the last pieces were
   let before = [];
   let word = null; // the pieces of the word being said
   let loud = 0;
   let quiet = 0;
+  let voiced = 0; // the loud pieces of the word so far
   return {
     get speaking() {
       return word !== null;
@@ -39,22 +44,24 @@ export function createWordFinder({ longest = LONGEST * PIECE, pause = PAUSE * PI
       if (word === null) {
         before.push(piece);
         if (before.length > BEFORE) before.shift();
-        loud = level > Math.max(room * 3, 0.006) ? loud + 1 : 0;
+        loud = level > Math.max(room * 3, floor) ? loud + 1 : 0;
         if (loud >= START && recent.length > 15) {
           word = before;
           before = [];
           quiet = 0;
+          voiced = loud;
         }
         return null;
       }
       // past the longest word the sound itself is dropped, and only the pause is waited for
       if (word.length <= most) word.push(piece);
+      if (level > floor) voiced++;
       quiet = level > Math.max(room * 2, 0.004) ? 0 : quiet + 1;
       if (quiet < rest) return null;
       const said = word;
       word = null;
       loud = 0;
-      if (said.length > most) return null;
+      if (said.length > most || voiced < enough) return null;
       const sound = new Float32Array(said.length * piece.length);
       said.forEach((p, i) => sound.set(p, i * piece.length));
       return sound;

@@ -615,6 +615,12 @@ html[data-motion="reduce"] .page-loading-ring > span { animation-name: page-load
 
 .stage-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: flex-start; }
 .stage-tools .zoom-tools { margin-left: auto; } /* − + ⤢ at the right, like the other panes */
+/* the level and what runs it, in the Playground's title (app.js placeRunRow): part of the title,
+   not a box of its own; the level's name gives way first */
+.stage-tools > .run-group { flex: 1 1 0; min-width: 14rem; padding: 0; border: 0; background: none; box-shadow: none; }
+.stage-tools > .run-group #level-select { flex: 1 1 10rem; min-width: 8rem; max-width: 28rem; }
+/* the top bar's second line is the run row's, on a narrow screen only */
+.run-home:not(:has(+ .run-group)) { display: none; }
 /* the Playground's name: the same weight and size as the other panes' titles */
 .stage-title { font-weight: 600; font-size: calc(1rem * var(--title-zoom, 1)); margin-right: 0.4rem; }
 .worlds { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
@@ -1148,10 +1154,66 @@ button.menu-open {
 .voice-gallery .gallery-chip { max-width: 70%; }
 .voice-gallery h4 { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--muted); }
 .voice-forms, .voice-examples, .voice-words { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
-.voice-slot { padding: 0 0.35em; border: 1px dashed var(--muted); border-radius: 0.35em; color: var(--muted); font-size: 0.9em; }
+.voice-slot { padding: 0 0.35em; border: 1px dashed currentColor; border-radius: 0.35em; font-size: 0.9em; }
+/* close guesses of a voice, to tap or to say back by number (commandbar.js offer) */
+.command-choice { margin: 0 0.25rem 0.2rem 0; padding: 0.1rem 0.5rem; font-size: 0.9em; }
+.pane-title > .command-bar #command-answer:has(.command-choice) { white-space: normal; overflow: visible; flex-basis: 100%; }
+/* the parts of a sentence (voice-gallery.js): what is picked, what is done, with what */
+.voice-what, .voice-do, .voice-with { display: inline-block; padding: 0 0.4em; border-radius: 0.35em; line-height: 1.5; }
+.voice-what { --h: #7b6fd6; }
+.voice-do { --h: #1f9e75; }
+.voice-with { --h: #d8673a; }
+:is(.voice-what, .voice-do, .voice-with) { background: color-mix(in srgb, var(--h) 20%, var(--panel)); color: color-mix(in srgb, var(--h) 65%, var(--text)); }
+.voice-form { display: inline-flex; flex-wrap: wrap; gap: 0.15em 0; align-items: center; }
+.voice-legend { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.2rem 0; font-size: 0.85rem; }
+.voice-none { font-style: italic; }
+/* the map's rows in the voice gallery's list: what is picked, its commands under it */
+.voice-tree { margin: 0.4rem 0 0.2rem; }
+.voice-tree-what { padding: 0.2rem 0.3rem; }
+.voice-tree-actions { list-style: none; margin: 0 0 0 1.1rem; padding: 0 0 0 0.5rem; border-left: 2px solid color-mix(in srgb, var(--text) 15%, transparent); display: flex; flex-direction: column; gap: 0.1rem; }
+.voice-tree-item { padding: 0.15rem 0.3rem; width: 100%; text-align: left; }
+.voice-command-title { border-top: 0; font-size: 1.05rem; }
+.voice-ways { display: flex; flex-direction: column; gap: 0.2rem; }
+.voice-or { color: var(--muted); font-size: 0.85em; text-transform: uppercase; }
+.voice-map { display: flex; flex-direction: column; }
+.voice-map-row { display: grid; grid-template-columns: minmax(9rem, auto) 1.2rem minmax(0, 1fr); gap: 0.4rem; align-items: start; padding: 0.5rem 0; border-top: 1px solid var(--line, color-mix(in srgb, var(--text) 12%, transparent)); }
+.voice-map-what { all: unset; cursor: pointer; }
+.voice-map-what:focus-visible { outline: 2px solid var(--accent); border-radius: 0.35em; }
+.voice-map-arrow { color: var(--muted); padding-top: 0.1em; }
+.voice-map-actions { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.3rem; }
 .voice-example { display: flex; align-items: center; gap: 0.5rem; }
 .voice-example .gallery-say { margin-left: 0; }
 .voice-said { font-weight: 600; }
+/* voice modes (commandbar.js): the parts of the page the commands are not for now are dimmed;
+   the command bar itself never is */
+/* the hint on a dimmed part (commandbar.js): the word that switches to it, never dimmed itself */
+.mode-hints { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.mode-hints[hidden], .mode-hint[hidden] { display: none; }
+.mode-hint {
+  position: absolute; pointer-events: auto; min-height: 0; padding: 0.25rem 0.7rem; border-radius: 999px;
+  border: 1px solid var(--accent); background: var(--panel); color: var(--text);
+  font-size: 0.85rem; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); cursor: pointer;
+}
+.mode-hint:hover { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
+/* a sentence was for this part: it pulses a few times (commandbar.js elsewhere) */
+.mode-hint.pulse { animation: mode-hint-pulse 0.6s ease-in-out 3; }
+@keyframes mode-hint-pulse { 50% { transform: scale(1.25); background: var(--accent); color: var(--accent-text); } }
+@media (prefers-reduced-motion: reduce) { .mode-hint.pulse { animation: none; background: var(--accent); color: var(--accent-text); } }
+.voice-mode-tag { margin-left: 0.5em; padding: 0 0.45em; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 0.75em; }
+:is(.stage-tools, header.bar > *, .blocks-pane > .pane-title > *) { transition: filter 0.25s ease; }
+/* the controls of a part that isn't active: clearly darker, so the active part stands out */
+html[data-commands="true"][data-voice-mode="code"] header.bar > :not(.run-group):not(.bar-break),
+html[data-commands="true"][data-voice-mode="menu"] :is(.stage-tools, header.bar > .run-group, .blocks-pane > .pane-title > :not(.command-bar)) {
+  filter: grayscale(0.7) brightness(0.55);
+}
+/* what a part shows (the animal on its stage, the goal, the blocks, the code, the console) is
+   never dimmed: it is watched all the time; the bubbles say how to get there */
+/* numbers on the buttons (numbers.js): over everything, never in the way of a click */
+.voice-numbers { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
+.voice-number {
+  position: absolute; min-width: 1.4em; padding: 0 0.3em; border-radius: 999px; box-sizing: border-box;
+  background: #ffd43b; color: #1b1b1b; border: 2px solid #1b1b1b; font: 700 0.8rem/1.3 system-ui, sans-serif; text-align: center;
+}
 /* its picture: the block gallery's 📖 with a small 🎤 on its corner */
 .voice-book, #voice-gallery-open { position: relative; display: inline-block; }
 .voice-book-mic { position: absolute; right: -0.35em; bottom: -0.2em; font-size: 0.6em; line-height: 1; }
@@ -1535,6 +1597,10 @@ html[data-targets="true"] .picture-tile .face { font-size: 3.2rem; }
 }
 /* a tapped code line: its block glows */
 .cz-wiggle .blocklyPath { animation: cz-glow 0.7s ease-in-out; }
+/* the block "riadok 3" picked (commands.js): lit until something else is done */
+.cz-picked > .blocklyPath { filter: drop-shadow(0 0 3px #ffd400) drop-shadow(0 0 3px #ffd400); }
+/* the current line, what "vymaž" is about when nothing is picked: a softer glow */
+.cz-current > .blocklyPath { filter: drop-shadow(0 0 2px color-mix(in srgb, #ffd400 70%, transparent)); }
 /* (each rule below skips .blocklyPathSelected: Blockly's selection glow, a copy of the block's
    outline laid on top; filled, its yellow glow would cover the whole block) */
 /* "Quiet" block colours (Stage view panel): a calm tint of the block's colour inside an

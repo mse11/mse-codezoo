@@ -57,6 +57,20 @@ out.alone = ranked([
 ]);
 out.none = ranked([]);
 
+// what was heard at all: measured examples of both models
+const { whatWasHeard } = await load("whisper.js");
+const heard = (language, fit, quiet, meaning = "m") => whatWasHeard(language, { meaning, fit, quiet });
+out.heard = {
+  sentence: heard("sk", 0.9, -17.6), // "na riadku 3 vymaž"
+  hiss: heard("sk", -3.6, -10.5),
+  soft: heard("sk", -0.9, -11.4), // a child's "krok dva": a little like noise, but it fits
+  breath: heard("sk", -2.1, -10.6),
+  other: heard("sk", -4.1, -16.7), // English said to the Slovak model
+  nothing: heard("sk", 0, -17, null),
+  english: heard("en", 1.9, -7.9),
+  englishHiss: heard("en", -3.1, -3.4),
+};
+
 // sounds: quiet, and "speech": syllables of a hum with short gaps between them (a steady hum
 // would become how loud the room is)
 const quiet = (seconds) => new Float32Array(Math.round(seconds * RATE));
@@ -70,6 +84,7 @@ const join = (...parts) => {
   }
   return all;
 };
+const tap = (seconds, loud) => Float32Array.from({ length: Math.round(seconds * RATE) }, (_, i) => loud * Math.sin(i / 3));
 const find = (all, limits) => {
   const finder = createWordFinder(limits);
   const found = [];
@@ -84,4 +99,10 @@ out.word = find(long);
 out.sentence = find(long, SENTENCE);
 const paused = join(quiet(1), hum(1.5), quiet(0.55), hum(1.5), quiet(1));
 out.pause = [find(paused, SENTENCE).length, find(paused).length];
+// the least a voice is: a tap is loud but short, a faint sound long but never loud enough
+out.level = {
+  tap: find(join(quiet(1), tap(0.08, 0.5), quiet(1.5)), SENTENCE).length,
+  faint: find(join(quiet(1), tap(0.6, 0.011), quiet(1.5)), SENTENCE).length,
+  soft: find(join(quiet(1), tap(0.3, 0.03), quiet(1.5)), SENTENCE).length,
+};
 console.log(JSON.stringify(out));

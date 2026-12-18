@@ -6,7 +6,9 @@
 //      {id, type: "choose", sound, sentences, key}   sound: 16 kHz mono Float32Array;
 //           sentences: [{text, meaning}], left out when `key` is the one of the last call
 // out: {id, ok: true, ...} | {id, ok: false, error} | {type: "progress", got, total}
-//      "choose" gives {meaning, text, margin, ms}: meaning null when nothing fits at all
+//      "choose" gives {meaning, text, margin, fit, quiet, top, ms, threads}: meaning null when nothing
+//      fits at all; fit: tree.js; quiet: how likely it is that nobody speaks (a log-probability);
+//      top: the best three meanings [{text, meaning, behind}]
 import { fetchCached, pruneStore, storeName } from "../earshot/modelstore.js";
 import * as ort from "../runtime/ort.webgpu.min.mjs";
 import { createTokenizer } from "./bpe.js";
@@ -98,6 +100,9 @@ async function search(hidden) {
   let past = names("present", "decoder").map((n) => out[n]);
   const vocab = out.logits.dims[2];
   const rowOf = (logits, slot, length) => logSoftmax(logits.data.subarray(((slot + 1) * length - 1) * vocab, (slot + 1) * length * vocab));
+  // Whisper's own "nobody speaks" token, where it would say it: right after the start token
+  const nobody = tokenizer.special["<|nocaptions|>"] ?? tokenizer.special["<|nospeech|>"];
+  const quiet = nobody === undefined ? -Infinity : logSoftmax(out.logits.data.subarray(0, vocab))(nobody);
   let beams = [{ score: 0, length: 0, node: tree, logp: rowOf(out.logits, 0, prefix.length) }];
   const done = [];
   while (beams.length) {
@@ -123,7 +128,7 @@ async function search(hidden) {
     past = names("present", "decoder").map((n) => out[n]);
     beams = kept.map((g, slot) => ({ score: g.score, length: g.length, node: g.node, logp: rowOf(out.logits, slot, 1) }));
   }
-  return ranked(done);
+  return { ...ranked(done), quiet };
 }
 
 async function choose({ sound, sentences, key }) {
@@ -133,7 +138,7 @@ async function choose({ sound, sentences, key }) {
     tree = tokenTree(sentences, tokenizer.encode, manifest.special["<|endoftext|>"]);
     treeKey = key ?? null;
   }
-  if (!tree.size) return { meaning: null, text: "", margin: 0, ms: 0 };
+  if (!tree.size) return { meaning: null, text: "", margin: 0, fit: -Infinity, quiet: -Infinity, top: [], ms: 0, threads: ort.env.wasm.numThreads };
   const start = performance.now();
   const full = logMel(sound, filters);
   let keep = Math.min(3000, Math.floor((sound.length / 16000 + QUIET_AFTER) * 100));
@@ -141,7 +146,7 @@ async function choose({ sound, sentences, key }) {
   const mel = new Float32Array(80 * keep);
   for (let m = 0; m < 80; m++) mel.set(full.subarray(m * 3000, m * 3000 + keep), m * keep);
   const { last_hidden_state: hidden } = await encoder.run({ input_features: new ort.Tensor("float32", mel, [1, 80, keep]) });
-  return { ...(await search(hidden)), ms: performance.now() - start };
+  return { ...(await search(hidden)), ms: performance.now() - start, threads: ort.env.wasm.numThreads };
 }
 
 let queue = Promise.resolve(); // one job at a time

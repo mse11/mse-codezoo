@@ -64,22 +64,13 @@
       <!-- ⚙️ settings last, at the group's right end (its "Advanced" opens the grown-ups' area) -->
       <button id="look" type="button" class="look-button" data-i18n-title="Settings" aria-label="Settings" data-i18n-label="Settings">⚙️</button>
     </div>
-    <span class="bar-break" aria-hidden="true"></span>
-    <!-- second row: the level and what runs it, together in one group -->
-    <div class="controls bar-group run-group" role="group" aria-label="Run" data-i18n-label="Run">
-      <!-- only the levels that use the commands picked in the catalog (app.js renderCommandFilter);
-           inside: how many levels the list shows of all of them, 12/208 (renderLevelOptions) -->
-      <button type="button" id="command-filter" class="command-filter"><span class="filter-sign" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="currentColor"/></svg></span><span id="level-count" class="level-count"></span><span id="command-filter-count" class="command-filter-count"></span></button>
-      <select id="level-select" data-i18n-label="Choose a level"></select>
-      <!-- the Python release the program runs as: it decides which levels and words are open -->
+    <!-- where the run row goes on a narrow screen (app.js placeRunRow) -->
+    <span class="bar-break run-home" aria-hidden="true"></span>
+    <!-- the Python release the program runs as: it decides which levels and words are open.
+         Shown in Settings (app.js lends it to the dialog) -->
+    <span id="python-home" hidden>
       <select id="python-select" class="python-select" data-i18n-label="Python release"></select>
-      <!-- debugging on or off for every pane, just before Run (each pane has its own 🐞 too) -->
-      <button id="debug-run" type="button" class="bug-button run-bug" aria-pressed="false">🐞</button>
-      <button id="run" class="primary" type="button">▶ Run</button>
-      <button id="step" type="button"><span class="icon" aria-hidden="true">⏭</span> <span data-i18n>Step</span></button>
-      <button id="reset" type="button"><span class="icon" aria-hidden="true">↺</span> <span data-i18n>Reset</span></button>
-      <label class="speed"><span data-i18n>Speed</span> <input id="speed" type="range" min="1" max="5" value="3"></label>
-    </div>
+    </span>
   </header>
 
   <nav class="tabs" aria-label="Panes">
@@ -103,6 +94,20 @@
       <div class="stage-tools">
         <!-- the pane's name, like Blocks, Python and Console have theirs -->
         <span class="stage-title" data-i18n>Playground</span>
+        <!-- the level and what runs it, beside the stage it is about (app.js placeRunRow puts it
+             back in the top bar on a narrow screen, where the panes are tabs) -->
+        <div class="controls bar-group run-group" role="group" aria-label="Run" data-i18n-label="Run">
+          <!-- only the levels that use the commands picked in the catalog (app.js renderCommandFilter);
+               inside: how many levels the list shows of all of them, 12/208 (renderLevelOptions) -->
+          <button type="button" id="command-filter" class="command-filter"><span class="filter-sign" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="currentColor"/></svg></span><span id="level-count" class="level-count"></span><span id="command-filter-count" class="command-filter-count"></span></button>
+          <select id="level-select" data-i18n-label="Choose a level"></select>
+          <!-- debugging on or off for every pane, just before Run (each pane has its own 🐞 too) -->
+          <button id="debug-run" type="button" class="bug-button run-bug" aria-pressed="false">🐞</button>
+          <button id="run" class="primary" type="button">▶ Run</button>
+          <button id="step" type="button"><span class="icon" aria-hidden="true">⏭</span> <span data-i18n>Step</span></button>
+          <button id="reset" type="button"><span class="icon" aria-hidden="true">↺</span> <span data-i18n>Reset</span></button>
+          <label class="speed"><span data-i18n>Speed</span> <input id="speed" type="range" min="1" max="5" value="3"></label>
+        </div>
         <div id="worlds" class="worlds" role="group"></div>
       </div>
       <div id="stage" class="stage" aria-describedby="stage-description"></div>
@@ -212,7 +217,8 @@
     </form>
   </dialog>
 
-  <dialog id="grownup-dialog" class="dialog wide" aria-labelledby="grownup-title">
+  <!-- data-no-voice: no numbers on its buttons (numbers.js): a child can't get in by voice -->
+  <dialog id="grownup-dialog" class="dialog wide" aria-labelledby="grownup-title" data-no-voice>
     <h2 id="grownup-title" data-i18n>Grown-ups</h2>
     <form id="gate" class="gate" method="dialog">
       <p data-i18n>This part is for parents and teachers.</p>

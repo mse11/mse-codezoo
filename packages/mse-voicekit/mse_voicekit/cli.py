@@ -110,6 +110,7 @@ def download(source: Path | None, languages: tuple[str, ...]) -> None:
         _need_model(source)
     else:
         model.write_manifest()
+        click.echo("Already there: the speech model")
     for language in languages:
         try:
             sentences.prepare(language, click.echo, source)

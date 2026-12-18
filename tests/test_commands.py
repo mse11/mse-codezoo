@@ -147,6 +147,8 @@ def test_whole_sentences_stand_for_commands_in_a_row(result):
         ["undo"],
         None,  # this level has no "else"
         ["left"],
+        ["step"],  # "pridaj" as children say it
+        ["repeat", "4"],
     ]
     assert said["en"] == [
         ["change", "3", "4"],
@@ -156,9 +158,23 @@ def test_whole_sentences_stand_for_commands_in_a_row(result):
         ["if", "not", "blocked"],
     ]
     assert said["count"] == said["unique"]  # no sentence means two things
-    assert said["playing"] == [
-        {"text": "stoj", "ids": ["stop"], "group": "run", "form": "stoj"},
-        {"text": "stop", "ids": ["stop"], "group": "run", "form": "stop"},
+    # "krok" is one step anyway: the same meaning, so a voice doesn't ask which of the two
+    assert said["oneStep"] == [
+        ["step"],
+        ["step"],
+        ["step"],
+        ["insert", "2", "step"],
+        ["repeat", "1"],
+        ["change", "1", "1"],
+    ]
+    # while the animal walks: stop, back to the start, and its speed
+    assert [(one["text"], one["ids"]) for one in said["playing"]] == [
+        ("stoj", ["stop"]),
+        ("stop", ["stop"]),
+        ("znova", ["reset"]),
+        ("od začiatku", ["reset"]),
+        ("rýchlejšie", ["faster"]),
+        ("pomalšie", ["slower"]),
     ]
 
 
@@ -167,13 +183,13 @@ def test_the_voice_gallery_knows_each_sentence_s_kind(result):
     the program; the kinds and forms come from the same list the voice chooses from."""
     said = result["sentences"]
     assert said["kinds"] == {
-        "na riadku 3 zmeň na 4": "change",
-        "presuň 1 za 3": "move",
+        "na riadku 3 zmeň na 4": "whole",
+        "presuň 1 za 3": "whole",
         "spusti": "run",
         "späť": "help",
         "dnu": "place",
         "krok 3": "add",
-        "na riadku 1 vlož vľavo": "insert",
+        "na riadku 1 vlož vľavo": "whole",
     }
     assert said["form"] == "na riadku {numbered} zmeň {count} na {n}"
     for forms in said["forms"].values():
@@ -189,3 +205,229 @@ def test_insert_puts_the_next_block_in_a_line_s_place(result):
         "before b2",
         True,
     ]
+
+
+def test_line_first_picks_a_block_then_short_sentences_act_on_it(result):
+    """ "riadok 2" picks that block (it lights up, the next block goes after it); then "vymaž",
+    "zmeň na 4", "presuň za 3", "vlož krok" are about it, and "zruš" lets it go. Adding, deleting
+    or inserting lets it go too; a new sentence doesn't."""
+    picked = result["selection"]
+    # nothing picked: they are about the current line ("opakuj 3"); only "zruš" needs a pick
+    assert picked["before"] == [True, True, False]
+    assert picked["picked"][:2] == [["select", "2"], "select"]
+    assert picked["line"] == [2, 2]
+    assert picked["log"] == ["after b2", "pick b2"]
+    assert picked["short"] == [
+        ["dropPicked"],
+        None,  # "vľavo" has no number to change
+        ["movePicked", "3"],
+        ["movePicked", "inside", "3"],
+        ["insert", "2", "step"],
+        ["unselect"],
+    ]
+    assert picked["unique"]
+    assert picked["changed"][1:] == [[["numberPicked", "4"], "select", "step 4"], [1, 1], "step 4"]
+    assert picked["moved"] == [["movePicked", "3"], [1, 1]]
+    assert picked["cancelled"] == [
+        [["unselect"], "select", "Nothing is picked now."],
+        None,
+        "pick null",
+    ]
+    assert picked["deleted"][1:] == ["Deleted: for_range 3", None, ["step 4", "turn_left"]]
+    assert picked["added"][1:] == [["step"], None, ["after b1", "pick b1", "pick null"]]
+    assert picked["kept"] == [2, 2]
+    assert picked["forgotten"] is None
+    assert picked["english"] == [
+        ["dropPicked"],
+        ["numberPicked", "4"],
+        ["insert", "1", "left"],
+        ["unselect"],
+    ]
+
+
+def test_with_nothing_picked_the_current_line_is_meant(result):
+    """Like a cursor's line: the block added last. "krok 4", then "zmeň na 5" or "vymaž" is about
+    it; then the one before it is current. "presuň za riadky 1 až 2" moves it after the row."""
+    current = result["current"]
+    assert current["line"] == [4, None]  # the current line, nothing picked
+    assert current["offered"] == [True, True, False, True]
+    assert current["changed"] == [[["numberPicked", "5"], "step 5"], "step 5"]
+    assert current["deleted"] == ["Deleted: step 5", ["step 2", "turn_left", "for_range 3"], 3]
+    assert current["rows"] == [["movePicked", "rows", "1", "2"], "b3-b3 after b2"]
+    # "presuň do riadky 1 až 2": in place of those lines, which are gone
+    assert current["replaced"] == [
+        [["movePicked", "inside", "rows", "1", "2"], "In place of lines 1 to 2: for_range 3"],
+        ["for_range 3"],
+    ]
+    # "vlož pred krok" goes before the picked line, "vlož za krok" after it
+    assert current["before"] == ["insert", "1", "step"]
+    assert current["after"][0] == ["goto", "1", "step"]
+
+
+def test_several_lines_and_the_rest_of_the_language(result):
+    """ "riadky 2 až 4" (or "riadok 1", "až 2") picks blocks one under the other; then they can be
+    deleted, moved, copied (the copy is picked) or wrapped in a loop or an "if". One block can
+    also become another ("zmeň na vpravo", its number stays), get another question, or its text
+    typed."""
+    lines = result["lines"]
+    assert lines["range"][:2] == [["selectRange", "2", "4"], "lines"]
+    assert lines["picked"] == [[2, 4], ["after b4", "pick b2-b4"]]
+    # several lines: delete, move, wrap, copy, cancel; no number, no other block, no "až"
+    assert lines["short"] == [True, True, True, True, True, False, False, False]
+    wrapped = "for_range 3 [turn_left, turn_right, step]"
+    assert lines["wrapped"] == [
+        [["wrapPicked", "repeat", "3"], "lines", wrapped],
+        [2, 2],  # the loop is picked
+        ["step 2", wrapped],
+    ]
+    assert lines["loopNumber"][1] == "for_range 5 [turn_left, turn_right, step]"
+    assert lines["extend"][1:] == [["extendPicked", "2"], [1, 2]]
+    assert lines["copied"][:2] == ["Copied: Lines 1 to 2", [3, 4]]
+    assert len(lines["copied"][2]) == 4
+    assert lines["moved"] == ["Moved: Lines 3 to 4", "b6-b7 after b1"]
+    assert lines["dropped"][:2] == ["Deleted: Lines 3 to 4", None]
+    assert lines["swapped"][1:] == ["Changed to: turn_right", [1, 1], "turn_right"]
+    assert lines["noNumber"] is False  # "vpravo" has no number
+    assert lines["question"][1:] == [[True, True, False], "if not item_here"]
+    assert lines["text"][1:] == ["Type the text, then press Enter.", "type b10"]
+    assert lines["wrapIf"][1] == "if item_here [turn_right]"
+    assert lines["english"] == [True, True, True]
+
+
+def test_the_language_map_has_the_current_line_one_line_and_several(result):
+    """The voice gallery's Bloky cards: what is picked, then the block commands; a move's two
+    targets (one line or a row of them) are one command, said either way."""
+    rows = result["map"]
+    assert [(row["pick"], row["group"]) for row in rows] == [
+        (None, "current"),
+        ("riadok {pick}", "select"),
+        ("riadky {pick} až {to}", "lines"),
+    ]
+    assert rows[0]["actions"] == rows[1]["actions"]  # the same block commands
+    assert "zruš" not in rows[1]["actions"] and "zruš" in rows[2]["actions"]
+    assert ["presuň za {to}", "presuň za riadky {pick} až {to}"] in rows[2]["actions"]
+    assert "obal do {loop} {n}" in rows[2]["actions"] and "obal do {test} {q}" in rows[2]["actions"]
+
+
+def test_each_sentence_says_what_a_wrong_guess_would_cost(result):
+    """A voice asks before a "high" sentence unless it is very sure (deleting, moving, wrapping,
+    picking several lines, leaving the level) and does a "low" one even when less sure."""
+    assert result["risk"] == {
+        "dropPicked": "high",
+        "delete 2": "high",
+        "selectRange 2 5": "high",
+        "movePicked 3": "high",
+        "wrapPicked repeat 3": "high",
+        "nextLevel": "high",
+        "step 3": "normal",
+        "select 2": "normal",
+        "insert 1 left": "normal",
+        "undo": "low",
+        "unselect": "low",
+        "stop": "low",
+        "mode menu": "low",
+    }
+
+
+def test_sentences_press_the_page_s_buttons(result):
+    """Running, its speed, the next level and the panes, by sentence: only what makes sense now
+    is offered (a level that is there, a pane to show only when it is hidden)."""
+    page = result["page"]
+    running = ["spusti", "stoj", "stop", "krokuj", "znova", "od začiatku", "rýchlejšie", "pomalšie"]
+    assert page["offered"] == [*running, "ďalší level", "skry python", "ukáž konzolu"]
+    assert page["answers"] == [
+        "One step.",
+        "Back to the start.",
+        "Faster.",
+        "That is the fastest.",  # the slider's end
+        "Level: Za roh",
+        "There is no level there.",
+        "Shown: Console",
+        "Hidden: Python",
+    ]
+    after = page["after"]
+    assert after["speed"] == 5 and after["log"] == ["step", "reset"]
+    assert after["shown"] == {"code": False, "console": True}
+    assert after["offered"][-2:] == ["ukáž python", "skry konzolu"]
+    # while the animal walks only stop, "znova" (it stops and goes back, like the button) and
+    # the speed count
+    playing = page["playing"]
+    assert playing["offered"] == ["stoj", "stop", "znova", "od začiatku", "rýchlejšie", "pomalšie"]
+    assert playing["slower"] and playing["reset"] and playing["speed"] == 4
+    assert playing["log"] == "stop, reset" and not playing["still"]
+
+
+def test_numbers_on_the_buttons(result):
+    """numbers.js: "ukáž čísla", then a number presses its button; while they are shown only
+    numbers, hiding them and closing an open menu are offered (the fewer the surer)."""
+    numbers = result["page"]["numbers"]
+    assert numbers["before"] == ["ukáž čísla"]
+    assert numbers["show"] == "Say the number of a button."
+    offered = dict(numbers["offered"])
+    assert offered["skry čísla"] == "hideNumbers"
+    assert offered["dva"] == offered["stlač 2"] == offered["klikni dve"] == "press 2"
+    assert set(offered.values()) == {"hideNumbers", "press 1", "press 2", "press 3"}
+    assert numbers["pressed"] == [
+        "Which number?",
+        "Pressed: Zvuky a hlasy",
+        "Which number?",
+        "There is no number 7.",
+    ]
+    assert numbers["menuOpen"] and numbers["close"] == "Closed."
+    assert numbers["hide"] == ["The numbers are gone.", False, False]
+
+
+def test_numbers_are_said_as_words_up_to_sixty(result):
+    said = result["page"]["said"]
+    assert said["sk21"][:2] == ["dvadsaťjeden", "dvadsaťjedna"] and "dvadsať jeden" in said["sk21"]
+    assert said["sk21"][-1] == "21"
+    assert said["sk40"] == ["štyridsať", "40"]
+    assert said["en35"] == ["thirty five", "35"]
+    assert said["sk2"] == ["dva", "dve", "2"]
+
+
+def test_two_voice_modes_the_program_and_the_menu(result):
+    """Like Vim's modes: building and running the program in one, the top bar's menus in the
+    other; stop, undo, numbers and the modes' names in both."""
+    modes = result["page"]["modes"]
+    assert modes["start"] == "code"
+    assert {"add", "run", "around"} <= set(modes["codeGroups"])
+    assert "menus" not in modes["codeGroups"]
+    assert modes["switch"] == [True, "Mode: Menu", "menu", ["menu"]]
+    assert "menus" in modes["menuGroups"]
+    assert not {"add", "select", "lines", "run", "around"} & (
+        set(modes["menuGroups"]) - {"run"}  # "stoj" is everywhere
+    )
+    assert modes["all"]  # every mode's sentences, for a sentence of another mode said clearly
+    every = ["code", "menu"]
+    assert modes["of"] == {
+        "step": ["code"],
+        "run": ["code"],
+        "stop": every,
+        "nextLevel": ["code"],
+        "openMenu sounds": ["menu"],
+        "mode menu": every,
+        "press 3": every,
+        "blocks": ["code"],
+    }
+    # the first name is the one shown; not "kód", it sounds like "krok"
+    assert modes["names"] == [
+        ["program", "mode code"],
+        ["bloky", "mode code"],
+        ["ihrisko", "mode code"],
+        ["menu", "mode menu"],
+    ]
+
+
+def test_a_hint_by_voice_in_every_mode(result):
+    """ "prehraj nápovedu" shows and reads the level's next hint, the last one again at the end;
+    it works in every voice mode (here the menu)."""
+    hint = result["page"]["hint"]
+    assert hint["offered"] == ["prehraj nápovedu", "prehraj radu", "nápoveda", "poraď mi"]
+    assert hint["answers"] == ["Hint: Choď dvakrát.", "Hint: Potom chyť.", "Hint: Potom chyť."]
+
+
+def test_the_task_read_aloud_by_voice_in_every_mode(result):
+    goal = result["page"]["goal"]
+    assert goal["offered"] == ["prehraj zadanie", "prečítaj zadanie", "čo mám robiť"]
+    assert goal["answer"] == "Task: Zober banán."

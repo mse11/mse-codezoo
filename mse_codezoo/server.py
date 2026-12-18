@@ -812,8 +812,31 @@ def _content_type(target: Path) -> str:
     return content_type
 
 
+# Sent with every answer: the page is "cross-origin isolated", so WebAssembly may use several
+# threads (the voice commands' sentence model, the natural voice). Everything the page loads
+# comes from this server, so nothing is blocked. Browsers grant it only on a secure context:
+# on this computer (localhost), not over the classroom network's plain http.
+ISOLATION = {
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Embedder-Policy": "require-corp",
+}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"codezoo/{__version__}"
+
+    def send_header(self, keyword: str, value: str) -> None:
+        self._header_names = getattr(self, "_header_names", set()) | {keyword.lower()}
+        super().send_header(keyword, value)
+
+    def end_headers(self) -> None:
+        # a plugin's files may send them already (mse-voicekit): never twice
+        sent = getattr(self, "_header_names", set())
+        for name, value in ISOLATION.items():
+            if name.lower() not in sent:
+                super().send_header(name, value)
+        self._header_names = set()
+        super().end_headers()
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 - stdlib signature
         if getattr(self.server, "verbose", False):

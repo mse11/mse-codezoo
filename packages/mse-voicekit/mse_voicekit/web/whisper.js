@@ -8,12 +8,28 @@
 //
 // sound: 16 kHz mono samples (Float32Array, from listen.js or sound.js). meaning: the chosen
 // sentence's (null when none fits); margin: how far ahead of the next meaning it is, below
-// UNSURE better asked again. The model is made on the computer first:
-// `mse-voicekit download --sentences sk` (sentences.py).
+// UNSURE better asked again. heard: "sentence", "unclear" or "noise" (then nothing should be
+// done, whatever the meaning); fit and quiet: the numbers behind that. top: the best three meanings, [{text, meaning, behind}] (behind:
+// how far after the winner, in margin's units); ms and threads: how long it took, on how many.
+// The model is made on the computer first: `mse-voicekit download --sentences sk` (sentences.py).
 //
 // Nothing is learned and nothing is kept but the model: the sound is only ever in memory.
 
 export const UNSURE = 1;
+
+// One of the allowed sentences always fits best, whatever the sound: hiss was "krok", clearly
+// ahead. So first: does it fit at all (fit)? And the more it sounds as if nobody spoke (quiet,
+// Whisper's "nobody speaks"), the better it has to (noisy). Measured on computer voices, made
+// noises and recorded animals, by language because each model has its own scale
+// (experiments/voice-sentences/README.md).
+const CLEAR = { sk: { fit: -2.8, quiet: -11.8, noisy: -1.5 }, en: { fit: -2, quiet: -1, noisy: -2 } };
+
+// -> "noise", "unclear" (speech, but no allowed sentence) or "sentence"
+export function whatWasHeard(language, { meaning, fit, quiet }) {
+  const limit = CLEAR[language] || CLEAR.en;
+  if (quiet > limit.quiet && fit < limit.noisy) return "noise";
+  return meaning === null || fit < limit.fit ? "unclear" : "sentence";
+}
 
 export function createSentences({ language }) {
   const base = new URL(`./sentences/${language}/`, import.meta.url).href;
@@ -76,7 +92,8 @@ export function createSentences({ language }) {
         [samples.buffer],
       );
       lastKey = key;
-      return { meaning: got.meaning, text: got.text, margin: got.margin, ms: got.ms };
+      const { meaning, text, margin, fit, quiet, top, ms, threads } = got;
+      return { heard: whatWasHeard(language, got), meaning, text, margin, fit, quiet, top, ms, threads };
     },
     close() {
       worker?.terminate();

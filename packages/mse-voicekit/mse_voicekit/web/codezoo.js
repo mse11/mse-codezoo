@@ -8,6 +8,7 @@ import { SENTENCE, createListener } from "./listen.js";
 import { createVoice, forgetPerson } from "./voice.js";
 import { UNSURE, createSentences } from "./whisper.js";
 
+
 const TEXTS = {
   title: { en: "Voice commands (experiment)", sk: "Hlasové príkazy (pokus)" },
   about: {
@@ -42,7 +43,38 @@ const TEXTS = {
   which: { en: "Was it “{a}” or “{b}”? Say it once more.", sk: "Bolo to „{a}“ alebo „{b}“? Povedz to ešte raz." },
   mic: { en: "The microphone can't be used: {error}", sk: "Mikrofón sa nedá použiť: {error}" },
   gone: { en: "The microphone went away.", sk: "Mikrofón sa odpojil." },
+  debug: { en: "Show the prediction", sk: "Ukáž predikciu" },
+  prediction: { en: "Prediction", sk: "Predikcia" },
+  none: { en: "Nothing was done.", sk: "Nič som neurobil." },
+  // the debug row: what was heard, what came of it, what else it could have been
+  heardNoise: { en: "only a noise: nothing done", sk: "iba hluk: nič som neurobil" },
+  heardUnclear: { en: "not a sentence I know: nothing done", sk: "nie je to veta, ktorú poznám: nič som neurobil" },
+  heardAsked: { en: "not sure: I ask", sk: "nie som si istý: pýtam sa" },
+  heardElsewhere: { en: "for another voice mode: nothing done", sk: "patrí do iného hlasového režimu: nič som neurobil" },
+  heardDone: { en: "done", sk: "urobené" },
+  heardFailed: { en: "can't be done now", sk: "teraz sa to nedá" },
+  heardNearest: { en: "nearest: {list}", sk: "najbližšie: {list}" },
+  heardOthers: { en: "also possible: {list}", sk: "ďalšie možnosti: {list}" },
+  heardHelp: {
+    en: "The number is how far behind the first guess it was: under 1 hard to tell apart, over 5 clear. Fit {fit} (higher is better), noise {quiet} (higher is more like noise), {threads} threads.",
+    sk: "Číslo hovorí, o koľko zaostala za prvou možnosťou: pod 1 sa ťažko rozlíšia, nad 5 je to jasné. Zhoda {fit} (viac je lepšie), hluk {quiet} (viac znamená skôr hluk), vlákna: {threads}.",
+  },
 };
+// the debug view, for whoever tunes the voice: on or off in this browser
+const DEBUG = "mse-voicekit.debug";
+// How sure a heard sentence must be (its margin, whisper.js) before it is done, by what a wrong
+// guess would cost (CodeZoo's risk): deleting or moving blocks, or picking several, needs more;
+// "zruš" or "späť" less. Below it the close guesses are offered instead. Starting values, to be
+// tuned with the debug view: the right sentences of the test voices were mostly 3 or more ahead.
+const SURE = { low: 0.5, normal: UNSURE, high: 2.5 };
+const NEAR = 6; // a guess this far behind the best isn't worth offering
+const OFFERED_FOR = 20000; // ms the offer can be answered by voice
+// an offered guess said back by its number, or none of them
+const PICKS = {
+  sk: [["jedna", "jeden", "jedno", "prvá", "prvý", "prvé", "1"], ["dva", "dve", "druhá", "druhý", "druhé", "2"], ["tri", "tretia", "tretí", "tretie", "3"]],
+  en: [["one", "first", "1"], ["two", "second", "2"], ["three", "third", "3"]],
+};
+const NONE = { sk: ["zruš", "nie", "ani jedna"], en: ["cancel", "no", "none"] };
 
 const key = (player) => `mse-voicekit.on.${player}`;
 // whether the microphone listens, per player: "off" or "always" (an older "hold" counts as on)
@@ -139,7 +171,41 @@ export async function setup(codezoo) {
     panel.hidePopover();
     commands.guide?.();
   });
-  panel.append(toggle, size, guide);
+  // the prediction: in the command bar, right of the answer, after each sound: the sentence heard, what came of it,
+  // and the next guesses with how far behind they were. To see whether a mistake is in the
+  // sound or in the scoring; nothing of it is kept.
+  const debugLabel = el("label", "check voice-debug-switch");
+  const debugBox = Object.assign(document.createElement("input"), { type: "checkbox" });
+  debugBox.checked = localStorage.getItem(DEBUG) === "on";
+  debugBox.addEventListener("change", () => {
+    if (debugBox.checked) localStorage.setItem(DEBUG, "on");
+    else localStorage.removeItem(DEBUG);
+    heard.hidden = true;
+  });
+  const debugName = el("span", "");
+  debugLabel.append(debugBox, " ", debugName);
+  const heard = el("div", "voice-heard");
+  heard.hidden = true;
+  heard.style.cssText = "flex:2 1 10rem;min-width:0;padding-left:0.6rem;border-left:1px solid var(--border);font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+  commands.tools.parentElement.append(heard);
+  // came: what came of it ("Noise", "Unclear", "Asked", "Elsewhere", "Done", "Failed")
+  function showHeard(got, came) {
+    console.debug("mse-voicekit heard", { came, ...got });
+    if (!debugBox.checked || !got.top?.length) return;
+    const guess = (one, i) => `„${one.text}“${i ? ` (${one.behind.toFixed(1)})` : ""}`;
+    const ignored = came === "Noise" || came === "Unclear";
+    const others = got.top.slice(ignored ? 0 : 1).map((one, i) => guess(one, ignored ? i : i + 1)).join(", ");
+    heard.replaceChildren(
+      `${t("prediction")}: `,
+      ...(ignored ? [] : [el("strong", "", guess(got.top[0], 0)), " → "]),
+      t(`heard${came}`),
+      ...(others ? [` · ${t(ignored ? "heardNearest" : "heardOthers", { list: others })}`] : []),
+      ` · ${(got.ms / 1000).toFixed(1)} s`,
+    );
+    heard.title = `${heard.textContent}\n${t("heardHelp", { fit: got.fit.toFixed(1), quiet: got.quiet.toFixed(1), threads: got.threads ?? "?" })}`;
+    heard.hidden = false;
+  }
+  panel.append(toggle, size, guide, debugLabel);
   document.body.append(panel);
   mic.popoverTargetElement = panel;
   panel.addEventListener("toggle", (event) => mic.classList.toggle("menu-open", event.newState === "open"));
@@ -156,17 +222,71 @@ export async function setup(codezoo) {
 
 
   // a whole sentence: the allowed one that fits best, said as its commands
+  // CodeZoo's voice modes: the sentence is chosen among every mode's, so that what was said wins
+  // (among a mode's few sentences one always fits, wrongly: "pridaj krok" in the menu was
+  // "hráč"), but only one for the mode now is done. One for another mode is shown where it
+  // belongs ("To je pre Menu. Povedz „menu“."): talk in the room can't change what isn't lit.
+  // the close guesses offered, to tap or say back by number ("dva"): {choices, until}
+  let offered = null;
+  async function pick(choice) {
+    offered = null;
+    const answer = await commands.saySentence(choice.ids);
+    if (answer) commands.tell({ ok: answer.ok, text: t("heard", { text: choice.text, answer: answer.text }), quiet: true });
+  }
+  function offer(got, handsFree) {
+    const choices = (got.top || []).filter((one) => one.behind <= NEAR).map((one) => ({ text: one.text, ids: JSON.parse(one.meaning) }));
+    if (!commands.offer || !choices.length) return commands.tell({ ok: false, text: t("sure", { text: got.text }), quiet: handsFree });
+    offered = { choices, until: performance.now() + OFFERED_FOR };
+    commands.offer(choices, { onPick: (i) => pick(choices[i]) });
+  }
+
   async function understandSentence(sound, handsFree) {
     const mine = sentences;
-    const allowed = commands.sentences().map(({ text, ids }) => ({ text, meaning: JSON.stringify(ids) }));
-    const got = await mine.choose(sound, allowed);
+    const every = commands.sentences({ all: true });
+    const mode = commands.mode?.();
+    const modesOf = new Map(every.map(({ ids, modes }) => [JSON.stringify(ids), modes]));
+    // while guesses are offered: also their numbers and "zruš"; a guess said again is that guess,
+    // and any other sentence is new (the offer doesn't trap a child who goes on)
+    if (offered && performance.now() > offered.until) offered = null;
+    const now = offered;
+    const answers = [];
+    if (now) {
+      const lang = codezoo.lang() === "sk" ? "sk" : "en";
+      now.choices.forEach((one, i) => {
+        for (const text of [one.text, ...PICKS[lang][i]]) answers.push({ text, meaning: `pick:${i}` });
+      });
+      for (const text of NONE[lang]) answers.push({ text, meaning: "none" });
+    }
+    const taken = new Set(answers.map(({ text }) => text));
+    const list = [...answers, ...every.filter(({ text }) => !taken.has(text)).map(({ text, ids }) => ({ text, meaning: JSON.stringify(ids) }))];
+    const got = await mine.choose(sound, list);
     if (mine !== sentences) return;
-    if (got.meaning === null) {
-      if (!handsFree) commands.tell({ ok: false, text: t("again") });
-    } else if (got.margin < UNSURE) {
-      commands.tell({ ok: false, text: t("sure", { text: got.text }), quiet: handsFree });
+    if (got.heard === "noise") return showHeard(got, "Noise"); // nobody spoke: nothing happens, an offer stays
+    if (got.heard === "unclear") {
+      showHeard(got, "Unclear");
+      if (!now) commands.tell({ ok: false, text: t("again"), quiet: handsFree });
+      return;
+    }
+    // an answer to the offer
+    if (got.meaning === "none" || got.meaning.startsWith("pick:")) {
+      if (got.margin < UNSURE) return showHeard(got, "Unclear");
+      showHeard(got, "Done");
+      if (got.meaning !== "none") return pick(now.choices[Number(got.meaning.slice(5))]);
+      offered = null;
+      return commands.tell({ ok: true, text: t("none") });
+    }
+    offered = null;
+    const ids = JSON.parse(got.meaning);
+    const elsewhere = mode && !(modesOf.get(got.meaning) || [mode]).includes(mode);
+    if (got.margin < SURE[commands.risk?.(ids) || "normal"]) {
+      showHeard(got, "Asked");
+      offer(got, handsFree);
+    } else if (elsewhere && commands.elsewhere) {
+      showHeard(got, "Elsewhere");
+      commands.elsewhere(ids, { quiet: handsFree });
     } else {
-      const answer = await commands.saySentence(JSON.parse(got.meaning));
+      const answer = await commands.saySentence(ids);
+      showHeard(got, answer?.ok ? "Done" : "Failed");
       if (answer) commands.tell({ ok: answer.ok, text: t("heard", { text: got.text, answer: answer.text }), quiet: true });
     }
   }
@@ -234,6 +354,8 @@ export async function setup(codezoo) {
     book.append(Object.assign(document.createElement("span"), { className: "voice-book-mic", textContent: "🎤" }));
     guide.replaceChildren(book, ` ${t("guide")}`);
     guide.hidden = !commands.guide;
+    debugName.textContent = t("debug");
+    debugLabel.hidden = !sentences;
   }
   const progress = (got, total) => commands.tell({ ok: true, text: t("loading", { got: Math.round(got / 1e6), total: Math.round(total / 1e6) }) });
 

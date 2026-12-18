@@ -8,13 +8,14 @@
 
 import { api, setPython } from "./api.js";
 import { END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock, galleryEntries, iconImage } from "./blocks.js";
-import { setupCommandBar } from "./commandbar.js";
+import { MODE_AREAS, setupCommandBar } from "./commandbar.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
 import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
 import { Gallery } from "./gallery.js";
 import { fillIcons, icon } from "./icons.js";
 import { deviceLang, fillLangSelect, initialLang, lang, setLang, t, translatePage, urlLang } from "./i18n.js";
+import { createNumbers } from "./numbers.js";
 import { setupPaneToggles, setupSplitters } from "./layout.js";
 import { lockLook, openLook, reducedMotion, setupStageButton, setupThemeButton } from "./look.js";
 import { Pilot } from "./pilot.js";
@@ -118,6 +119,24 @@ const blocks = createWorkspace($("blockly"), () => {
   unprinted = true;
   debounce("print", 150, blocksChanged);
 });
+// a menu's button in the top bar, when it can be seen and pressed
+function menuButton(key) {
+  const selector = { sounds: "#sounds", voice: 'button[data-plugin="voice-commands"]', stage: "#stage-view", settings: "#look", player: "#player" }[key];
+  const button = selector && document.querySelector(selector);
+  return button && !button.hidden && !button.disabled && button.offsetParent !== null ? button : null;
+}
+// a button pressed for a command: only when a click could press it
+function press(id) {
+  if ($(id).disabled) return false;
+  $(id).click();
+  return true;
+}
+// the level next to this one in the level list (by: 1 or -1), skipping headings
+function levelBeside(by) {
+  const options = [...$("level-select").options].filter((option) => option.value && !option.disabled);
+  const at = options.findIndex((option) => option.value === $("level-select").value);
+  return at < 0 ? null : options[at + by] || null;
+}
 // building with commands instead of dragging (commands.js), typed or from a plugin
 const commandBar = setupCommandBar({
   editor: blocks.editor,
@@ -132,6 +151,69 @@ const commandBar = setupCommandBar({
     stop() {
       if (!state.playing && $("reset").disabled) return false;
       $(state.playing ? "run" : "reset").click();
+      return true;
+    },
+    // the page's own buttons, so a command can do only what a click could
+    step: () => press("step"),
+    // back to the start, after stopping a step that is still under way
+    reset() {
+      if (state.playing) stopPlayback();
+      updateButtons();
+      return press("reset");
+    },
+    // the speed slider one notch up or down; false at its end
+    speed(by) {
+      const slider = $("speed");
+      const next = Number(slider.value) + by;
+      if (next < Number(slider.min) || next > Number(slider.max)) return false;
+      slider.value = String(next);
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+      return true;
+    },
+  },
+  // the level list and the pane toggles, by voice or typed sentence (commands.js PAGE)
+  page: {
+    // "ukáž čísla": every button by its number (numbers.js), in the part the voice mode is for
+    numbers: createNumbers({ roots: () => MODE_AREAS[commandBar.mode()].flatMap((area) => [...document.querySelectorAll(area)]) }),
+    // "prehraj nápovedu": the next hint, shown and read aloud even with Read aloud off (a child
+    // who asks by voice may not read it)
+    hasHint: () => Boolean(state.level?.hints?.length),
+    // "prehraj zadanie": the level's task read aloud, as its 🔊 does
+    readGoal() {
+      const text = goalSpeech();
+      if (text) speak(text, { force: true });
+      return text || null;
+    },
+    hint() {
+      const text = state.level?.hints?.length ? nextHint?.() : "";
+      if (text) speak(text, { force: true });
+      return text || null;
+    },
+    // the top bar's menus by name (commands.js MENUS)
+    hasMenu: (key) => Boolean(menuButton(key)),
+    openMenu(key) {
+      const button = menuButton(key);
+      if (!button) return false;
+      button.click();
+      return true;
+    },
+    hasLevel: (by) => Boolean(levelBeside(by)),
+    level(by) {
+      const option = levelBeside(by);
+      if (!option || state.playing) return null;
+      $("level-select").value = option.value;
+      $("level-select").dispatchEvent(new Event("change", { bubbles: true }));
+      return option.textContent.split(" · ").slice(1).join(" · ").replace(/\s*★+\s*$/, "").trim() || option.value;
+    },
+    // true or false, or null when the class doesn't have the pane
+    paneShown(pane) {
+      const toggle = document.querySelector(`.pane-toggles button[data-show="${pane}"]`);
+      return !toggle || toggle.hidden ? null : toggle.getAttribute("aria-pressed") === "true";
+    },
+    pane(pane, on) {
+      const shown = this.paneShown(pane);
+      if (shown === null) return false;
+      if (shown !== on) document.querySelector(`.pane-toggles button[data-show="${pane}"]`).click();
       return true;
     },
   },
@@ -806,6 +888,7 @@ const MUST_USE = {
 const animalEmoji = (id) => state.animals.find((a) => a.id === id)?.emoji || "🐾";
 
 
+let nextHint = null; // renderGoal's: shows the level's next hint and gives it
 function renderGoal() {
   const level = state.level;
   const rules = [];
@@ -819,11 +902,13 @@ function renderGoal() {
     hint.textContent = level.hints[state.hintsShown - 1] || "";
     hintButton.disabled = state.hintsShown >= level.hints.length;
   };
-  hintButton.addEventListener("click", () => {
+  // the next hint (the last one again when all are out): the button, and "prehraj nápovedu"
+  nextHint = () => {
     if (state.hintsShown < level.hints.length) state.hintsShown += 1;
     showHint();
-    speak(hint.textContent);
-  });
+    return hint.textContent;
+  };
+  hintButton.addEventListener("click", () => speak(nextHint()));
   showHint();
   hintButton.disabled = level.hints.length === 0 || state.hintsShown >= level.hints.length;
   const task = level.task || "build";
@@ -1987,7 +2072,22 @@ $("animal-select").addEventListener("change", (event) => switchAnimal(event.targ
 $("zoo").addEventListener("click", () => openZoo());
 // ⚙️ settings; its "Advanced" opens the grown-ups' area (not on a classroom hub: the
 // teacher's screen has those settings)
-$("look").addEventListener("click", () => openLook({ advanced: players.classroom ? null : () => players.openGrownups() }));
+// ⚙️ Settings; the Python release is shown there, lent from its place in the page while it is open
+$("look").addEventListener("click", () => {
+  const python = el("label", {}, el("span", {}, t("Python release")), $("python-select"));
+  const dialog = openLook({ advanced: players.classroom ? null : () => players.openGrownups(), extra: [python] });
+  dialog.addEventListener("close", () => $("python-home").append($("python-select")));
+});
+// The level and what runs it: in the Playground's title, beside the stage they are about; on a
+// narrow screen, where the panes are tabs, back in the top bar so ▶ Run is there from every tab
+const narrow = window.matchMedia("(max-width: 800px)");
+function placeRunRow() {
+  const row = document.querySelector(".run-group");
+  if (narrow.matches) document.querySelector(".run-home").after(row);
+  else document.querySelector(".stage-title").after(row);
+}
+narrow.addEventListener("change", placeRunRow);
+placeRunRow();
 $("reset-view").addEventListener("click", resetAllZoom);
 $("card-form").addEventListener("submit", (event) => {
   event.preventDefault();

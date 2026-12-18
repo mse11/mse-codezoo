@@ -54,6 +54,12 @@ export class AnimalSoundFX {
     this.noise = {}; // white / pink / brown buffers, made once
     this.clips = new Map(); // animal → its recording: a promise, then the AudioBuffer (or null)
     this.clipContext = null;
+    this.until = 0; // when the last voice ends (performance.now())
+  }
+
+  // an animal's voice is heard now: a microphone should not take it for the child's
+  get sounding() {
+    return performance.now() < this.until;
   }
 
   static get ANIMALS() {
@@ -94,6 +100,7 @@ export class AnimalSoundFX {
     } else {
       length = this.playClip(s, clip);
     }
+    this.until = Math.max(this.until, performance.now() + (delay + length) * 1000);
     setTimeout(() => out.disconnect(), (delay + length + 3) * 1000);
     return length;
   }
@@ -133,7 +140,9 @@ export class AnimalSoundFX {
     source.playbackRate.value = rand(0.93, 1.07);
     source.connect(s.out).connect(this.graph.dry);
     source.start(s.t);
-    return buffer.duration / source.playbackRate.value;
+    const length = buffer.duration / source.playbackRate.value;
+    this.until = Math.max(this.until, performance.now() + (s.t - s.ctx.currentTime + length) * 1000);
+    return length;
   }
 
   // --- the bus: compressor + a small room -------------------------------------------------

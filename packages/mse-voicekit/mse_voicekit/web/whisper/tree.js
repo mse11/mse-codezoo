@@ -32,12 +32,22 @@ export const norm = (score, length) => score / Math.sqrt(length);
 
 // done: [{score, length, meaning, text}] -> the best one, and how far ahead of the best with
 // another meaning it is, in whole-sentence units (computer voices, 80 sentences each: 2 and
-// more was wrong 1 to 3 times)
+// more was wrong 1 to 3 times). fit: how well it fits the sound at all: one of the allowed
+// sentences is always the best, for a cough too, but then its tokens are unlikely and the next
+// meaning is close. The average token's log-probability, and a part of the lead.
 export function ranked(done) {
-  if (!done.length) return { meaning: null, text: "", margin: 0 };
+  if (!done.length) return { meaning: null, text: "", margin: 0, fit: -Infinity, top: [] };
   const list = done.map((d) => ({ ...d, value: norm(d.score, d.length) })).sort((a, b) => b.value - a.value);
   const winner = list[0];
   const next = list.find((d) => d.meaning !== winner.meaning);
   const margin = next ? (winner.value - next.value) * Math.sqrt(winner.length) : 99;
-  return { meaning: winner.meaning, text: winner.text, margin };
+  // the best three meanings, each with how far behind the winner it is (in margin's units), to
+  // see why a sentence was chosen: whether a mistake is in the sound or in the scoring
+  const top = [];
+  for (const d of list) {
+    if (top.length === 3) break;
+    if (top.some((one) => one.meaning === d.meaning)) continue;
+    top.push({ text: d.text, meaning: d.meaning, behind: (winner.value - d.value) * Math.sqrt(winner.length) });
+  }
+  return { meaning: winner.meaning, text: winner.text, margin, fit: winner.score / winner.length + 0.3 * Math.min(margin, 8), top };
 }

@@ -1,0 +1,105 @@
+// Numbers on the buttons: "ukáž čísla" puts a number on every button that can be seen in the
+// part of the page the voice mode is for (roots), and saying a number presses that button. For
+// voice (commands.js), so every button can be reached, also the ones with no sentence of their
+// own. With a menu or a dialog open, only its buttons get numbers; what is marked data-no-voice
+// (the grown-ups' area) never gets one.
+
+export const MOST = 60; // numbers said in sentences go up to this
+
+// what can be pressed: buttons, links, check boxes and the like
+const PRESSABLE = 'button, a[href], summary, input[type="checkbox"], input[type="radio"], [role="button"], [role="switch"], [role="radio"], [role="tab"]';
+
+function visible(node) {
+  if (node.disabled || node.closest("[hidden], [inert], [data-no-voice], .voice-numbers")) return false;
+  const box = node.getBoundingClientRect();
+  if (box.width < 4 || box.height < 4) return false;
+  if (box.bottom < 0 || box.right < 0 || box.top > innerHeight || box.left > innerWidth) return false;
+  const style = getComputedStyle(node);
+  if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) return false;
+  // not covered by something else (the middle of it is this button, or inside it)
+  const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  return Boolean(top && (node === top || node.contains(top) || top.contains(node)));
+}
+
+// the open menu, else the open dialog, else null
+function opened() {
+  const menus = [...document.querySelectorAll("[popover]")].filter((menu) => menu.matches(":popover-open"));
+  if (menus.length) return menus.at(-1);
+  return [...document.querySelectorAll("dialog[open]")].at(-1) || null;
+}
+
+// roots(): the parts of the page that get numbers (default: all of it)
+export function createNumbers({ roots = () => [document.body] } = {}) {
+  let on = false;
+  let targets = [];
+  let timer = 0;
+  const layer = document.createElement("div");
+  layer.className = "voice-numbers";
+  layer.setAttribute("aria-hidden", "true");
+
+  function draw() {
+    const place = opened();
+    // a menu or dialog sits in the top layer: the numbers go into it, or they would be under it
+    const host = place || document.body;
+    if (layer.parentNode !== host) host.append(layer);
+    const found = (place ? [place] : roots()).flatMap((root) => [...root.querySelectorAll(PRESSABLE)]);
+    targets = [...new Set(found)].filter(visible).slice(0, MOST);
+    layer.replaceChildren(
+      ...targets.map((node, i) => {
+        const box = node.getBoundingClientRect();
+        const tag = document.createElement("span");
+        tag.className = "voice-number";
+        tag.textContent = String(i + 1);
+        tag.style.left = `${Math.max(0, box.left - 6)}px`;
+        tag.style.top = `${Math.max(0, box.top - 6)}px`;
+        return tag;
+      }),
+    );
+  }
+
+  const numbers = {
+    shown: () => on,
+    // how many there are now (redrawn first: the page may have changed)
+    count() {
+      if (on) draw();
+      return targets.length;
+    },
+    show() {
+      on = true;
+      draw();
+      clearInterval(timer);
+      timer = setInterval(draw, 700); // menus open, panes move: the numbers follow
+      return true;
+    },
+    hide() {
+      if (!on) return false;
+      on = false;
+      clearInterval(timer);
+      layer.remove();
+      targets = [];
+      return true;
+    },
+    // a menu or a dialog is open: "zavri" closes it
+    canClose: () => Boolean(opened()),
+    close() {
+      const place = opened();
+      if (!place) return false;
+      if (place.matches("[popover]")) place.hidePopover();
+      else place.close();
+      if (on) setTimeout(draw, 100);
+      return true;
+    },
+    // presses the button with this number; gives its name, or null
+    press(n) {
+      const node = targets[n - 1];
+      if (!on || !node || !node.isConnected) return null;
+      // its name, without what a label adds after a colon ("Sounds and voices: Sounds on")
+      const name = (node.getAttribute("aria-label") || node.title || node.textContent || "").split(":")[0].trim().replace(/\s+/g, " ").slice(0, 40);
+      node.focus?.();
+      node.click();
+      setTimeout(draw, 250); // what it opened gets numbers now
+      return name || String(n);
+    },
+  };
+  return numbers;
+}

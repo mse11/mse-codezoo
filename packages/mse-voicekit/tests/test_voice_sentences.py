@@ -62,12 +62,13 @@ def test_the_encoder_takes_a_sound_shorter_than_30_seconds_and_gets_its_weights(
     ort = pytest.importorskip("onnxruntime")
     from onnx import TensorProto, helper, numpy_helper
 
+    # as in Whisper: one sound at a time, its frames, the numbers of each
     table = np.zeros((10, 2), dtype=np.float32)
     graph = helper.make_graph(
         [helper.make_node("Add", ["x", "embed_positions.weight"], ["y"])],
         "small",
-        [helper.make_tensor_value_info("x", TensorProto.FLOAT, ["frames", 2])],
-        [helper.make_tensor_value_info("y", TensorProto.FLOAT, ["frames", 2])],
+        [helper.make_tensor_value_info("x", TensorProto.FLOAT, [1, "frames", 2])],
+        [helper.make_tensor_value_info("y", TensorProto.FLOAT, [1, "frames", 2])],
         [numpy_helper.from_array(table, "embed_positions.weight")],
     )
     small = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)])
@@ -76,8 +77,8 @@ def test_the_encoder_takes_a_sound_shorter_than_30_seconds_and_gets_its_weights(
     sentences.shorten(small)
     onnx.checker.check_model(small)
     run = ort.InferenceSession(small.SerializeToString())
-    (out,) = run.run(None, {"x": np.ones((3, 2), dtype=np.float32)})
-    assert out.tolist() == [[1, 11], [2, 12], [3, 13]]  # the first 3 positions only, transposed
+    (out,) = run.run(None, {"x": np.ones((1, 3, 2), dtype=np.float32)})
+    assert out.tolist() == [[[1, 11], [2, 12], [3, 13]]]  # the first 3 positions only, transposed
 
 
 def test_weights_that_do_not_fit_are_refused():
@@ -128,6 +129,9 @@ def small_language(monkeypatch, tmp_path):
         ready={"encoder.onnx": hashed("x-encoder.onnx"), "decoder.onnx": hashed("x-decoder.onnx")},
     )
     monkeypatch.setitem(sentences.LANGUAGES, "x", language)
+    # the command line took its choices when it was loaded
+    option = next(p for p in main.commands["download"].params if p.name == "languages")
+    monkeypatch.setattr(option.type, "choices", (*option.type.choices, "x"))
     return source
 
 
@@ -206,7 +210,35 @@ def test_short_sentences_do_not_win_by_being_short(browser):
     assert browser["ranked"]["meaning"] == "long"
     assert browser["ranked"]["margin"] > 0
     assert browser["alone"]["margin"] == 99  # nothing else it could mean
-    assert browser["none"] == {"meaning": None, "text": "", "margin": 0}
+    assert browser["none"] == {"meaning": None, "text": "", "margin": 0, "fit": None, "top": []}
+
+
+def test_a_noise_is_not_a_sentence(browser):
+    """One of the allowed sentences always fits best, for a cough too ("krok"): whether somebody
+    spoke, and said one of them, is asked first."""
+    assert browser["heard"] == {
+        "sentence": "sentence",
+        "hiss": "noise",
+        "soft": "sentence",
+        "breath": "noise",
+        "other": "unclear",
+        "nothing": "unclear",
+        "english": "sentence",
+        "englishHiss": "unclear",
+    }
+
+
+def test_a_tap_or_a_faint_sound_is_no_voice(browser):
+    assert browser["level"] == {"tap": 0, "faint": 0, "soft": 1}
+
+
+def test_the_best_three_meanings_show_why_one_was_chosen(browser):
+    """For a debug view: each meaning once, the winner first, the others how far behind."""
+    top = browser["ranked"]["top"]
+    assert [one["meaning"] for one in top] == ["long", "short"]
+    assert top[0]["behind"] == 0
+    assert top[1]["behind"] == browser["ranked"]["margin"]
+    assert [one["text"] for one in browser["alone"]["top"]] == ["a"]  # "b" means the same
 
 
 def test_hands_free_lets_a_sentence_be_longer_than_a_word(browser):

@@ -245,14 +245,16 @@ function voiceNote() {
 
 // The dialog is built here, so every page gets the same one from a single button.
 // `advanced`: what the "🔒 Advanced" button at the end opens (the grown-ups' area, behind its
-// grown-up check); left out where there is none (the teacher's screen, a classroom hub)
-export function openLook({ advanced = null } = {}) {
+// grown-up check); left out where there is none (the teacher's screen, a classroom hub).
+// `extra`: a page's own rows, first (the Learn page's Python release). Gives the dialog.
+export function openLook({ advanced = null, extra = [] } = {}) {
   let dialog = document.getElementById("look-dialog");
   dialog?.remove();
   dialog = el(
     "dialog",
     { id: "look-dialog", class: "dialog", "aria-labelledby": "look-title" },
     el("h2", { id: "look-title" }, `⚙️ ${t("Settings")}`),
+    ...extra,
     select("text", t("Text size"), [
       ["normal", t("normal")],
       ["large", t("large")],
@@ -326,6 +328,7 @@ export function openLook({ advanced = null } = {}) {
   );
   document.body.append(dialog);
   dialog.showModal();
+  return dialog;
 }
 
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");

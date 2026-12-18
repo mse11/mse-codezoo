@@ -55,6 +55,15 @@ def test_index_page_is_served(base_url):
     assert b"<title>CodeZoo</title>" in payload
 
 
+def test_every_answer_asks_for_cross_origin_isolation(base_url):
+    """So WebAssembly may use several threads (the voice's sentence model): the page, its files
+    and the API answers, errors too, each header once."""
+    for path in ("/", "/app.js", "/api/status", "/no-such-file"):
+        _, headers, _ = request(base_url, path)
+        assert headers.get_all("Cross-Origin-Opener-Policy") == ["same-origin"], path
+        assert headers.get_all("Cross-Origin-Embedder-Policy") == ["require-corp"], path
+
+
 @pytest.mark.parametrize("name", ["app.js", "blocks.js", "stage.js", "code.js", "api.js"])
 def test_scripts_are_served_as_javascript(base_url, name):
     status, headers, _ = request(base_url, f"/{name}")
