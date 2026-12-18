@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "mse_codezoo", "web");
-const { ADDS, QUESTIONS, COMMANDS, NUMBERS, WORDS, createCommands, parse } = await import(pathToFileURL(path.join(web, "commands.js")).href);
+const { ADDS, QUESTIONS, COMMANDS, NUMBERS, WORDS, SENTENCE_GROUPS, createCommands, parse, sentenceForms } = await import(pathToFileURL(path.join(web, "commands.js")).href);
 
 // blocks in a row, each with a line number; a loop is only marked, not nested
 function pretend(keys = ["step", "turn_left", "grab", "for_range"]) {
@@ -112,6 +112,12 @@ out.parse = {
     count: commands.sentences("sk").length,
     unique: new Set(commands.sentences("sk").map((one) => one.text)).size,
   };
+  // for the voice gallery: each sentence's kind, and every form whatever the program
+  const all = commands.sentences("sk");
+  out.sentences.groups = SENTENCE_GROUPS;
+  out.sentences.kinds = Object.fromEntries(["na riadku 3 zmeň na 4", "presuň 1 za 3", "spusti", "späť", "dnu", "krok 3", "na riadku 1 vlož vľavo"].map((text) => [text, all.find((one) => one.text === text)?.group]));
+  out.sentences.form = all.find((one) => one.text === "na riadku tri zmeň opakuj na štyri")?.form;
+  out.sentences.forms = Object.fromEntries(["sk", "en"].map((lang) => [lang, sentenceForms(lang)]));
   out.sentences.inserted = [say("insert").text, say("2").text, log.at(-1), say("step").ok];
   say("run");
   out.sentences.playing = commands.sentences("sk");

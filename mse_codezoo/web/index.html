@@ -127,17 +127,18 @@
           <button type="button" role="radio" data-filter="soFar" aria-checked="false" data-i18n-title="used till now" data-i18n-label="used till now"><span data-icon="blocks-so-far"></span></button>
           <button type="button" role="radio" data-filter="all" aria-checked="false" data-i18n-title="all" data-i18n-label="all"><span data-icon="blocks-all"></span></button>
         </span>
+        <!-- building with commands (commandbar.js), typed or from a plugin: in the title row, after the filter -->
+        <div id="command-bar" class="command-bar" role="group" aria-label="Commands" data-i18n-label="Commands" hidden>
+          <form id="command-form">
+            <input id="command-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" data-i18n-placeholder="step 3" aria-label="Type a command" data-i18n-label="Type a command">
+            <button type="submit" aria-label="Do it" data-i18n-label="Do it">↵</button>
+          </form>
+          <span id="command-tools" class="command-tools"></span>
+          <button type="button" id="voice-gallery-open" class="pane-switch" data-i18n-title="What can I say?" aria-label="What can I say?" data-i18n-label="What can I say?">📖<span class="voice-book-mic" aria-hidden="true">🎤</span></button>
+          <span id="command-answer" aria-live="polite"></span>
+        </div>
         <button type="button" class="pane-switch gallery-open" data-gallery="blocks" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
         <button type="button" class="pane-bug bug-button" data-debug="blocks" aria-pressed="false">🐞</button>
-      </div>
-      <!-- building with commands (commandbar.js), typed or from a plugin -->
-      <div id="command-bar" class="command-bar" role="group" aria-label="Commands" data-i18n-label="Commands" hidden>
-        <form id="command-form">
-          <input id="command-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" data-i18n-placeholder="step 3" aria-label="Type a command" data-i18n-label="Type a command">
-          <button type="submit" aria-label="Do it" data-i18n-label="Do it">↵</button>
-        </form>
-        <span id="command-tools" class="command-tools"></span>
-        <span id="command-answer" aria-live="polite"></span>
       </div>
       <div id="blockly" class="blockly"></div>
     </section>
@@ -185,6 +186,8 @@
   </main>
 
   <dialog id="block-gallery" class="dialog block-gallery"></dialog>
+  <!-- what can be said: the sentences of commands.js (voice-gallery.js) -->
+  <dialog id="voice-gallery" class="dialog block-gallery voice-gallery"></dialog>
 
   <dialog id="player-dialog" class="dialog" aria-labelledby="player-title">
     <h2 id="player-title" data-i18n>Who's playing?</h2>

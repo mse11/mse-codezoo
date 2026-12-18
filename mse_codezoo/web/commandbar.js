@@ -5,6 +5,7 @@ import { createCommands, parse, wordFor } from "./commands.js";
 import { lang, t } from "./i18n.js";
 import { look } from "./look.js";
 import { isSpeaking, speak } from "./speech.js";
+import { VoiceGallery } from "./voice-gallery.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,6 +21,7 @@ export function setupCommandBar({ editor, runner, settled }) {
 
   function tell({ ok, text, quiet = false }) {
     $("command-answer").textContent = text;
+    $("command-answer").title = text; // the whole of it, when the row cuts it short
     $("command-answer").className = ok ? "ok" : "err";
     if (!ok && !quiet) speak(text); // only with Read aloud on, for a child who can't read it
   }
@@ -51,6 +53,13 @@ export function setupCommandBar({ editor, runner, settled }) {
 
   $("command-form").addEventListener("submit", (event) => {
     event.preventDefault();
+    // a whole sentence of the voice gallery, typed: "na riadku 2 zmeň na 4"
+    const typed = $("command-input").value.toLowerCase().replace(/[.!?,]/g, " ").replace(/\s+/g, " ").trim();
+    const sentence = commands.sentences(lang()).find((one) => one.text === typed);
+    if (sentence) {
+      $("command-input").value = "";
+      return api.saySentence(sentence.ids);
+    }
     const { ids, unknown } = parse($("command-input").value, lang());
     if (unknown.length) return tell({ ok: false, text: t("I don't know “{word}”.", { word: unknown[0] }) });
     $("command-input").value = "";
@@ -59,7 +68,7 @@ export function setupCommandBar({ editor, runner, settled }) {
   window.addEventListener("codezoo-look", show);
   show();
 
-  return {
+  const api = {
     say,
     allowed: () => commands.allowed(),
     // whole sentences that make sense now: [{text, ids}]; one heard is said as a whole
@@ -81,5 +90,13 @@ export function setupCommandBar({ editor, runner, settled }) {
     tell,
     // milliseconds since the game itself last spoke: its own voice isn't a command
     quietFor: () => performance.now() - lastSpoke,
+    // 📖🎤 what can be said, with examples from the program as it is (voice-gallery.js)
+    guide(group = null) {
+      gallery ??= new VoiceGallery($("voice-gallery"), { commands: api });
+      gallery.open(group);
+    },
   };
+  let gallery = null;
+  $("voice-gallery-open").addEventListener("click", () => api.guide());
+  return api;
 }

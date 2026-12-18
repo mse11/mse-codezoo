@@ -100,7 +100,13 @@ export function createListener({ heard, changed, limits = {} }) {
       context = new AudioContext({ sampleRate: RATE });
       await context.audioWorklet.addModule(new URL("./listen-worklet.js", import.meta.url));
       if (mine !== turn) return;
-      await context.resume();
+      if (context.state !== "running") {
+        // a page that opened listening by itself may get sound only once the person touches it:
+        // waiting for that here would never end
+        context.resume().catch(() => {});
+        const wake = () => context?.resume().catch(() => {});
+        for (const name of ["pointerdown", "keydown"]) document.addEventListener(name, wake, { once: true });
+      }
       const pieces = new AudioWorkletNode(context, "pieces", { numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
       const finder = createWordFinder(listener.limits);
       let speaking = false;

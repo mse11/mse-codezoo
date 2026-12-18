@@ -7,6 +7,8 @@
 //     codezoo.player()        the id of who is playing; "guest" without a player
 //     codezoo.onChange(call)  the player or the language is another one now
 //     codezoo.onPlayerRemoved(call)  call(id): what is kept about this player has to go
+//     codezoo.addToBar(button)  a button in the top bar, beside the sounds button (styled like it:
+//                             class "look-button sound-button", a panel of class "voice-panel")
 //     codezoo.addForGrownUps({title, text, player})
 //                             a part in the Grown-ups area (behind the gate). title and text
 //                             are {en: "…", sk: "…"}; player(row, {id, name}) fills a row for
@@ -18,6 +20,7 @@
 //       say([id, …])          do them; a promise of {ok, text}
 //       sentences()           whole sentences that make sense now: [{text, ids}], in the page's language
 //       saySentence([id, …])  do a heard sentence's ids, whatever a word left open before
+//       guide()               open the gallery of what can be said (📖🎤)
 //       tell({ok, text, quiet})  show something in the bar (quiet: never read it aloud)
 //       quietFor()            milliseconds since the game itself last spoke
 
@@ -48,7 +51,7 @@ export async function loadPlugins(page) {
 const pick = (text) => (typeof text === "string" ? text : text?.[lang()] ?? text?.en ?? "");
 
 function toolsFor(name, { commands, player }) {
-  const { show, tools, allowed, say, sentences, saySentence, tell, quietFor } = commands;
+  const { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide } = commands;
   return {
     lang,
     player: () => player()?.id ?? "guest",
@@ -56,7 +59,11 @@ function toolsFor(name, { commands, player }) {
       for (const event of ["codezoo-player", "codezoo-lang"]) window.addEventListener(event, () => call());
     },
     onPlayerRemoved: (call) => window.addEventListener("codezoo-player-removed", ({ detail }) => call(detail)),
-    commands: { show, tools, allowed, say, sentences, saySentence, tell, quietFor },
+    addToBar(button) {
+      button.dataset.plugin = name;
+      $("sounds").after(button);
+    },
+    commands: { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide },
     addForGrownUps({ title, text, player: fill }) {
       const section = document.createElement("section");
       section.dataset.plugin = name;

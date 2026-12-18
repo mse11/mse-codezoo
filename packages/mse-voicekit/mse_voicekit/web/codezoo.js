@@ -5,7 +5,6 @@
 // sentences are understood instead: "na riadku 2 zmeň na 4" (whisper.js).
 import { RATE } from "./compare.js";
 import { SENTENCE, createListener } from "./listen.js";
-import { decode, pushToTalk } from "./sound.js";
 import { createVoice, forgetPerson } from "./voice.js";
 import { UNSURE, createSentences } from "./whisper.js";
 
@@ -16,26 +15,28 @@ const TEXTS = {
     sk: "Dieťa namiesto ťahania blokov povie „krok“ alebo „vľavo“. Slová fungujú hneď, s príkladmi od počítačového hlasu. Slovo, ktorému dobre nerozumie, sa dá naučiť hlasom dieťaťa alebo nahradiť iným: „Učiť slová“. Robí to chyby; „späť“ je vždy poruke. Zvuk ostáva v tomto zariadení a neukladá sa; v tomto prehliadači ostáva iba to, čo si model zapísal o každom naučenom slove, kým slová nezabudnete alebo hráča neodstránite.",
   },
   teach: { en: "Teach words", sk: "Učiť slová" },
-  start: { en: "🎤 Voice", sk: "🎤 Hlas" },
-  startTitle: { en: "Start voice commands (the first time, about 215 MB are loaded)", sk: "Zapnúť hlasové príkazy (prvýkrát sa načíta asi 215 MB)" },
-  startSentences: { en: "Start voice commands in whole sentences (the first time, about 80 MB are loaded)", sk: "Zapnúť hlasové príkazy celými vetami (prvýkrát sa načíta asi 80 MB)" },
+  // the microphone button in the top bar and its menu: one switch; on, it keeps listening
+  voice: { en: "Voice commands", sk: "Hlasové príkazy" },
+  off: { en: "Off", sk: "Vypnuté" },
+  offHint: { en: "the microphone is off", sk: "mikrofón je vypnutý" },
+  guide: { en: "What can I say?", sk: "Čo môžem povedať?" },
+  alwaysName: { en: "Keep listening", sk: "Počúvaj stále" },
+  alwaysHint: { en: "the microphone stays on: say a sentence, then pause", sk: "mikrofón počúva stále: povedz vetu a urob pauzu" },
+  sizeWords: { en: "The first time, about 215 MB are loaded.", sk: "Prvýkrát sa načíta asi 215 MB." },
+  sizeSentences: { en: "Whole sentences. The first time, about 80 MB are loaded.", sk: "Celé vety. Prvýkrát sa načíta asi 80 MB." },
   sentences: { en: "Say a whole sentence, like “on line 2 change to 4” or “step 3”.", sk: "Povedz celú vetu, napríklad „na riadku 2 zmeň na 4“ alebo „krok 3“." },
   heard: { en: "“{text}”: {answer}", sk: "„{text}“: {answer}" },
   sure: { en: "Did you say “{text}”? Say it once more.", sk: "Povedal si „{text}“? Povedz to ešte raz." },
   loading: { en: "Loading the model: {got} of {total} MB", sk: "Načítava sa model: {got} z {total} MB" },
   failed: { en: "Voice commands can't start: {error}", sk: "Hlasové príkazy sa nedajú zapnúť: {error}" },
   missing: { en: "The speech model isn't on this computer yet. A grown-up gets it with: codezoo voice-commands download", sk: "Model reči ešte nie je v tomto počítači. Dospelý ho stiahne príkazom: codezoo voice-commands download" },
-  hold: { en: "🎤 Hold and speak", sk: "🎤 Podrž a hovor" },
-  holding: { en: "🔴 Listening…", sk: "🔴 Počúvam…" },
-  listen: { en: "Keep listening", sk: "Počúvaj stále" },
-  stop: { en: "🔴 Stop listening", sk: "🔴 Prestaň počúvať" },
-  ready: { en: "Hold the button and speak, or let it keep listening.", sk: "Podrž tlačidlo a hovor, alebo zapni stále počúvanie." },
   // the about text's last part, when sentences can be used
   aboutSentences: {
     en: "With the sentence model (a grown-up gets it with: codezoo voice-commands download --sentences en), whole sentences work instead of single words: “on line 2 change to 4”, “move 3 after 5”. Nothing has to be taught for them.",
     sk: "S modelom na vety (dospelý ho stiahne príkazom: codezoo voice-commands download --sentences sk) fungujú namiesto jednotlivých slov celé vety: „na riadku 2 zmeň na 4“, „presuň 3 za 5“. Netreba ich nič učiť.",
   },
   listening: { en: "The microphone is on. Just say a word.", sk: "Mikrofón je zapnutý. Stačí povedať slovo." },
+  listeningSentences: { en: "The microphone is on. Say a whole sentence, like “step 3”.", sk: "Mikrofón je zapnutý. Povedz celú vetu, napríklad „krok 3“." },
   untaught: { en: "No words can be understood yet. A grown-up teaches them on the teach page in the Grown-ups area.", sk: "Zatiaľ nerozumiem žiadnym slovám. Dospelý ich naučí na stránke na učenie v časti pre dospelých." },
   again: { en: "I didn't understand. Say it once more.", sk: "Nerozumel som. Povedz to ešte raz." },
   which: { en: "Was it “{a}” or “{b}”? Say it once more.", sk: "Bolo to „{a}“ alebo „{b}“? Povedz to ešte raz." },
@@ -44,6 +45,16 @@ const TEXTS = {
 };
 
 const key = (player) => `mse-voicekit.on.${player}`;
+// whether the microphone listens, per player: "off" or "always" (an older "hold" counts as on)
+const modeKey = (player) => `mse-voicekit.mode.${player}`;
+const modeOf = (player) => {
+  try {
+    const mode = localStorage.getItem(modeKey(player));
+    return mode && mode !== "off" ? "always" : "off";
+  } catch {
+    return "off";
+  }
+};
 const isOn = (player) => {
   try {
     return localStorage.getItem(key(player)) === "true";
@@ -73,7 +84,10 @@ export async function setup(codezoo) {
       box.checked = isOn(id);
       box.addEventListener("change", () => {
         if (box.checked) localStorage.setItem(key(id), "true");
-        else localStorage.removeItem(key(id));
+        else {
+          localStorage.removeItem(key(id));
+          localStorage.removeItem(modeKey(id));
+        }
         renew();
       });
       label.append(box, " ", name);
@@ -90,20 +104,62 @@ export async function setup(codezoo) {
   });
   codezoo.onPlayerRemoved((id) => {
     localStorage.removeItem(key(id));
+    localStorage.removeItem(modeKey(id));
     forgetPerson(id).catch(console.error);
   });
 
-  // --- the buttons in the command bar ---
-  const button = () => Object.assign(document.createElement("button"), { type: "button", hidden: true });
-  const [start, hold, listen] = [button(), button(), button()];
-  hold.style.touchAction = "none";
-  commands.tools.append(start, hold, listen);
+  // --- the microphone button in the top bar, beside the sounds, and its menu ---
+  let mode = "off";
+  const mic = Object.assign(document.createElement("button"), { type: "button", hidden: true });
+  mic.className = "look-button sound-button";
+  const micIcon = Object.assign(document.createElement("span"), { textContent: "🎤" });
+  const micBadge = document.createElement("span");
+  micBadge.setAttribute("aria-hidden", "true");
+  mic.append(micIcon, micBadge);
+  codezoo.addToBar(mic);
+  const panel = Object.assign(document.createElement("div"), { className: "voice-panel sound-panel" });
+  panel.setAttribute("popover", "auto");
+  panel.setAttribute("role", "dialog");
+  // one switch, as in the sound menu: on, the microphone keeps listening
+  const el = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
+  const toggle = el("button", "snd-toggle");
+  toggle.type = "button";
+  toggle.setAttribute("role", "switch");
+  const toggleName = el("span", "snd-toggle-name");
+  const toggleHint = el("span", "snd-toggle-hint");
+  const toggleText = el("span", "snd-toggle-text");
+  toggleText.append(toggleName, toggleHint);
+  toggle.append(el("span", "snd-toggle-icon", "🎤"), toggleText, el("span", "snd-toggle-knob"));
+  toggle.addEventListener("click", () => choose(mode === "off" ? "always" : "off"));
+  const size = el("p", "hint");
+  // the gallery of what can be said (CodeZoo's voice-gallery.js)
+  const guide = el("button", "small");
+  guide.type = "button";
+  guide.addEventListener("click", () => {
+    panel.hidePopover();
+    commands.guide?.();
+  });
+  panel.append(toggle, size, guide);
+  document.body.append(panel);
+  mic.popoverTargetElement = panel;
+  panel.addEventListener("toggle", (event) => mic.classList.toggle("menu-open", event.newState === "open"));
+  panel.addEventListener("beforetoggle", (event) => {
+    if (event.newState !== "open") return;
+    show();
+    const box = mic.getBoundingClientRect();
+    panel.style.top = `${box.bottom + 6}px`;
+    panel.style.left = `${box.left}px`;
+    requestAnimationFrame(() => {
+      panel.style.left = `${Math.max(8, Math.min(box.left, innerWidth - panel.offsetWidth - 8))}px`;
+    });
+  });
+
 
   // a whole sentence: the allowed one that fits best, said as its commands
   async function understandSentence(sound, handsFree) {
     const mine = sentences;
     const allowed = commands.sentences().map(({ text, ids }) => ({ text, meaning: JSON.stringify(ids) }));
-    const got = await mine.choose(sound instanceof Blob ? await decode(sound) : sound, allowed);
+    const got = await mine.choose(sound, allowed);
     if (mine !== sentences) return;
     if (got.meaning === null) {
       if (!handsFree) commands.tell({ ok: false, text: t("again") });
@@ -137,67 +193,89 @@ export async function setup(codezoo) {
       busy = false;
     }
   };
-  const problem = (error) => commands.tell({ ok: false, text: error === "gone" ? t("gone") : t("mic", { error: error.message }) });
+  // what went wrong with the microphone: told under the switch, which it turned off
+  let trouble = "";
+  const problem = (error) => {
+    trouble = error === "gone" ? t("gone") : t("mic", { error: error.message });
+    commands.tell({ ok: false, text: trouble });
+  };
 
   const listener = createListener({
     heard: (sound) => understand(sound, true),
     changed({ on, speaking, problem: wrong }) {
-      listen.classList.toggle("primary", on);
-      listen.style.outline = speaking ? "3px solid #2e9d4a" : "";
-      show();
-      if (wrong) problem(wrong);
-      else if (on && !speaking && !commands.tools.dataset.told) {
+      mic.style.outline = on && speaking ? "3px solid #2e9d4a" : "";
+      if (wrong) {
+        problem(wrong);
+        choose("off", { keep: true });
+      } else if (on && !speaking && !commands.tools.dataset.told) {
         commands.tools.dataset.told = "yes";
-        commands.tell({ ok: true, text: t("listening") });
+        commands.tell({ ok: true, text: t(sentences ? "listeningSentences" : "listening") });
       }
-    },
-  });
-  listen.addEventListener("click", () => {
-    delete commands.tools.dataset.told;
-    if (listener.on) listener.stop();
-    else listener.start();
-  });
-  pushToTalk(hold, {
-    space: false, // the page uses the Space key itself
-    heard: (sound) => understand(sound, false),
-    changed(now) {
-      if (now instanceof Error) return problem(now);
-      hold.classList.toggle("primary", now === "on");
-      hold.textContent = t(now === "on" ? "holding" : "hold");
-      if (now === "ready") commands.tell({ ok: true, text: t("ready") });
     },
   });
 
   function show() {
-    start.hidden = !voice || loaded();
-    hold.hidden = listen.hidden = !loaded();
-    hold.disabled = listener.on;
-    start.textContent = t("start");
-    start.title = t(sentences ? "startSentences" : "startTitle");
-    hold.textContent = t("hold");
-    listen.textContent = t(listener.on ? "stop" : "listen");
+    mic.hidden = !voice;
+    micIcon.style.opacity = mode === "off" ? "0.5" : "";
+    micBadge.textContent = mode === "off" ? "" : "👂";
+    const label = `${t("voice")}: ${trouble || t(mode === "off" ? "off" : "alwaysName")}`;
+    mic.title = label;
+    mic.setAttribute("aria-label", label);
+    mic.setAttribute("aria-pressed", String(mode !== "off"));
+    panel.setAttribute("aria-label", t("voice"));
+    toggle.setAttribute("aria-checked", String(mode !== "off"));
+    toggleName.textContent = t("voice");
+    toggleHint.textContent = trouble || t(mode === "off" ? "offHint" : "alwaysHint");
+    toggleHint.style.color = trouble ? "var(--err)" : "";
+    size.textContent = t(sentences ? "sizeSentences" : "sizeWords");
+    // the voice gallery's picture: the block gallery's book with a microphone on it
+    const book = Object.assign(document.createElement("span"), { className: "voice-book", textContent: "📖" });
+    book.setAttribute("aria-hidden", "true");
+    book.append(Object.assign(document.createElement("span"), { className: "voice-book-mic", textContent: "🎤" }));
+    guide.replaceChildren(book, ` ${t("guide")}`);
+    guide.hidden = !commands.guide;
   }
   const progress = (got, total) => commands.tell({ ok: true, text: t("loading", { got: Math.round(got / 1e6), total: Math.round(total / 1e6) }) });
-  start.addEventListener("click", async () => {
+
+  // the model, once: the sentences' when they are on the computer, else the words'
+  async function load() {
+    if (loaded()) return true;
     const mine = voice;
-    start.disabled = true;
     try {
       if (sentences) {
         await sentences.load(progress);
         listener.limits = SENTENCE;
-        return commands.tell({ ok: true, text: t("sentences") });
+        commands.tell({ ok: true, text: t("sentences") });
+        return true;
       }
       await mine.open();
-      if (!mine.known().length) return commands.tell({ ok: false, text: t("untaught") });
+      if (!mine.known().length) {
+        commands.tell({ ok: false, text: t("untaught") });
+        return false;
+      }
       await mine.load("auto", progress);
-      commands.tell({ ok: true, text: t("ready") });
+      return true;
     } catch (error) {
       if (mine === voice) commands.tell({ ok: false, text: /^404 /.test(error.message) ? t("missing") : t("failed", { error: error.message }) });
-    } finally {
-      start.disabled = false;
-      show();
+      return false;
     }
-  });
+  }
+
+  // off, or keep listening; kept for the player (keep: only for now)
+  async function choose(next, { keep = false } = {}) {
+    mode = next;
+    if (!keep) trouble = ""; // the person tries again
+    if (!keep) localStorage.setItem(modeKey(codezoo.player()), next);
+    if (next !== "always" && listener.on) listener.stop();
+    commands.show(Boolean(voice) && next !== "off");
+    show();
+    if (next === "off" || !(await load()) || mode !== next) return show();
+    if (next === "always" && !listener.on) {
+      delete commands.tools.dataset.told;
+      await listener.start();
+    }
+    show();
+  }
 
   // another player, another language, or the switch
   let now = "";
@@ -215,8 +293,8 @@ export async function setup(codezoo) {
       listener.limits = {};
       const whole = on ? createSentences({ language: list.language }) : null;
       sentences = whole && (await whole.available()) ? whole : null;
-      commands.show(on);
       await voice?.open();
+      await choose(on ? modeOf(player) : "off", { keep: true });
     }
     show();
   }

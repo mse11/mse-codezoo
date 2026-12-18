@@ -110,6 +110,20 @@ const SENTENCES = {
 };
 // said alone, as a sentence of one word
 const ALONE = ["else", "inside", "outside", "undo", "run", "stop", "blocks"];
+// The kinds of sentences, in the order the voice gallery (voice-gallery.js) shows them; a
+// sentence's kind goes by its first command
+export const SENTENCE_GROUPS = ["add", "insert", "change", "move", "delete", "place", "run", "help"];
+const GROUP_OF = { insert: "insert", change: "change", move: "move", delete: "delete", goto: "place", else: "place", inside: "place", outside: "place", run: "run", stop: "run", undo: "help", blocks: "help" };
+const groupOf = (ids) => GROUP_OF[ids[0]] || "add";
+
+// Every way of saying something in this language, whatever the program: [{group, form}]. A form
+// has slots in braces, as SENTENCES; a word said alone is its own form.
+export function sentenceForms(lang) {
+  const forms = (SENTENCES[lang] || SENTENCES.en).map(([form, ids]) => ({ group: groupOf(ids), form }));
+  const words = (id) => (WORDS[lang] || WORDS.en)[id] || [];
+  for (const id of ALONE) for (const form of words(id)) forms.push({ group: groupOf([id]), form });
+  return forms;
+}
 
 // small letters without accents: "Vlavo" is "vľavo" too
 const plain = (word) => word.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -290,7 +304,7 @@ export function createCommands({ editor, runner, t, word }) {
       const actions = ACTIONS.filter((id) => id !== "else" || editor.can("if_else"));
       return [...adds, ...actions, ...(fresh && editor.takesNumber(fresh) ? NUMBERS : [])];
     },
-    // Whole sentences that make sense now, in this language: [{text, ids}]. Said from the start:
+    // Whole sentences that make sense now, in this language: [{text, ids, group, form}]. Said from the start:
     // whatever a word left open before is let go (forget()).
     sentences(lang) {
       const forms = SENTENCES[lang] || SENTENCES.en;
@@ -299,7 +313,7 @@ export function createCommands({ editor, runner, t, word }) {
         const words = (SAID_NUMBERS[lang] || SAID_NUMBERS.en)[n - 1];
         return { id: String(n), said: [...[words].flat(), String(n)] };
       };
-      if (runner.playing()) return said("stop").map((text) => ({ text, ids: ["stop"] }));
+      if (runner.playing()) return said("stop").map((text) => ({ text, ids: ["stop"], group: "run", form: text }));
       const lines = [];
       for (let n = 1; n <= LINES; n++) if (editor.at(n)) lines.push(n);
       const adds = Object.keys(ADDS).filter((id) => editor.can(ADDS[id]));
@@ -323,11 +337,11 @@ export function createCommands({ editor, runner, t, word }) {
           const options = slot ? slots[slot].flatMap(({ id, said: words }) => words.map((word) => [word, slot, id])) : [[part]];
           ways = ways.flatMap(([words, values]) => options.map(([word, name, id]) => [[...words, word], name ? { ...values, [name]: id } : values]));
         }
-        for (const [words, values] of ways) out.push({ text: words.join(" "), ids: ids.map((id) => id.replace(/^\{(\w+)\}$/, (all, name) => values[name])) });
+        for (const [words, values] of ways) out.push({ text: words.join(" "), ids: ids.map((id) => id.replace(/^\{(\w+)\}$/, (all, name) => values[name])), group: groupOf(ids), form });
       }
       for (const id of ALONE) {
         if (id === "else" && !editor.can("if_else")) continue;
-        for (const text of said(id)) out.push({ text, ids: [id] });
+        for (const text of said(id)) out.push({ text, ids: [id], group: groupOf([id]), form: text });
       }
       return out;
     },

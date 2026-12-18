@@ -683,6 +683,10 @@ html[data-commands="true"] .block-line { color: var(--text); font-weight: 700; f
 .insert-mark::before { content: ""; position: absolute; left: -5px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ff6a00; box-shadow: 0 0 0 2px #fff; }
 .command-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); background: var(--panel); }
 .command-bar[hidden] { display: none; }
+/* in the Blocks title row: it takes the room between the filter and the buttons at the end */
+.pane-title > .command-bar { flex: 1 1 18rem; min-width: 0; padding: 0; border: 0; background: none; font-weight: normal; font-size: 0.9rem; }
+.pane-title > .command-bar input { width: 7rem; }
+.pane-title > .command-bar #command-answer { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .command-bar form { display: flex; gap: 0.3rem; }
 .command-bar input { width: 10rem; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--bg); color: var(--text); }
 .command-tools { display: contents; }
@@ -1139,6 +1143,19 @@ button.menu-open {
 /* Cub mode: a picture book of the child's own blocks (no code, no search, nothing locked) */
 .gallery-say { margin-left: auto; padding: 0 6px; min-height: 0; }
 .gallery-print { min-width: 2.4rem; }
+/* the voice gallery (voice-gallery.js): kinds of sentences, ways of saying them, examples */
+.voice-gallery { --c: var(--accent); }
+.voice-gallery .gallery-chip { max-width: 70%; }
+.voice-gallery h4 { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--muted); }
+.voice-forms, .voice-examples, .voice-words { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.voice-slot { padding: 0 0.35em; border: 1px dashed var(--muted); border-radius: 0.35em; color: var(--muted); font-size: 0.9em; }
+.voice-example { display: flex; align-items: center; gap: 0.5rem; }
+.voice-example .gallery-say { margin-left: 0; }
+.voice-said { font-weight: 600; }
+/* its picture: the block gallery's 📖 with a small 🎤 on its corner */
+.voice-book, #voice-gallery-open { position: relative; display: inline-block; }
+.voice-book-mic { position: absolute; right: -0.35em; bottom: -0.2em; font-size: 0.6em; line-height: 1; }
+#voice-gallery-open .voice-book-mic { right: 0.05em; bottom: 0.05em; }
 /* a gallery example playing: ▶ on the line that runs next, values beside the lines that ran */
 .play-line { display: flex; align-items: baseline; gap: 0.4em; white-space: pre; border-radius: 4px; }
 .play-line.next { background: var(--mark-run); }

@@ -156,7 +156,30 @@ def test_whole_sentences_stand_for_commands_in_a_row(result):
         ["if", "not", "blocked"],
     ]
     assert said["count"] == said["unique"]  # no sentence means two things
-    assert said["playing"] == [{"text": "stoj", "ids": ["stop"]}, {"text": "stop", "ids": ["stop"]}]
+    assert said["playing"] == [
+        {"text": "stoj", "ids": ["stop"], "group": "run", "form": "stoj"},
+        {"text": "stop", "ids": ["stop"], "group": "run", "form": "stop"},
+    ]
+
+
+def test_the_voice_gallery_knows_each_sentence_s_kind(result):
+    """voice-gallery.js shows the sentences by kind, each form with its slots, and examples from
+    the program; the kinds and forms come from the same list the voice chooses from."""
+    said = result["sentences"]
+    assert said["kinds"] == {
+        "na riadku 3 zmeň na 4": "change",
+        "presuň 1 za 3": "move",
+        "spusti": "run",
+        "späť": "help",
+        "dnu": "place",
+        "krok 3": "add",
+        "na riadku 1 vlož vľavo": "insert",
+    }
+    assert said["form"] == "na riadku {numbered} zmeň {count} na {n}"
+    for forms in said["forms"].values():
+        assert {one["group"] for one in forms} == set(said["groups"])  # every kind has a form
+    slovak = [one["form"] for one in said["forms"]["sk"]]
+    assert "na riadku {line} vlož {add}" in slovak and "spusti" in slovak
 
 
 def test_insert_puts_the_next_block_in_a_line_s_place(result):
