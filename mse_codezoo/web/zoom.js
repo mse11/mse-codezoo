@@ -140,18 +140,27 @@ export function setupZoom({ area, target = area, place, name, variable = "--zoom
   apply();
 }
 
-// The Blocks pane: Blockly's own zoom.
+// The Blocks pane: Blockly's own zoom, but from the program's start, as the code beside it:
+// line 1 at the top left, never floating in the middle. In a long program scrolled down, the
+// row at the top stays there.
+const START = { x: 64, y: 20 }; // pixels: room for the line numbers, and a little air
 export function setupBlocksZoom({ pane, workspace, startScale = 0.8 }) {
-  const group = addButtons(pane.querySelector(".pane-title"), {
-    zoomOut: () => workspace.zoomCenter(-1),
-    zoomIn: () => workspace.zoomCenter(1),
-    fit: () => {
-      if (workspace.getTopBlocks(false).length) workspace.zoomToFit();
-      else workspace.scrollCenter();
-    },
+  const fromStart = (change, { keepRow = false } = {}) => {
+    const row = -workspace.scrollY / workspace.scale; // at the top of the view now
+    change();
+    if (!workspace.getTopBlocks(false).length) return workspace.scrollCenter();
+    const { left, top, bottom } = workspace.getBlocksBoundingBox();
+    const inside = keepRow && row > top && row < bottom;
+    workspace.scroll(START.x - left * workspace.scale, inside ? -row * workspace.scale : START.y - top * workspace.scale);
+  };
+  const zoom = (direction) => fromStart(() => workspace.zoomCenter(direction), { keepRow: true });
+  addButtons(pane.querySelector(".pane-title"), {
+    zoomOut: () => zoom(-1),
+    zoomIn: () => zoom(1),
+    fit: () => fromStart(() => workspace.getTopBlocks(false).length && workspace.zoomToFit()),
     fitLabel: "Fit the blocks in view",
   });
-  // The trash can sits with these buttons, not in a corner of the blocks (style.css hides
+  // The trash can sits after the pane's name, not in a corner of the blocks (style.css hides
   // Blockly's own): a tap opens the deleted blocks, to drag one back. Deleting stays the
   // same: drag a block back to the list on the left.
   const trash = workspace.trashcan;
@@ -160,8 +169,8 @@ export function setupBlocksZoom({ pane, workspace, startScale = 0.8 }) {
       if (trash.contentsIsOpen()) trash.closeFlyout();
       else if (trash.hasContents()) trash.openFlyout();
     });
-    bin.classList.add("trash-button");
-    group.prepend(bin);
+    bin.className = "pane-switch trash-button";
+    pane.querySelector(".pane-icons").append(bin);
     const update = () => {
       bin.disabled = !trash.hasContents();
     };
@@ -169,9 +178,6 @@ export function setupBlocksZoom({ pane, workspace, startScale = 0.8 }) {
     update();
   }
   // the title has its own zoom (all titles together), so it is left to that
-  onCtrlWheel(pane, (direction) => workspace.zoomCenter(direction), { capture: true, skip: ".pane-title" });
-  window.addEventListener(RESET, () => {
-    workspace.setScale(startScale);
-    workspace.scrollCenter();
-  });
+  onCtrlWheel(pane, zoom, { capture: true, skip: ".pane-title" });
+  window.addEventListener(RESET, () => fromStart(() => workspace.setScale(startScale)));
 }

@@ -125,6 +125,10 @@
       <div class="pane-title">
         <button type="button" id="block-fold" class="fold-toggle" aria-expanded="true" data-i18n-title="Collapse: only the groups" data-i18n-label="Collapse: only the groups">&#x25BC;&#xFE0E;</button>
         <span data-i18n>Blocks</span>
+        <span class="pane-icons">
+          <button type="button" class="pane-switch gallery-open" data-gallery="blocks" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
+          <button type="button" class="pane-bug bug-button" data-debug="blocks" aria-pressed="false">🐞</button>
+        </span>
         <span id="block-filter" class="detail-switch block-filter" role="radiogroup" data-i18n-label="Which blocks to show" data-i18n-title="Which blocks to show">
           <span class="detail-name filter-sign" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="currentColor"/></svg></span>
           <button type="button" role="radio" data-filter="solution" aria-checked="false" data-i18n-title="only needed" data-i18n-label="only needed"><span data-icon="blocks-solution"></span></button>
@@ -132,18 +136,12 @@
           <button type="button" role="radio" data-filter="soFar" aria-checked="false" data-i18n-title="used till now" data-i18n-label="used till now"><span data-icon="blocks-so-far"></span></button>
           <button type="button" role="radio" data-filter="all" aria-checked="false" data-i18n-title="all" data-i18n-label="all"><span data-icon="blocks-all"></span></button>
         </span>
-        <!-- building with commands (commandbar.js), typed or from a plugin: in the title row, after the filter -->
+        <!-- building with commands (commandbar.js), from a plugin: in the title row, after the filter -->
         <div id="command-bar" class="command-bar" role="group" aria-label="Commands" data-i18n-label="Commands" hidden>
-          <form id="command-form">
-            <input id="command-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" data-i18n-placeholder="step 3" aria-label="Type a command" data-i18n-label="Type a command">
-            <button type="submit" aria-label="Do it" data-i18n-label="Do it">↵</button>
-          </form>
           <span id="command-tools" class="command-tools"></span>
           <button type="button" id="voice-gallery-open" class="pane-switch" data-i18n-title="What can I say?" aria-label="What can I say?" data-i18n-label="What can I say?">📖<span class="voice-book-mic" aria-hidden="true">🎤</span></button>
           <span id="command-answer" aria-live="polite"></span>
         </div>
-        <button type="button" class="pane-switch gallery-open" data-gallery="blocks" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
-        <button type="button" class="pane-bug bug-button" data-debug="blocks" aria-pressed="false">🐞</button>
       </div>
       <div id="blockly" class="blockly"></div>
     </section>
@@ -154,9 +152,11 @@
     <section class="pane code-pane" data-pane="code" aria-label="Code" data-i18n-label="Code">
       <div class="pane-title">
         <span>Python</span>
-        <button type="button" class="pane-switch gallery-open" data-gallery="code" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
-        <button type="button" class="pane-bug bug-button" data-debug="code" aria-pressed="false">🐞</button>
-        <button type="button" id="edit-code" class="pane-switch" aria-pressed="false" data-i18n-title="let me type" aria-label="let me type" data-i18n-label="let me type">✏️</button>
+        <span class="pane-icons">
+          <button type="button" class="pane-switch gallery-open" data-gallery="code" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
+          <button type="button" class="pane-bug bug-button" data-debug="code" aria-pressed="false">🐞</button>
+          <button type="button" id="edit-code" class="pane-switch" aria-pressed="false" data-i18n-title="let me type" aria-label="let me type" data-i18n-label="let me type">✏️</button>
+        </span>
       </div>
       <div class="code">
         <pre id="gutter" class="gutter" aria-hidden="true">1</pre>
@@ -176,7 +176,9 @@
     <section class="pane console-pane" data-pane="console" aria-label="Console" data-i18n-label="Console">
       <div class="pane-title">
         <span data-i18n>Console</span>
-        <button type="button" class="pane-bug bug-button" data-debug="console" aria-pressed="false">🐞</button>
+        <span class="pane-icons">
+          <button type="button" class="pane-bug bug-button" data-debug="console" aria-pressed="false">🐞</button>
+        </span>
       </div>
       <pre id="console" class="console" aria-live="polite"></pre>
       <p id="console-empty" class="console-empty" data-i18n>What print() writes shows up here while the program runs.</p>

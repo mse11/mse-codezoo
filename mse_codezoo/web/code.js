@@ -6,13 +6,14 @@
 // an IDE's debugger) is the line that runs next; and
 // "show values": the newest values of each line written after its code (debug.js).
 
+import { Completer } from "./complete.js";
 import { colourTextarea, setCommandNames } from "./syntax.js";
 
 const CURLY_QUOTES = /[“”„‟″‘’‚‛′]/;
 const straightQuotes = (text) => text.replace(/[“”„‟″]/g, '"').replace(/[‘’‚‛′]/g, "'");
 
 export class CodeView {
-  constructor({ textarea, gutter, mark, onInput, onLineTap }) {
+  constructor({ textarea, gutter, mark, onInput, onLineTap, complete }) {
     this.textarea = textarea;
     this.gutter = gutter;
     this.mark = mark;
@@ -78,8 +79,10 @@ export class CodeView {
       this.renderValues();
       this.renderDots();
     });
+    // suggestions while typing (complete.js); before Tab's own meaning, which it may take
+    this.completer = complete ? new Completer(textarea, complete) : null;
     textarea.addEventListener("keydown", (event) => {
-      if (event.key === "Tab" && !textarea.readOnly && !event.shiftKey) {
+      if (event.key === "Tab" && !event.defaultPrevented && !textarea.readOnly && !event.shiftKey) {
         event.preventDefault();
         textarea.setRangeText("    ", textarea.selectionStart, textarea.selectionEnd, "end");
         textarea.dispatchEvent(new Event("input"));
@@ -107,6 +110,7 @@ export class CodeView {
 
   setEditable(editable) {
     this.textarea.readOnly = !editable;
+    this.completer?.close();
   }
 
   renderGutter() {

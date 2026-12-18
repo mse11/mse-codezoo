@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "mse_codezoo", "web");
-const { ADDS, QUESTIONS, COMMANDS, NUMBERS, WORDS, SENTENCE_GROUPS, createCommands, languageMap, modesOf, parse, riskOf, saidNumber, sentenceForms } = await import(pathToFileURL(path.join(web, "commands.js")).href);
+const { ADDS, QUESTIONS, COMMANDS, NUMBERS, WORDS, SENTENCE_GROUPS, createCommands, languageMap, modesOf, riskOf, saidNumber, sentenceForms } = await import(pathToFileURL(path.join(web, "commands.js")).href);
 
 // blocks in a row, each with a line number; a loop is only marked, not nested
 function pretend(keys = ["step", "turn_left", "grab", "for_range"]) {
@@ -106,11 +106,6 @@ out.map = languageMap("sk");
 out.risk = Object.fromEntries(
   [["dropPicked"], ["delete", "2"], ["selectRange", "2", "5"], ["movePicked", "3"], ["wrapPicked", "repeat", "3"], ["nextLevel"], ["step", "3"], ["select", "2"], ["insert", "1", "left"], ["undo"], ["unselect"], ["stop"], ["mode", "menu"]].map((ids) => [ids.join(" "), riskOf(ids)]),
 );
-out.parse = {
-  sk: ["krok 3", "Pridaj krok tri!", "presuň 2 za 5", "opakuj 4x", "otoč vlavo", "choď na štyri", "step 2", "krok bum", "ak nie je zatarasené", "povedz „Ahoj, opička!“"].map((text) => parse(text, "sk")),
-  en: ["step three", "turn left", "pick up", "go to 12", "move 2 after 5", "change 2 to 4"].map((text) => parse(text, "en")),
-};
-
 {
   const { say, program, log, commands } = pretend();
   say("step", "3", "left", "repeat", "4", "grab");

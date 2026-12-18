@@ -26,31 +26,6 @@ def result():
     return json.loads(done.stdout)
 
 
-def test_typed_commands_are_understood_with_their_word_forms(result):
-    slovak = [one["ids"] for one in result["parse"]["sk"]]
-    assert slovak == [
-        ["step", "3"],
-        ["step", "3"],
-        ["move", "2", "5"],
-        ["repeat", "4"],
-        ["left"],  # without accents too
-        ["goto", "4"],
-        ["step", "2"],  # English is understood everywhere
-        ["step"],
-        ["if", "not", "blocked"],
-        ["say", '"Ahoj, opička!'],  # a text in quotes stays as it is
-    ]
-    assert result["parse"]["sk"][-3]["unknown"] == ["bum"]
-    assert [one["ids"] for one in result["parse"]["en"]] == [
-        ["step", "3"],
-        ["left"],
-        ["grab"],
-        ["goto", "12"],
-        ["move", "2", "5"],
-        ["change", "2", "4"],
-    ]
-
-
 def test_no_word_means_two_commands(result):
     for words in result["words"].values():
         every = [word for forms in words.values() for word in forms]
@@ -410,11 +385,9 @@ def test_two_voice_modes_the_program_and_the_menu(result):
         "press 3": every,
         "blocks": ["code"],
     }
-    # the first name is the one shown; not "kód", it sounds like "krok"
+    # one name each, the one shown; not "kód", it sounds like "krok"
     assert modes["names"] == [
         ["program", "mode code"],
-        ["bloky", "mode code"],
-        ["ihrisko", "mode code"],
         ["menu", "mode menu"],
     ]
 

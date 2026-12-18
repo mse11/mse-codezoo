@@ -167,22 +167,26 @@ The workflow "Pilot builds" builds this version on every push to `main` and puts
 2. *Settings → Secrets and variables → Actions → Variables → New repository variable:* name `CODEZOO_PAGES`, value `true`.
 3. *Actions → Pilot builds → Run workflow* (or push to `main`). The job "family-site" shows the address when it is done.
 
+## Typing Python
+
+Press ✏️ in the Python pane and type. A small list at the cursor suggests what fits there: `st` offers `step(1)`, and so does the block's own word (in Slovak `kr`, for "krok"). It has only this level's commands and the names in the program itself. Tab or a tap puts the suggestion in, with the part to change selected; Esc closes the list, Ctrl+Space opens it. A new line keeps its indent, and goes deeper after a colon.
+
 ## Building with commands
 
-For children who can't or don't want to drag blocks: turn on "Build with commands" in ⚙️. A field appears over the blocks, every block shows its line number, and an orange mark shows where the next block goes.
+For children who can't or don't want to drag blocks: they can say what to do, with the [voice plugin](#plugins). With the microphone on, every block shows its line number, and an orange mark shows where the next block goes.
 
-| Type (or say) | Slovak | What happens |
+| Say | Slovak | What happens |
 | --- | --- | --- |
 | `step 3`, `left`, `right`, `grab`, `repeat 4` | `krok 3`, `vľavo`, `vpravo`, `chyť`, `opakuj 4` | The block goes in at the mark; after `repeat` the mark is inside the loop |
 | `if blocked`, `while not here`, `else` | `ak je prekážka`, `kým nie je niečo tu`, `inak` | An `if` or `while` with its question (`blocked`, `here`, `ahead`, `guard`, with `not` before them); after `else` the next block goes into the other part, and an `if` without one gets it |
-| `say "Hello"`, `jump`, `fly 2` | `povedz „Ahoj“`, `skoč`, `leť 2` | `say` with the text in quotes (spoken: “Yum!”, to be changed by hand); the animal's own tricks |
+| `say`, `jump`, `fly 2` | `povedz`, `skoč`, `leť 2` | `say` with “Yum!”, to be changed by hand; the animal's own tricks |
 | `go to 2` | `choď na 2` | The next block goes after block 2 |
 | `inside`, `outside` | `dnu`, `von` | The mark goes into the loop, or out of it |
 | `move 2 after 5`, `move 2 inside 5` | `presuň 2 za 5`, `presuň 2 dnu 5` | Moves the block, with what is in it |
 | `change 2 to 4`, `delete 3`, `undo` | `zmeň 2 na 4`, `vymaž 3`, `späť` | |
-| `run`, `stop`, `blocks` | `spusti`, `stoj`, `bloky` | `stop` a second time goes back to the start; `blocks` lists the words |
+| `run`, `stop`, `help` | `spusti`, `stoj`, `pomoc` | `stop` a second time goes back to the start; `help` lists the words (word by word it is `blocks`, `bloky`) |
 
-A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for what is missing. The same commands come from the [voice plugin](#plugins). Only blocks the level has are added; the other blocks (variables, functions and the rest) still need the palette.
+A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for what is missing. Only blocks the level has are added; the other blocks (variables, functions and the rest) still need the palette.
 
 ## Plugins
 

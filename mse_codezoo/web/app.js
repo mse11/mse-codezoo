@@ -7,7 +7,7 @@
 //                  With a player chosen, the engine saves the result to their progress.
 
 import { api, setPython } from "./api.js";
-import { END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock, galleryEntries, iconImage } from "./blocks.js";
+import { COMES_WITH, END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock, galleryEntries, iconImage } from "./blocks.js";
 import { MODE_AREAS, setupCommandBar } from "./commandbar.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
@@ -80,12 +80,31 @@ const stage2d = new Stage($("stage"));
 let stage3d = null;
 let stage = stage2d;
 
+// what the code pane suggests while a child types (complete.js): this level's blocks, with the
+// words on them. Building them takes a moment, so they are kept for a language and an animal
+const suggesting = { for: "", entries: new Map() };
+function suggestContext() {
+  const names = state.level?.pack.actions || {};
+  const now = `${lang()} ${JSON.stringify(names)}`;
+  if (suggesting.for !== now) {
+    suggesting.for = now;
+    suggesting.entries = new Map(galleryEntries(names).map((entry) => [entry.key, entry]));
+  }
+  const keys = (state.level?.unlockedBlocks || []).flatMap((key) => [key, ...(COMES_WITH[key] || [])]);
+  const blocks = [...new Set(keys)].map((key) => ({ key, words: suggesting.entries.get(key)?.name || "" }));
+  return { blocks, names, lang: lang() };
+}
 const code = new CodeView({
   textarea: $("code"),
   gutter: $("gutter"),
   mark: $("line-mark"),
   onInput: (text) => debounce("parse", 350, () => codeChanged(text)),
   onLineTap: (line) => lineTapped(line),
+  complete: {
+    context: suggestContext,
+    picture: (key) => (suggesting.entries.get(key)?.icon ? iconImage(suggesting.entries.get(key).icon) : null),
+    t,
+  },
 });
 // the debugger (debug.js): the variables after each step, in a bar and beside the code
 const watch = new Watch();
@@ -137,7 +156,7 @@ function levelBeside(by) {
   const at = options.findIndex((option) => option.value === $("level-select").value);
   return at < 0 ? null : options[at + by] || null;
 }
-// building with commands instead of dragging (commands.js), typed or from a plugin
+// building with commands instead of dragging (commands.js), from a plugin
 const commandBar = setupCommandBar({
   editor: blocks.editor,
   runner: {
@@ -171,7 +190,7 @@ const commandBar = setupCommandBar({
       return true;
     },
   },
-  // the level list and the pane toggles, by voice or typed sentence (commands.js PAGE)
+  // the level list and the pane toggles, by voice (commands.js PAGE)
   page: {
     // "ukáž čísla": every button by its number (numbers.js), in the part the voice mode is for
     numbers: createNumbers({ roots: () => MODE_AREAS[commandBar.mode()].flatMap((area) => [...document.querySelectorAll(area)]) }),

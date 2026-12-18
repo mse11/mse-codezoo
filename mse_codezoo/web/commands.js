@@ -1,7 +1,7 @@
 // Building a program with commands instead of dragging: "step", "3", "move", "2", "5".
 //
-// A command comes in as one word at a time, each with an id, wherever it is from: typed
-// (parse), spoken (a plugin such as mse-voicekit) or a switch. Blocks are named by the code
+// A command comes in as one word at a time, each with an id, wherever it is from: spoken
+// (a plugin such as mse-voicekit) or a switch. Blocks are named by the code
 // line shown beside them, and a mark in the program shows where the next block goes.
 //
 // Or as a whole sentence ("na riadku 2 zmeň na 4"): sentences() lists the ones that make sense
@@ -33,7 +33,7 @@ export const WORDS = {
     jump: ["jump"], drink: ["drink"], charge: ["charge"], fly: ["fly"], stretch: ["stretch"], gallop: ["gallop"], swim: ["swim"],
     blocked: ["blocked", "wall"], here: ["here"], ahead: ["ahead"], guard: ["guard"], not: ["not"], else: ["else"],
     goto: ["go"], inside: ["inside", "in"], outside: ["outside", "out"], move: ["move"], change: ["change"],
-    delete: ["delete", "remove"], undo: ["undo"], run: ["run"], stop: ["stop"], blocks: ["blocks", "help"],
+    delete: ["delete", "remove"], undo: ["undo"], run: ["run"], stop: ["stop"], blocks: ["help"],
     1: ["one"], 2: ["two"], 3: ["three"], 4: ["four"], 5: ["five"], 6: ["six"], 7: ["seven"], 8: ["eight"], 9: ["nine"], 10: ["ten"],
   },
   sk: {
@@ -44,15 +44,10 @@ export const WORDS = {
     stretch: ["natiahni"], gallop: ["cválaj"], swim: ["plávaj"],
     blocked: ["zatarasené", "zatarasená", "prekážka", "stena"], here: ["tu"], ahead: ["vpredu"], guard: ["stráž"], not: ["nie"], else: ["inak"],
     goto: ["choď"], inside: ["dnu", "dovnútra"], outside: ["von"], move: ["presuň"], change: ["zmeň"],
-    delete: ["vymaž", "zmaž"], undo: ["späť"], run: ["spusti"], stop: ["stoj", "stop"], blocks: ["bloky", "pomoc"],
+    delete: ["vymaž", "zmaž"], undo: ["späť"], run: ["spusti"], stop: ["stoj", "stop"], blocks: ["pomoc"],
     1: ["jeden", "jedna", "jedno"], 2: ["dva", "dve", "dvakrát"], 3: ["tri", "trikrát"], 4: ["štyri"], 5: ["päť"],
     6: ["šesť"], 7: ["sedem"], 8: ["osem"], 9: ["deväť"], 10: ["desať"],
   },
-};
-// said or written around the commands, without a meaning here: "pridaj krok", "turn left"
-const FILLERS = {
-  en: ["add", "turn", "to", "up", "after", "the", "a", "times", "block", "line", "it", "is", "item", "path", "there"],
-  sk: ["pridaj", "otoč", "sa", "na", "za", "po", "krát", "x", "blok", "riadok", "a", "je", "niečo", "čo", "cesta"],
 };
 // Numbers in sentences: a block's line can be more than 10. Whisper writes a number as a word or
 // in digits, so both are allowed.
@@ -246,12 +241,12 @@ const NUMBERED = {
 };
 // Voice modes, like Vim's: which part of the page the sentences are for, the rest dimmed
 // (commandbar.js). Two: the program (building it and running it: the blocks, the code, the
-// playground, the console) and the top bar's menu. Saying a mode's name switches to it, the
-// first one is shown; a few sentences work in every mode. Not "kód": it sounds like "krok".
+// playground, the console) and the top bar's menu. Saying a mode's name switches to it,
+// and only its name, the one shown on the page; a few sentences work in every mode. Not "kód": it sounds like "krok".
 export const MODES = ["code", "menu"];
 const MODE_NAMES = {
-  en: { code: ["program", "code", "blocks", "playground"], menu: ["menu"] },
-  sk: { code: ["program", "bloky", "ihrisko"], menu: ["menu"] },
+  en: { code: ["program"], menu: ["menu"] },
+  sk: { code: ["program"], menu: ["menu"] },
 };
 // the word that switches to a mode, as the hint on a dimmed part says it
 export const modeWord = (lang, mode) => (MODE_NAMES[lang] || MODE_NAMES.en)[mode][0];
@@ -310,7 +305,7 @@ export function sentenceForms(lang) {
   }
   const words = (id) => (WORDS[lang] || WORDS.en)[id] || [];
   const modeNames = Object.values(MODE_NAMES[lang] || MODE_NAMES.en).flat();
-  for (const id of ALONE) for (const form of words(id)) if (!modeNames.includes(form)) forms.push({ group: groupOf([id]), form });
+  for (const id of ALONE) for (const form of words(id)) forms.push({ group: groupOf([id]), form });
   for (const [form, id] of PAGE[lang] || PAGE.en) forms.push({ group: groupOf([id]), form });
   const numbered = NUMBERED[lang] || NUMBERED.en;
   for (const form of [...numbered.show, ...numbered.press, ...numbered.close, ...numbered.hide]) forms.push({ group: "numbers", form });
@@ -319,34 +314,7 @@ export function sentenceForms(lang) {
   return forms;
 }
 
-// small letters without accents: "Vlavo" is "vľavo" too
-const plain = (word) => word.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
 export const wordFor = (id, lang) => (WORDS[lang] || WORDS.en)[id]?.[0] ?? String(id);
-
-// "presuň 2 za 5" -> {ids: ["move", "2", "5"], unknown: []}; a text in quotes is an id that
-// starts with one: 'say "Hi"' -> ["say", '"Hi']. English words are understood in
-// every language of the page, so a class can use the words of the Python it learns.
-export function parse(text, lang) {
-  const meaning = new Map();
-  for (const code of ["en", lang]) {
-    for (const word of FILLERS[code] || []) meaning.set(plain(word), null);
-    for (const [id, words] of Object.entries(WORDS[code] || {})) for (const word of words) meaning.set(plain(word), id);
-  }
-  const ids = [];
-  const unknown = [];
-  for (const [, quoted, word] of text.matchAll(/["„“”]([^"„“”]+)["„“”]|([\p{L}\p{N}]+)/gu)) {
-    if (quoted) {
-      ids.push(`"${quoted}`);
-      continue;
-    }
-    const number = /^(\d{1,3})(x|krát)?$/.exec(word);
-    if (number) ids.push(String(Number(number[1])));
-    else if (!meaning.has(plain(word))) unknown.push(word);
-    else if (meaning.get(plain(word)) !== null) ids.push(meaning.get(plain(word)));
-  }
-  return { ids, unknown };
-}
 
 const isNumber = (id) => /^\d+$/.test(id);
 
@@ -831,10 +799,9 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
         }
       }
       const names = MODE_NAMES[lang] || MODE_NAMES.en;
-      const modeNames = Object.values(names).flat();
       for (const id of ALONE) {
         if (id === "else" && !editor.can("if_else")) continue;
-        for (const text of said(id)) if (!modeNames.includes(text)) out.push({ text, ids: [id], group: groupOf([id]), form: text });
+        for (const text of said(id)) out.push({ text, ids: [id], group: groupOf([id]), form: text });
       }
       for (const [one, words] of Object.entries(names)) for (const text of words) out.push({ text, ids: ["mode", one], group: "modes", form: text });
       // the top bar's menus by name

@@ -366,7 +366,9 @@ html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.number
   font-size: calc(1rem * var(--title-zoom, 1));
 }
 
-.pane-title > :first-child { margin-right: auto; }
+/* a pane's own buttons right after its name; − + ⤢ stay at the right end */
+.pane-icons { display: inline-flex; align-items: center; gap: 0.3rem; }
+.pane-title > .zoom-tools { margin-left: auto; }
 /* the Blocks bar's filter: only needed, used till now, all (app.js) */
 .block-filter { font-size: 0.85rem; }
 /* the Run bar's funnel (app.js renderCommandFilter): lit, with how many commands are picked,
@@ -422,11 +424,6 @@ html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.number
   border-radius: 6px; font-size: 0.8em; line-height: 1;
 }
 .pane-title > .fold-toggle:first-child { margin-right: -0.3rem; }
-.pane-title > .fold-toggle:first-child + span { margin-right: auto; }
-/* the block filter right after the Blocks bar's name; the other buttons stay at the right
-   (in Cub mode the filter is hidden and the name keeps them there) */
-.pane-title > .fold-toggle:first-child + span:has(+ .block-filter:not([hidden])) { margin-right: 0.2rem; }
-.pane-title > .block-filter { margin-right: auto; }
 .gallery-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-height: 0; }
 .gallery-side > .gallery-list { flex: 1; min-height: 0; align-self: stretch; }
 /* a group's or subgroup's name: a tap folds it (blocks.js labels, gallery.js headings) */
@@ -441,7 +438,7 @@ html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.number
 .zoom-tools { display: inline-flex; gap: 2px; }
 /* the blocks' trash can is a button in the title bar (zoom.js), not a drawing in a corner */
 .blocks-pane .blocklyTrash { display: none; }
-.zoom-tools .trash-button:disabled { opacity: 0.4; }
+.trash-button:disabled { opacity: 0.4; }
 .zoom-tools .zoom-button {
   min-height: 1.8em;
   min-width: 1.8em;
@@ -691,10 +688,7 @@ html[data-commands="true"] .block-line { color: var(--text); font-weight: 700; f
 .command-bar[hidden] { display: none; }
 /* in the Blocks title row: it takes the room between the filter and the buttons at the end */
 .pane-title > .command-bar { flex: 1 1 18rem; min-width: 0; padding: 0; border: 0; background: none; font-weight: normal; font-size: 0.9rem; }
-.pane-title > .command-bar input { width: 7rem; }
 .pane-title > .command-bar #command-answer { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.command-bar form { display: flex; gap: 0.3rem; }
-.command-bar input { width: 10rem; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--bg); color: var(--text); }
 .command-tools { display: contents; }
 .plugin-player { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; margin: 0.3rem 0; }
 html[data-commands="true"] .blockly { min-height: 11rem; }
@@ -779,6 +773,22 @@ html[data-commands="true"] .blockly { min-height: 11rem; }
 }
 .code-area textarea.coloured { color: transparent; caret-color: var(--text); }
 .code-area textarea.coloured::selection { color: transparent; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+/* suggestions while typing (complete.js), at the cursor */
+.suggestions {
+  position: fixed; z-index: 9000; margin: 0; padding: 0.25rem; list-style: none; max-width: calc(100vw - 8px);
+  background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 0.6rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.suggestions[hidden] { display: none; }
+.suggestions li { display: flex; align-items: center; gap: 0.55rem; padding: 0.3rem 0.55rem; border-radius: 0.4rem; cursor: pointer; white-space: nowrap; }
+.suggestions li:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.suggestions li[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.suggestions code { font-family: var(--code-font); }
+.suggestion-icon { flex: none; display: inline-flex; width: 1.5em; height: 1.5em; }
+.suggestion-icon img { width: 100%; height: 100%; }
+.suggestion-words { color: var(--muted); font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
+.suggestions kbd { margin-left: auto; padding: 0 0.35em; border: 1px solid var(--border); border-radius: 0.3em; color: var(--muted); font-size: 0.75em; }
+html[data-targets="true"] .suggestions li { padding: 0.6rem 0.75rem; }
 /* each word in the colour of its block (blocks.js COLOURS): on the dark theme the very
    block colours, on the light one darker shades of them, so the text stays easy to read */
 .syn-motion { color: var(--blk-motion); }

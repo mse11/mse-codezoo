@@ -1,10 +1,9 @@
-// The bar under "Blocks" for building with commands: a field to type them in, what happened,
-// and room for a plugin's own way of giving them (a microphone, plugins.js). It shows when
-// "Build with commands" is on in Look and feel, or when a plugin asks for it.
-import { MODES, createCommands, modeWord, modesOf, parse, riskOf, wordFor } from "./commands.js";
+// The bar beside "Blocks" for building with commands: what happened, and room for a plugin's way
+// of giving them (a microphone, plugins.js). It shows when a plugin asks for it. Who types,
+// types Python (complete.js).
+import { MODES, createCommands, modeWord, modesOf, riskOf, wordFor } from "./commands.js";
 import { animalSounds } from "./fun.js";
 import { lang, t } from "./i18n.js";
-import { look } from "./look.js";
 import { isSpeaking, speak } from "./speech.js";
 import { VoiceGallery } from "./voice-gallery.js";
 
@@ -124,28 +123,13 @@ export function setupCommandBar({ editor, runner, page, settled }) {
   window.addEventListener("codezoo-lang", showMode);
 
   function show() {
-    const on = wanted || look().commands;
+    const on = wanted;
     document.documentElement.dataset.commands = String(on); // style.css: the numbers show
     $("command-bar").hidden = !on;
     editor.showMark(on);
     placeHints();
   }
 
-  $("command-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    // a whole sentence of the voice gallery, typed: "na riadku 2 zmeň na 4"
-    const typed = $("command-input").value.toLowerCase().replace(/[.!?,]/g, " ").replace(/\s+/g, " ").trim();
-    const sentence = commands.sentences(lang(), { all: true }).find((one) => one.text === typed);
-    if (sentence) {
-      $("command-input").value = "";
-      return api.saySentence(sentence.ids);
-    }
-    const { ids, unknown } = parse($("command-input").value, lang());
-    if (unknown.length) return tell({ ok: false, text: t("I don't know “{word}”.", { word: unknown[0] }) });
-    $("command-input").value = "";
-    if (ids.length) say(ids);
-  });
-  window.addEventListener("codezoo-look", show);
   show();
   showMode();
 
@@ -155,7 +139,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     // whole sentences that make sense now, in the voice mode ({all: true}: in every mode):
     // [{text, ids, modes}]; one heard is said as a whole
     sentences: (options) => commands.sentences(lang(), options),
-    // A sentence typed or picked in the gallery (deliberate: one of another mode switches to it
+    // A sentence picked in the gallery (deliberate: one of another mode switches to it
     // first, and says so), or heard and for the mode now (a heard one of another mode: elsewhere)
     async saySentence(ids) {
       commands.forget(); // whatever a word left open: a sentence says it all
