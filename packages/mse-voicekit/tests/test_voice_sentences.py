@@ -223,6 +223,8 @@ def test_a_noise_is_not_a_sentence(browser):
         "breath": "noise",
         "other": "unclear",
         "nothing": "unclear",
+        "easy": "sentence",
+        "easyTalk": "unclear",
         "english": "sentence",
         "englishHiss": "unclear",
     }

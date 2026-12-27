@@ -59,7 +59,7 @@ out.none = ranked([]);
 
 // what was heard at all: measured examples of both models
 const { whatWasHeard } = await load("whisper.js");
-const heard = (language, fit, quiet, meaning = "m") => whatWasHeard(language, { meaning, fit, quiet });
+const heard = (language, fit, quiet, meaning = "m", easy = false) => whatWasHeard(language, { meaning, fit, quiet, easy });
 out.heard = {
   sentence: heard("sk", 0.9, -17.6), // "na riadku 3 vymaž"
   hiss: heard("sk", -3.6, -10.5),
@@ -67,6 +67,8 @@ out.heard = {
   breath: heard("sk", -2.1, -10.6),
   other: heard("sk", -4.1, -16.7), // English said to the Slovak model
   nothing: heard("sk", 0, -17, null),
+  easy: heard("sk", -3.6, -10.5, "m", true), // "mode menu", said softly
+  easyTalk: heard("sk", -5.8, -14.6, "m", true), // "modrá farba"
   english: heard("en", 1.9, -7.9),
   englishHiss: heard("en", -3.1, -3.4),
 };

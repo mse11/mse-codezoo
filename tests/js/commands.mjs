@@ -154,6 +154,11 @@ out.risk = Object.fromEntries(
     count: commands.sentences("sk").length,
     unique: new Set(commands.sentences("sk").map((one) => one.text)).size,
   };
+  const adding = (words, said) => said.flatMap((block) => ["", ...words].map((word) => `${word} ${block}`.trim()));
+  out.sentences.aliases = {
+    sk: meaning("sk", adding(["pridaj", "pridaj blok", "vlož", "vlož blok"], ["krok", "krok 3"])),
+    en: meaning("en", adding(["add", "add block", "insert", "insert block"], ["step", "step 3"])),
+  };
   out.sentences.oneStep = meaning("sk", ["krok", "krok jeden", "krok 1", "na riadku 2 vlož krok 1", "opakuj 1", "zmeň 1 na 1"]);
   // for the voice gallery: each sentence's kind, and every form whatever the program
   const all = commands.sentences("sk");

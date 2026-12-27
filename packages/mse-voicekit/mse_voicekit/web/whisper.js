@@ -22,11 +22,14 @@ export const UNSURE = 1;
 // Whisper's "nobody speaks"), the better it has to (noisy). Measured on computer voices, made
 // noises and recorded animals, by language because each model has its own scale
 // (experiments/voice-sentences/README.md).
-const CLEAR = { sk: { fit: -2.8, quiet: -11.8, noisy: -1.5 }, en: { fit: -2, quiet: -1, noisy: -2 } };
+// easy: the limit for a sentence marked so ({easy: true}), whatever `quiet` says: one that does no
+// harm when it is wrong and that noise and talk don't come near ("mode menu").
+const CLEAR = { sk: { fit: -2.8, quiet: -11.8, noisy: -1.5, easy: -4.5 }, en: { fit: -2, quiet: -1, noisy: -2 } };
 
 // -> "noise", "unclear" (speech, but no allowed sentence) or "sentence"
-export function whatWasHeard(language, { meaning, fit, quiet }) {
+export function whatWasHeard(language, { meaning, fit, quiet, easy = false }) {
   const limit = CLEAR[language] || CLEAR.en;
+  if (easy && meaning !== null && fit >= (limit.easy ?? limit.fit)) return "sentence";
   if (quiet > limit.quiet && fit < limit.noisy) return "noise";
   return meaning === null || fit < limit.fit ? "unclear" : "sentence";
 }
@@ -83,7 +86,7 @@ export function createSentences({ language }) {
       lastKey = null;
       api.loaded = true;
     },
-    // allowed: [{text, meaning}]; the same list as the last time isn't sent again
+    // allowed: [{text, meaning, easy}]; the same list as the last time isn't sent again
     async choose(sound, allowed) {
       const key = JSON.stringify(allowed);
       const samples = Float32Array.from(sound);
@@ -93,7 +96,7 @@ export function createSentences({ language }) {
       );
       lastKey = key;
       const { meaning, text, margin, fit, quiet, top, ms, threads } = got;
-      return { heard: whatWasHeard(language, got), meaning, text, margin, fit, quiet, top, ms, threads };
+      return { heard: whatWasHeard(language, { ...got, easy: allowed.some((one) => one.easy && one.meaning === meaning) }), meaning, text, margin, fit, quiet, top, ms, threads };
     },
     close() {
       worker?.terminate();

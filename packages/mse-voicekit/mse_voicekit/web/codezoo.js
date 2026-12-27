@@ -225,7 +225,7 @@ export async function setup(codezoo) {
   // CodeZoo's voice modes: the sentence is chosen among every mode's, so that what was said wins
   // (among a mode's few sentences one always fits, wrongly: "pridaj krok" in the menu was
   // "hráč"), but only one for the mode now is done. One for another mode is shown where it
-  // belongs ("To je pre Menu. Povedz „menu“."): talk in the room can't change what isn't lit.
+  // belongs ("To je pre Menu. Povedz „mode menu“."): talk in the room can't change what isn't lit.
   // the close guesses offered, to tap or say back by number ("dva"): {choices, until}
   let offered = null;
   async function pick(choice) {
@@ -258,7 +258,7 @@ export async function setup(codezoo) {
       for (const text of NONE[lang]) answers.push({ text, meaning: "none" });
     }
     const taken = new Set(answers.map(({ text }) => text));
-    const list = [...answers, ...every.filter(({ text }) => !taken.has(text)).map(({ text, ids }) => ({ text, meaning: JSON.stringify(ids) }))];
+    const list = [...answers, ...every.filter(({ text }) => !taken.has(text)).map(({ text, ids }) => ({ text, meaning: JSON.stringify(ids), easy: ids[0] === "mode" }))];
     const got = await mine.choose(sound, list);
     if (mine !== sentences) return;
     if (got.heard === "noise") return showHeard(got, "Noise"); // nobody spoke: nothing happens, an offer stays

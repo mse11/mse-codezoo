@@ -4,7 +4,7 @@
 // it is now, each to hear (🔊) and to do (▶). The sentences come from commands.js, the same
 // list a voice plugin chooses from, so the gallery shows only what would be understood.
 
-import { SENTENCE_GROUPS, WORDS, languageMap, sentenceForms } from "./commands.js";
+import { SENTENCE_GROUPS, WORDS, aliasesOf, languageMap, sentenceForms } from "./commands.js";
 import { lang, t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { speak } from "./speech.js";
@@ -27,7 +27,7 @@ const KINDS = {
 };
 // the list's sections: one for each voice mode (commands.js MODES), then what works in all of them
 const SECTIONS = [
-  ["code", "🧩", "Program", ["current", "select", "lines", "run", "around"]],
+  ["code", "🧩", "Program", ["add", "current", "select", "lines", "run", "around"]],
   ["menu", "📋", "Menu", ["menus"]],
   [null, "✨", "In every mode", ["modes", "numbers", "help"]],
 ];
@@ -95,9 +95,29 @@ function formLine(form) {
 }
 // an action of the map: a form, or ways of saying it with another target, joined by "or"
 function wayLine(action) {
-  if (!Array.isArray(action)) return formLine(action);
+  const line = (form) => aliasLine([form, ...aliasesOf(lang(), form)]);
+  if (!Array.isArray(action)) return line(action);
   // one way a line, "ALEBO" at the end of each but the last
-  return make("span", { class: "voice-ways" }, ...action.map((form, i) => make("span", {}, formLine(form), ...(i < action.length - 1 ? [" ", make("span", { class: "voice-or" }, t("or"))] : []))));
+  return make("span", { class: "voice-ways" }, ...action.map((form, i) => make("span", {}, line(form), ...(i < action.length - 1 ? [" ", make("span", { class: "voice-or" }, t("or"))] : []))));
+}
+// Aliases in one row: the same end said after other words is drawn once, "pridaj / vlož [blok]";
+// what has no words before it ("[blok]") or ends differently is a way of its own
+function aliasLine(forms) {
+  const rows = new Map(); // the slots at the end -> the words before them
+  for (const form of forms) {
+    const at = form.search(/\{/);
+    const end = at < 0 ? "" : form.slice(at);
+    const words = at < 0 ? form : form.slice(0, at).trim();
+    const key = words ? end : `alone ${end}`;
+    rows.set(key, [...(rows.get(key) || []), { form, end, words }]);
+  }
+  const row = (list) => {
+    if (list.length < 2) return formLine(list[0].form);
+    const words = list.flatMap((one, i) => [...(i ? [make("span", { class: "voice-alias-or" }, " / ")] : []), formLine(one.words)]);
+    return make("span", { class: "voice-form voice-aliases" }, ...words, ...(list[0].end ? [" ", formLine(list[0].end)] : []));
+  };
+  const lines = [...rows.values()].map(row);
+  return make("span", { class: "voice-ways" }, ...lines.map((line, i) => make("span", {}, line, ...(i < lines.length - 1 ? [" ", make("span", { class: "voice-or" }, t("or"))] : []))));
 }
 const formsOf = (action) => (Array.isArray(action) ? action : [action]);
 // what a row of the map is about: a form ("riadok [číslo]"), or nothing picked: the current line
@@ -239,10 +259,15 @@ export class VoiceGallery {
     const say = make("button", { type: "button", class: "gallery-say", title: t("Read it aloud"), "aria-label": t("Read it aloud") }, icon("speaker"));
     say.addEventListener("click", () => speak(`${t(name)}. ${t(meaning)}`, { force: true }));
     // the forms with slots ("[a line]"); the words said alone are shown as words
-    const ways = make("ul", { class: "voice-forms" }, ...forms.map((one) => make("li", {}, formLine(one.form))));
+    // aliases, forms that mean the same, share a row
+    const same = new Map();
+    for (const one of forms) same.set(one.same ?? one.form, [...(same.get(one.same ?? one.form) || []), one.form]);
+    const ways = make("ul", { class: "voice-forms" }, ...[...same.values()].map((list) => make("li", {}, aliasLine(list))));
+    const aliased = [...same.values()].some((list) => list.length > 1);
     // examples from the program as it is now, one for each form that can be said now
     const examples = [];
-    for (const one of forms) {
+    for (const [first] of same.values()) {
+      const one = { form: first };
       examples.push(...examplesOf(now.filter((s) => s.form === one.form)));
       if (examples.length >= EXAMPLES) break;
     }
@@ -251,6 +276,7 @@ export class VoiceGallery {
       make("p", { class: "gallery-meaning" }, t(meaning)),
       make("h4", {}, t("How to say it")),
       ways,
+      ...(aliased ? [make("p", { class: "gallery-why" }, t("Words in one row mean the same: say whichever you like."))] : []),
       make("h4", {}, t("Now, for example")),
       examples.length
         ? make("ul", { class: "voice-examples" }, ...examples.map((one) => this.example(one)))

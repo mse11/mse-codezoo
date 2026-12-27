@@ -177,16 +177,31 @@ For children who can't or don't want to drag blocks: they can say what to do, wi
 
 | Say | Slovak | What happens |
 | --- | --- | --- |
-| `step 3`, `left`, `right`, `grab`, `repeat 4` | `krok 3`, `vľavo`, `vpravo`, `chyť`, `opakuj 4` | The block goes in at the mark; after `repeat` the mark is inside the loop |
+| `step 3`, `left`, `right`, `grab`, `repeat 4` | `krok 3`, `vľavo`, `vpravo`, `chyť`, `opakuj 4` | The block goes in at the mark; after `repeat` the mark is inside the loop. `add`, `add block`, `insert` or `insert block` (`pridaj`, `pridaj blok`, `vlož`, `vlož blok`) before it mean the same |
 | `if blocked`, `while not here`, `else` | `ak je prekážka`, `kým nie je niečo tu`, `inak` | An `if` or `while` with its question (`blocked`, `here`, `ahead`, `guard`, with `not` before them); after `else` the next block goes into the other part, and an `if` without one gets it |
 | `say`, `jump`, `fly 2` | `povedz`, `skoč`, `leť 2` | `say` with “Yum!”, to be changed by hand; the animal's own tricks |
 | `go to 2` | `choď na 2` | The next block goes after block 2 |
 | `inside`, `outside` | `dnu`, `von` | The mark goes into the loop, or out of it |
 | `move 2 after 5`, `move 2 inside 5` | `presuň 2 za 5`, `presuň 2 dnu 5` | Moves the block, with what is in it |
 | `change 2 to 4`, `delete 3`, `undo` | `zmeň 2 na 4`, `vymaž 3`, `späť` | |
+| `mode menu`, `mode program` | `mode menu`, `mode program` | What the sentences are for: the top bar, or the program |
 | `run`, `stop`, `help` | `spusti`, `stoj`, `pomoc` | `stop` a second time goes back to the start; `help` lists the words (word by word it is `blocks`, `bloky`) |
 
 A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for what is missing. Only blocks the level has are added; the other blocks (variables, functions and the rest) still need the palette.
+
+### Other words and aliases
+
+Every voice action with its command and its aliases, in English and Slovak, can be written to a file, changed and read back:
+
+```bash
+uv run codezoo voice-phrases export phrases.csv
+```
+
+```bash
+uv run codezoo voice-phrases import phrases.csv --dry-run
+```
+
+The first way of saying an action is the one CodeZoo shows; aliases follow, separated by `|`. Words in braces (`{n}`, `{line}`) are slots and stay. Without `--dry-run` the import changes `web/voice-phrases.js`. It refuses a sentence that would mean two things. `phrases.json` gives JSON instead. The words taught one at a time on the voice plugin's teach page are a list of their own.
 
 ## Plugins
 
@@ -338,6 +353,7 @@ When a PIN is set, `profile cub`, `profile remove`, `parent set`, `parent pin`, 
 - `codezoo blocks PROGRAM`: Block outline with each block's lines and node id
 - `codezoo translations export FILE`: Every English text with its Slovak translation (engine messages, web interface, concept names, level titles and hints, animal and item names with plural forms, games, concept checks), as CSV for a spreadsheet or XLIFF 1.2 for a translator's CAT tool (from the file ending `.xlf`/`.xliff`, or `--format`). Each row has a note on where the text appears and what must stay (placeholders like `{animal}` and `{B}`, Python words). `--lang`, `--area`
 - `codezoo translations import FILE`: Reads the translator's review back: in the CSV the `reviewed` column, or else a `translation` cell fixed in place, or the changed targets of the XLIFF. Each change goes into its own file (level, pack, `locale/sk.json`, `web/i18n.js`, games, checks), touching nothing else; a text that lost a placeholder is refused. Prints the translator's comments. `--dry-run`
+- `codezoo voice-phrases export FILE`, `codezoo voice-phrases import FILE`: What to say for each voice action, with aliases, as CSV or JSON ([Other words and aliases](#other-words-and-aliases)).
 - `codezoo icons export FOLDER`: Every block icon as an SVG file for a designer (24×24 grid, drawn in the icon's colour), with `preview.html` (all icons on their block colours, at block size and large), `icons.json` (which block each file belongs to, and the icon's colour, which can be changed there) and `README.txt` (how to draw them).
 - `codezoo icons import FOLDER`: Reads the designer's SVG files and the colours in `icons.json` back into `web/block-icons.js`. Only plain shapes are kept (path, circle, rect, line…) with their flat colours, whether set as attributes, in `style="…"` or as Illustrator's `.class` rules; gradients, editor data, text, images and scripts are left out, files with a DOCTYPE are refused, and a drawing on another grid is scaled to 24×24. `--dry-run`
 

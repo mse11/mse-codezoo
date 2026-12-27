@@ -1184,6 +1184,8 @@ button.menu-open {
 .voice-tree-item { padding: 0.15rem 0.3rem; width: 100%; text-align: left; }
 .voice-command-title { border-top: 0; font-size: 1.05rem; }
 .voice-ways { display: flex; flex-direction: column; gap: 0.2rem; }
+.voice-aliases { row-gap: 0.3rem; }
+.voice-alias-or { color: var(--muted); margin: 0 0.3em; }
 .voice-or { color: var(--muted); font-size: 0.85em; text-transform: uppercase; }
 .voice-map { display: flex; flex-direction: column; }
 .voice-map-row { display: grid; grid-template-columns: minmax(9rem, auto) 1.2rem minmax(0, 1fr); gap: 0.4rem; align-items: start; padding: 0.5rem 0; border-top: 1px solid var(--line, color-mix(in srgb, var(--text) 12%, transparent)); }

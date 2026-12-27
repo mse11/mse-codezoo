@@ -870,6 +870,7 @@ const SK = {
   "Before which block? Say its number.": "Pred ktorý blok? Povedz jeho číslo.",
   // the voice gallery (voice-gallery.js)
   "What can I say?": "Čo môžem povedať?",
+  "Words in one row mean the same: say whichever you like.": "Slová v jednom riadku znamenajú to isté: povedz, ktoré chceš.",
   "Add a block": "Pridaj blok",
   "Adds a block where the mark is. Some blocks take a number or a question at once.": "Pridá blok tam, kde je značka. Niektoré bloky hneď dostanú číslo alebo otázku.",
   "Insert on a line": "Vlož na riadok",

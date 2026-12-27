@@ -182,9 +182,26 @@ def test_insert_puts_the_next_block_in_a_line_s_place(result):
     ]
 
 
+def test_adding_a_block_has_aliases(result):
+    """ "pridaj krok", "pridaj blok krok", "vlož krok" and "vlož blok krok" are "krok"; the gallery
+    draws forms that mean the same in one row (the same `same`)."""
+    aliases = result["sentences"]["aliases"]
+    assert aliases["sk"] == [["step"]] * 5 + [["step", "3"]] * 5
+    assert aliases["en"] == [["step"]] * 5 + [["step", "3"]] * 5
+    forms = result["sentences"]["forms"]["sk"]
+    same = next(one["same"] for one in forms if one["form"] == "{add}")
+    assert [one["form"] for one in forms if one.get("same") == same] == [
+        "{add}",
+        "pridaj {add}",
+        "pridaj blok {add}",
+        "vlož {add}",
+        "vlož blok {add}",
+    ]
+
+
 def test_line_first_picks_a_block_then_short_sentences_act_on_it(result):
     """ "riadok 2" picks that block (it lights up, the next block goes after it); then "vymaž",
-    "zmeň na 4", "presuň za 3", "vlož krok" are about it, and "zruš" lets it go. Adding, deleting
+    "zmeň na 4", "presuň za 3" are about it, and "zruš" lets it go. Adding, deleting
     or inserting lets it go too; a new sentence doesn't."""
     picked = result["selection"]
     # nothing picked: they are about the current line ("opakuj 3"); only "zruš" needs a pick
@@ -197,7 +214,7 @@ def test_line_first_picks_a_block_then_short_sentences_act_on_it(result):
         None,  # "vľavo" has no number to change
         ["movePicked", "3"],
         ["movePicked", "inside", "3"],
-        ["insert", "2", "step"],
+        ["step"],  # "vlož krok" is "pridaj krok": after the picked line
         ["unselect"],
     ]
     assert picked["unique"]
@@ -215,7 +232,7 @@ def test_line_first_picks_a_block_then_short_sentences_act_on_it(result):
     assert picked["english"] == [
         ["dropPicked"],
         ["numberPicked", "4"],
-        ["insert", "1", "left"],
+        ["left"],
         ["unselect"],
     ]
 
@@ -387,8 +404,8 @@ def test_two_voice_modes_the_program_and_the_menu(result):
     }
     # one name each, the one shown; not "kód", it sounds like "krok"
     assert modes["names"] == [
-        ["program", "mode code"],
-        ["menu", "mode menu"],
+        ["mode program", "mode code"],
+        ["mode menu", "mode menu"],
     ]
 
 

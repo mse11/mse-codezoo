@@ -60,7 +60,10 @@ HELP_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Print and share", ("story", "cards", "graduate")),
     ("At home (grown-ups)", ("profile", "parent", "voices")),
     ("In the classroom", ("teacher", "class", "pilot")),
-    ("Make content", ("levels", "world", "blocks", "translations", "icons", "tutorial")),
+    (
+        "Make content",
+        ("levels", "world", "blocks", "translations", "voice-phrases", "icons", "tutorial"),
+    ),
     ("For developers", ("schema", "build-web", "plugins")),
 )
 
@@ -1793,6 +1796,87 @@ def translations_import(file: Path, fmt: str | None, lang: str, dry_run: bool) -
         for key, comment in review.comments:
             click.echo(f"  {key}: {comment}")
     if review.problems:
+        raise SystemExit(1)
+
+
+# --- voice phrases: what can be said for each voice command, and its aliases --------------
+
+
+def _phrases_format(path: Path, fmt: str | None) -> str:
+    return fmt or ("json" if path.suffix.lower() == ".json" else "csv")
+
+
+_phrases_format_option = click.option(
+    "--format",
+    "fmt",
+    type=click.Choice(["csv", "json"]),
+    default=None,
+    help="Default: from the file's ending (.json -> json, else csv, for a spreadsheet).",
+)
+
+
+@main.group("voice-phrases")
+def voice_phrases_() -> None:
+    """What to say for each voice command, with aliases, in a file to edit."""
+
+
+@voice_phrases_.command("export")
+@click.argument("file", type=click.Path(dir_okay=False, path_type=Path))
+@_phrases_format_option
+@click.option(
+    "--lang",
+    "langs",
+    multiple=True,
+    type=click.Choice(LANGS),
+    help="Only this language (repeat for several). Default: all.",
+)
+def voice_phrases_export(file: Path, fmt: str | None, langs: tuple[str, ...]) -> None:
+    """Write every voice action with its command and aliases to FILE."""
+    from mse_codezoo import voice_phrases as vp
+
+    fmt = _phrases_format(file, fmt)
+    langs = tuple(lang for lang in vp.LANGS if not langs or lang in langs)
+    rows = vp.load_phrases()
+    file.write_text(vp.export_phrases(fmt, langs, rows), encoding="utf-8", newline="\n")
+    click.echo(
+        f"Wrote {len(rows)} actions to {file} ({fmt}): "
+        + ", ".join(f"{lang} {sum(len(row[lang]) - 1 for row in rows)} aliases" for lang in langs)
+    )
+    if fmt == "csv":
+        click.echo(
+            "Aliases are separated by |. Keep the words in braces, like {n}: they are slots."
+        )
+    click.echo(f"Read it back with `codezoo voice-phrases import {file.name}`.")
+
+
+@voice_phrases_.command("import")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@_phrases_format_option
+@click.option("--dry-run", is_flag=True, help="Only show what would change.")
+def voice_phrases_import(file: Path, fmt: str | None, dry_run: bool) -> None:
+    """Put the commands and aliases from FILE into the game (web/voice-phrases.js)."""
+    from mse_codezoo.voice_phrases import import_phrases
+
+    try:
+        text = file.read_text(encoding="utf-8")
+        report = import_phrases(text, _phrases_format(file, fmt), write=not dry_run)
+    except UnicodeDecodeError:
+        raise click.ClickException(
+            f"{file} isn't in UTF-8. In Excel save it as 'CSV UTF-8'."
+        ) from None
+    except ValueError as error:
+        raise click.ClickException(f"{file} can't be read: {error}") from None
+    verb = "Would change" if dry_run else "Changed"
+    click.echo(f"{verb} {len(report.changed)} action(s).")
+    for action, lang, old, new in report.changed:
+        click.echo(f"  {action} ({lang}): {' | '.join(old)} -> {' | '.join(new)}")
+    if report.written:
+        click.echo("Wrote mse_codezoo/web/voice-phrases.js")
+    if report.unknown:
+        click.echo("Not an action (left alone): " + ", ".join(report.unknown), err=True)
+    for problem in report.problems:
+        click.echo(f"Skipped {problem}", err=True)
+    if report.problems:
         raise SystemExit(1)
 
 

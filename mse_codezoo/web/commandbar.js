@@ -61,7 +61,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     });
     return queue;
   }
-  // in another mode now: "That is for Program. Say “program”." isn't so any more
+  // in another mode now: "That is for Program. Say “mode program”." isn't so any more
   function modeChanged() {
     showMode();
     if (misplaced) tell({ ok: true, text: "" });
@@ -71,7 +71,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     document.documentElement.dataset.voiceMode = commands.mode();
     placeHints();
   }
-  // On every dimmed part, a bubble with the word that switches to it ("Povedz „menu“"); a tap
+  // On every dimmed part, a bubble with the word that switches to it ("Povedz „mode menu“"); a tap
   // on the bubble switches too. In a layer of their own, so the dimming doesn't dim them.
   const hints = document.createElement("div");
   hints.className = "mode-hints";

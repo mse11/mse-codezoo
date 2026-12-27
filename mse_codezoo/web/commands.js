@@ -10,6 +10,8 @@
 // No page and no Blockly in here: what changes the blocks is `editor` (block-edit.js), what
 // runs them is `runner` (app.js). Tests run it in Node.
 
+import { PHRASES } from "./voice-phrases.js";
+
 export const NUMBERS = Array.from({ length: 10 }, (_, i) => String(i + 1));
 // command -> the palette entry it adds (blocks.js PALETTE)
 export const ADDS = {
@@ -23,53 +25,29 @@ export const QUESTIONS = { blocked: "is_blocked", here: "item_here", ahead: "ite
 const ACTIONS = ["else", "goto", "inside", "outside", "move", "change", "delete", "undo", "run", "stop", "blocks"];
 export const COMMANDS = [...Object.keys(ADDS), ...Object.keys(QUESTIONS), "not", ...ACTIONS];
 
-// How each command may be written, the first one as it is shown. mse-voicekit's words.json
-// has the same ids.
-export const WORDS = {
-  en: {
-    step: ["step", "steps"], left: ["left"], right: ["right"], grab: ["grab", "pick", "take"], repeat: ["repeat", "loop"],
-    if: ["if"], while: ["while"], say: ["say"],
-    swing: ["swing"], climb: ["climb"], slide: ["slide"], hide: ["hide"], roar: ["roar"], push: ["push"], smash: ["smash"], sprint: ["sprint"],
-    jump: ["jump"], drink: ["drink"], charge: ["charge"], fly: ["fly"], stretch: ["stretch"], gallop: ["gallop"], swim: ["swim"],
-    blocked: ["blocked", "wall"], here: ["here"], ahead: ["ahead"], guard: ["guard"], not: ["not"], else: ["else"],
-    goto: ["go"], inside: ["inside", "in"], outside: ["outside", "out"], move: ["move"], change: ["change"],
-    delete: ["delete", "remove"], undo: ["undo"], run: ["run"], stop: ["stop"], blocks: ["help"],
-    1: ["one"], 2: ["two"], 3: ["three"], 4: ["four"], 5: ["five"], 6: ["six"], 7: ["seven"], 8: ["eight"], 9: ["nine"], 10: ["ten"],
-  },
-  sk: {
-    step: ["krok", "kroky", "krokov"], left: ["vľavo", "doľava"], right: ["vpravo", "doprava"], grab: ["chyť", "zober", "vezmi"],
-    repeat: ["opakuj"], if: ["ak", "keď"], while: ["kým", "pokiaľ"], say: ["povedz"],
-    swing: ["hojdaj"], climb: ["šplhaj", "lez"], slide: ["šmýkaj", "kĺž"], hide: ["schovaj"], roar: ["reví", "zareví", "rev"], push: ["potlač", "tlač"],
-    smash: ["rozbi"], sprint: ["šprintuj"], jump: ["skoč"], drink: ["napi", "pi"], charge: ["zaútoč"], fly: ["leť", "poleť"],
-    stretch: ["natiahni"], gallop: ["cválaj"], swim: ["plávaj"],
-    blocked: ["zatarasené", "zatarasená", "prekážka", "stena"], here: ["tu"], ahead: ["vpredu"], guard: ["stráž"], not: ["nie"], else: ["inak"],
-    goto: ["choď"], inside: ["dnu", "dovnútra"], outside: ["von"], move: ["presuň"], change: ["zmeň"],
-    delete: ["vymaž", "zmaž"], undo: ["späť"], run: ["spusti"], stop: ["stoj", "stop"], blocks: ["pomoc"],
-    1: ["jeden", "jedna", "jedno"], 2: ["dva", "dve", "dvakrát"], 3: ["tri", "trikrát"], 4: ["štyri"], 5: ["päť"],
-    6: ["šesť"], 7: ["sedem"], 8: ["osem"], 9: ["deväť"], 10: ["desať"],
-  },
-};
+// What is said for each of them, in every language: voice-phrases.js, which `codezoo voice-phrases`
+// exports and imports. Here it is sorted into the tables the sentences are built from.
+// phrases(kind): [[what the kind's action does, as ids, the row]]; table(kind): {lang: {id: [its ways]}}
+const phrases = (kind) => PHRASES.filter((one) => one.action.startsWith(`${kind} `)).map((one) => [one.action.split(" ").slice(1), one]);
+const perLanguage = (make) => ({ en: make("en"), sk: make("sk") });
+const table = (kind) => perLanguage((lang) => Object.fromEntries(phrases(kind).map(([ids, one]) => [ids[0], one[lang]])));
+const SAID_NUMBERS = table("number");
+// How each command may be said, the first one as it is shown. mse-voicekit's words.json has the
+// same ids.
+export const WORDS = perLanguage((lang) => ({ ...table("word")[lang], ...Object.fromEntries(NUMBERS.map((n) => [n, SAID_NUMBERS[lang][n]])) }));
 // Numbers in sentences: a block's line can be more than 10. Whisper writes a number as a word or
 // in digits, so both are allowed.
-const SAID_NUMBERS = {
-  en: ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"],
-  sk: [["jeden", "jedna", "jedno"], ["dva", "dve"], "tri", "štyri", "päť", "šesť", "sedem", "osem", "deväť", "desať", "jedenásť", "dvanásť", "trinásť", "štrnásť", "pätnásť", "šestnásť", "sedemnásť", "osemnásť", "devätnásť", "dvadsať"],
-};
-const LINES = SAID_NUMBERS.en.length; // blocks further down can't be named in a sentence
-const TENS = {
-  en: ["twenty", "thirty", "forty", "fifty", "sixty"],
-  sk: ["dvadsať", "tridsať", "štyridsať", "päťdesiat", "šesťdesiat"],
-};
+const LINES = 20; // blocks further down can't be named in a sentence
 // a number as words, every way (and in digits, as Whisper may write it): 21 is "dvadsaťjeden"
 // and "dvadsať jeden", "twenty one"
 export function saidNumber(lang, n) {
   const numbers = SAID_NUMBERS[lang] || SAID_NUMBERS.en;
-  if (n <= numbers.length) return [...[numbers[n - 1]].flat(), String(n)];
-  const tens = (TENS[lang] || TENS.en)[Math.floor(n / 10) - 2];
+  if (n <= 20) return [...numbers[n], String(n)];
   const unit = n % 10;
-  if (!unit) return [tens, String(n)];
-  const units = [numbers[unit - 1]].flat();
-  return [...(lang === "sk" ? units.map((one) => tens + one) : []), ...units.map((one) => `${tens} ${one}`), String(n)];
+  const tens = numbers[n - unit];
+  if (!unit) return [...tens, String(n)];
+  const both = (between) => tens.flatMap((ten) => numbers[unit].map((one) => ten + between + one));
+  return [...(lang === "sk" ? both("") : []), ...both(" "), String(n)];
 }
 // the blocks a number belongs to when it is said with them: "krok tri"
 const COUNTED = ["step", "repeat"];
@@ -77,115 +55,18 @@ const COUNTED = ["step", "repeat"];
 // {pick} are a block's line, {numbered} one of a block with a number, {n} a number, {add} a block
 // to add, {count} one that takes a number, {test} "if" or "while", {q} a question; in the ids
 // "{count}" is the block said, "{n}" the number and so on. "insert" exists only here: the
-// next block goes before the one on that line, so it takes its line.
-const SENTENCES = {
-  en: [
-    ["{add}", ["{add}"]],
-    ["{count} {n}", ["{count}", "{n}"]],
-    ["{count} {n} times", ["{count}", "{n}"]],
-    ["add {add}", ["{add}"]],
-    ["add {count} {n}", ["{count}", "{n}"]],
-    ["{test} {q}", ["{test}", "{q}"]],
-    ["{test} not {q}", ["{test}", "not", "{q}"]],
-    ["delete {line}", ["delete", "{line}"]],
-    ["delete line {line}", ["delete", "{line}"]],
-    ["on line {line} delete", ["delete", "{line}"]],
-    ["change {numbered} to {n}", ["change", "{numbered}", "{n}"]],
-    ["change line {numbered} to {n}", ["change", "{numbered}", "{n}"]],
-    ["on line {numbered} change to {n}", ["change", "{numbered}", "{n}"]],
-    ["on line {numbered} change {count} to {n}", ["change", "{numbered}", "{n}"]],
-    ["move {line} after {to}", ["move", "{line}", "{to}"]],
-    ["move {line} into {to}", ["move", "{line}", "inside", "{to}"]],
-    ["on line {line} insert {add}", ["insert", "{line}", "{add}"]],
-    ["on line {line} insert {count} {n}", ["insert", "{line}", "{count}", "{n}"]],
-    ["go after {line}", ["goto", "{line}"]],
-    ["line {pick}", ["select", "{pick}"]],
-  ],
-  sk: [
-    ["{add}", ["{add}"]],
-    ["{count} {n}", ["{count}", "{n}"]],
-    ["{count} {n} krát", ["{count}", "{n}"]],
-    ["pridaj {add}", ["{add}"]],
-    ["pridaj {count} {n}", ["{count}", "{n}"]],
-    ["{test} {q}", ["{test}", "{q}"]],
-    ["{test} nie {q}", ["{test}", "not", "{q}"]],
-    ["vymaž {line}", ["delete", "{line}"]],
-    ["vymaž riadok {line}", ["delete", "{line}"]],
-    ["na riadku {line} vymaž", ["delete", "{line}"]],
-    ["zmeň {numbered} na {n}", ["change", "{numbered}", "{n}"]],
-    ["zmeň riadok {numbered} na {n}", ["change", "{numbered}", "{n}"]],
-    ["na riadku {numbered} zmeň na {n}", ["change", "{numbered}", "{n}"]],
-    ["na riadku {numbered} zmeň {count} na {n}", ["change", "{numbered}", "{n}"]],
-    ["presuň {line} za {to}", ["move", "{line}", "{to}"]],
-    ["presuň {line} do {to}", ["move", "{line}", "inside", "{to}"]],
-    ["na riadku {line} vlož {add}", ["insert", "{line}", "{add}"]],
-    ["na riadku {line} vlož {count} {n}", ["insert", "{line}", "{count}", "{n}"]],
-    ["choď za {line}", ["goto", "{line}"]],
-    ["riadok {pick}", ["select", "{pick}"]],
-  ],
-};
+// next block goes before the one on that line, so it takes its line. Forms with the same ids are
+// aliases: the gallery shows them together ("pridaj / vlož [blok]").
+const SENTENCES = perLanguage((lang) => phrases("say").flatMap(([ids, one]) => (ids[0] === "selectRange" ? [] : one[lang].map((form) => [form, ids]))));
 // Line first, in two short sentences: "riadok 3" (or "riadky 2 až 5") picks blocks, lit up, and
 // the next block goes after them; then these say what to do with them. Short sentences are heard
 // surer, and a misheard line is seen before anything changes. Each: [form, ids, when] with when
 // "any" (one block or several), "one", "number", "question", "text" (one block that has one);
-// alt: another way of saying one before it (the gallery's map leaves it out). {first} is the
+// alt: an alias, or a variant ("aside") the gallery's map leaves out. {first} is the
 // line of the first picked block, {last} of the last, {loop} "repeat", {past} a line under it.
-const PICKED = {
-  en: [
-    ["delete", ["dropPicked"], "any"],
-    ["remove", ["dropPicked"], "any", "alt"],
-    ["change to {n}", ["numberPicked", "{n}"], "number"],
-    ["change the number to {n}", ["numberPicked", "{n}"], "number", "alt"],
-    ["change the question to {q}", ["askPicked", "{q}"], "question"],
-    ["change the question to not {q}", ["askPicked", "not", "{q}"], "question", "alt"],
-    ["change the text", ["textPicked"], "text"],
-    ["change to {add}", ["swapPicked", "{add}"], "one"],
-    ["insert before {add}", ["insert", "{first}", "{add}"], "any"],
-    ["insert before {count} {n}", ["insert", "{first}", "{count}", "{n}"], "any", "alt"],
-    ["insert after {add}", ["goto", "{last}", "{add}"], "any"],
-    ["insert after {count} {n}", ["goto", "{last}", "{count}", "{n}"], "any", "alt"],
-    ["insert {add}", ["insert", "{first}", "{add}"], "any", "alt"],
-    ["insert {count} {n}", ["insert", "{first}", "{count}", "{n}"], "any", "alt"],
-    ["move after {to}", ["movePicked", "{to}"], "any"],
-    ["move into {to}", ["movePicked", "inside", "{to}"], "any"],
-    ["move after lines {pick} to {to}", ["movePicked", "rows", "{pick}", "{to}"], "any"],
-    ["move into lines {pick} to {to}", ["movePicked", "inside", "rows", "{pick}", "{to}"], "any"],
-    ["wrap in {loop} {n}", ["wrapPicked", "{loop}", "{n}"], "any"],
-    ["wrap in {test} {q}", ["wrapPicked", "{test}", "{q}"], "any"],
-    ["duplicate", ["copyPicked"], "any"],
-    ["copy", ["copyPicked"], "any", "alt"],
-    ["through {past}", ["extendPicked", "{past}"], "one"],
-    ["cancel", ["unselect"], "any"],
-  ],
-  sk: [
-    ["vymaž", ["dropPicked"], "any"],
-    ["zmaž", ["dropPicked"], "any", "alt"],
-    ["zmeň na {n}", ["numberPicked", "{n}"], "number"],
-    ["zmeň číslo na {n}", ["numberPicked", "{n}"], "number", "alt"],
-    ["zmeň otázku na {q}", ["askPicked", "{q}"], "question"],
-    ["zmeň otázku na nie {q}", ["askPicked", "not", "{q}"], "question", "alt"],
-    ["zmeň text", ["textPicked"], "text"],
-    ["zmeň na {add}", ["swapPicked", "{add}"], "one"],
-    ["vlož pred {add}", ["insert", "{first}", "{add}"], "any"],
-    ["vlož pred {count} {n}", ["insert", "{first}", "{count}", "{n}"], "any", "alt"],
-    ["vlož za {add}", ["goto", "{last}", "{add}"], "any"],
-    ["vlož za {count} {n}", ["goto", "{last}", "{count}", "{n}"], "any", "alt"],
-    ["vlož {add}", ["insert", "{first}", "{add}"], "any", "alt"],
-    ["vlož {count} {n}", ["insert", "{first}", "{count}", "{n}"], "any", "alt"],
-    ["presuň za {to}", ["movePicked", "{to}"], "any"],
-    ["presuň do {to}", ["movePicked", "inside", "{to}"], "any"],
-    ["presuň za riadky {pick} až {to}", ["movePicked", "rows", "{pick}", "{to}"], "any"],
-    ["presuň do riadky {pick} až {to}", ["movePicked", "inside", "rows", "{pick}", "{to}"], "any"],
-    ["obal do {loop} {n}", ["wrapPicked", "{loop}", "{n}"], "any"],
-    ["obal do {test} {q}", ["wrapPicked", "{test}", "{q}"], "any"],
-    ["zduplikuj", ["copyPicked"], "any"],
-    ["skopíruj", ["copyPicked"], "any", "alt"],
-    ["až {past}", ["extendPicked", "{past}"], "one"],
-    ["zruš", ["unselect"], "any"],
-  ],
-};
+const PICKED = perLanguage((lang) => phrases("picked").flatMap(([ids, one]) => one[lang].map((form, i) => [form, ids, one.when, ...(i || one.aside ? ["alt"] : [])])));
 // several lines at once, one under the other: "riadky 2 až 5"
-const RANGE = { en: ["lines {pick} to {to}"], sk: ["riadky {pick} až {to}"] };
+const RANGE = perLanguage((lang) => phrases("say").find(([ids]) => ids[0] === "selectRange")[1][lang]);
 // what un-picks the picked blocks: whatever changes where the next block goes
 const UNSELECTS = new Set([...Object.keys(ADDS), "goto", "insert", "delete", "else", "inside", "outside", "undo", "dropPicked"]);
 // The language, as the voice gallery's map and its cards show it (voice-gallery.js): what is
@@ -214,49 +95,32 @@ export function languageMap(lang) {
     { pick: (RANGE[lang] || RANGE.en)[0], group: "lines", actions: first(["any"]) },
   ];
 }
+// the other ways of saying a form of the map: "zmaž" for "vymaž"
+export function aliasesOf(lang, form) {
+  const row = PHRASES.find((one) => /^(say|picked) /.test(one.action) && one[lang]?.[0] === form);
+  return row ? row[lang].slice(1) : [];
+}
 // said alone, as a sentence of one word
 const ALONE = ["else", "inside", "outside", "undo", "run", "stop", "blocks"];
 // The page's own buttons, only in sentences (like "insert"): the animal one step at a time, back
 // to the start, its speed, the next or previous level, the Python and Console panes
-const PAGE = {
-  en: [
-    ["step through", "stepOnce"], ["reset", "reset"], ["start again", "reset"], ["faster", "faster"], ["slower", "slower"],
-    ["next level", "nextLevel"], ["previous level", "previousLevel"],
-    ["show python", "showCode"], ["hide python", "hideCode"], ["show console", "showConsole"], ["hide console", "hideConsole"],
-    ["play hint", "hint"], ["hint", "hint"], ["give me a hint", "hint"],
-    ["play the task", "goal"], ["read the task", "goal"],
-  ],
-  sk: [
-    ["krokuj", "stepOnce"], ["znova", "reset"], ["od začiatku", "reset"], ["rýchlejšie", "faster"], ["pomalšie", "slower"],
-    ["ďalší level", "nextLevel"], ["predchádzajúci level", "previousLevel"],
-    ["ukáž python", "showCode"], ["skry python", "hideCode"], ["ukáž konzolu", "showConsole"], ["skry konzolu", "hideConsole"],
-    ["prehraj nápovedu", "hint"], ["prehraj radu", "hint"], ["nápoveda", "hint"], ["poraď mi", "hint"],
-    ["prehraj zadanie", "goal"], ["prečítaj zadanie", "goal"], ["čo mám robiť", "goal"],
-  ],
-};
+const PAGE = perLanguage((lang) => phrases("page").flatMap(([[id], one]) => one[lang].map((form) => [form, id])));
 // numbers on the buttons (numbers.js): shown, hidden, and a shown one pressed
-const NUMBERED = {
-  en: { show: ["show numbers"], hide: ["hide numbers"], press: ["{n}", "press {n}", "click {n}"], close: ["close"] },
-  sk: { show: ["ukáž čísla"], hide: ["skry čísla"], press: ["{n}", "stlač {n}", "klikni {n}"], close: ["zavri"] },
-};
+const NUMBERED = table("numbers");
 // Voice modes, like Vim's: which part of the page the sentences are for, the rest dimmed
 // (commandbar.js). Two: the program (building it and running it: the blocks, the code, the
 // playground, the console) and the top bar's menu. Saying a mode's name switches to it,
-// and only its name, the one shown on the page; a few sentences work in every mode. Not "kód": it sounds like "krok".
+// and only its name, the one shown on the page. Two words: "menu" alone is so short that it was
+// always taken for a noise (experiments/voice-sentences/README.md). A few sentences work in every
+// mode. Not "kód": it sounds like "krok".
 export const MODES = ["code", "menu"];
-const MODE_NAMES = {
-  en: { code: ["program"], menu: ["menu"] },
-  sk: { code: ["program"], menu: ["menu"] },
-};
+const MODE_NAMES = table("mode");
 // the word that switches to a mode, as the hint on a dimmed part says it
 export const modeWord = (lang, mode) => (MODE_NAMES[lang] || MODE_NAMES.en)[mode][0];
 const EVERY_MODE = ["stop", "undo", "close", "mode", "showNumbers", "hideNumbers", "press", "hint", "goal"];
 // the top bar's menus, opened by name in "menu" mode ("otvor zvuky", or just "zvuky")
-const MENUS = {
-  en: { sounds: ["sounds"], voice: ["voice commands"], stage: ["stage view"], settings: ["settings"], player: ["player"] },
-  sk: { sounds: ["zvuky"], voice: ["hlasové príkazy"], stage: ["scéna"], settings: ["nastavenia"], player: ["hráč"] },
-};
-const OPEN = { en: ["{menu}", "open {menu}"], sk: ["{menu}", "otvor {menu}"] };
+const MENUS = table("menu");
+const OPEN = perLanguage((lang) => phrases("open")[0][1][lang]);
 // while the animal walks: these still count, the blocks don't change under its feet; "znova"
 // stops it and puts it back at the start, like the button
 const WHILE_PLAYING = ["stop", "reset", "faster", "slower"];
@@ -293,24 +157,24 @@ export function modesOf(ids) {
   return groupOf(ids) === "menus" ? ["menu"] : ["code"];
 }
 
-// Every way of saying something in this language, whatever the program: [{group, form}]. A form
+// Every way of saying something in this language, whatever the program: [{group, form, same}];
+// forms with the same `same` mean the same. A form
 // has slots in braces, as SENTENCES; a word said alone is its own form.
 export function sentenceForms(lang) {
-  const forms = (SENTENCES[lang] || SENTENCES.en).map(([form, ids]) => ({ group: groupOf(ids), form }));
-  for (const form of RANGE[lang] || RANGE.en) forms.push({ group: "lines", form });
+  const forms = (SENTENCES[lang] || SENTENCES.en).map(([form, ids]) => ({ group: groupOf(ids), form, same: ids.join(" ") }));
+  for (const form of RANGE[lang] || RANGE.en) forms.push({ group: "lines", form, same: "selectRange" });
   for (const [form, ids, when] of PICKED[lang] || PICKED.en) {
     if (ids[0] !== "unselect") forms.push({ group: "current", form });
     forms.push({ group: "select", form });
     if (when === "any") forms.push({ group: "lines", form });
   }
   const words = (id) => (WORDS[lang] || WORDS.en)[id] || [];
-  const modeNames = Object.values(MODE_NAMES[lang] || MODE_NAMES.en).flat();
-  for (const id of ALONE) for (const form of words(id)) forms.push({ group: groupOf([id]), form });
-  for (const [form, id] of PAGE[lang] || PAGE.en) forms.push({ group: groupOf([id]), form });
+  for (const id of ALONE) for (const form of words(id)) forms.push({ group: groupOf([id]), form, same: id });
+  for (const [form, id] of PAGE[lang] || PAGE.en) forms.push({ group: groupOf([id]), form, same: id });
   const numbered = NUMBERED[lang] || NUMBERED.en;
-  for (const form of [...numbered.show, ...numbered.press, ...numbered.close, ...numbered.hide]) forms.push({ group: "numbers", form });
-  for (const form of OPEN[lang] || OPEN.en) forms.push({ group: "menus", form });
-  for (const form of modeNames) forms.push({ group: "modes", form });
+  for (const id of ["show", "press", "close", "hide"]) for (const form of numbered[id]) forms.push({ group: "numbers", form, same: id });
+  for (const form of OPEN[lang] || OPEN.en) forms.push({ group: "menus", form, same: "openMenu" });
+  for (const [id, names] of Object.entries(MODE_NAMES[lang] || MODE_NAMES.en)) for (const form of names) forms.push({ group: "modes", form, same: id });
   return forms;
 }
 
@@ -772,7 +636,7 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
       if (pickedAt && single) slots.past = lines.filter((n) => n > pickedAt[0] && editor.range(aim().first, editor.at(n))).map(number);
       const out = [];
       for (const [form, ids, group = groupOf(ids)] of [...forms, ...short]) {
-        if (form.includes(" not ") || form.includes(" nie ")) if (!editor.can("not")) continue;
+        if (ids.includes("not") && !editor.can("not")) continue;
         // every way of saying it: [[words so far], {slot: id}]
         let ways = [[[], {}]];
         for (const part of form.split(" ")) {
