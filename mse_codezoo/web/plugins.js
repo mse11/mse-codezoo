@@ -16,6 +16,8 @@
 //     codezoo.commands        building with commands (commands.js, commandbar.js):
 //       show(on)              the bar, the numbers and the mark, for this plugin
 //       tools                 the place in the bar for the plugin's own buttons
+//       stageNote             a small box over the stage's top left corner (hidden at first): what is
+//                             shown there moves nothing on the page
 //       allowed()             the ids of the commands that make sense now
 //       say([id, …])          do them; a promise of {ok, text}
 //       sentences()           whole sentences that make sense now: [{text, ids}], in the page's language
@@ -25,7 +27,8 @@
 //       elsewhere([id, …], {quiet})  a heard sentence of another mode: not done, its mode shown
 //       tell({ok, text, quiet})  show something in the bar (quiet: never read it aloud)
 //       risk([id, …])         how much a wrong guess would cost: "low", "normal" or "high"
-//       offer([{text, ids}], {onPick, quiet})  close guesses as buttons, numbered: a tap does one
+//       offer([{text, ids}], {onPick, onDrop, quiet})  close guesses as buttons, numbered: a tap does
+//                             one; onDrop() when the program is run instead
 //       quietFor()            milliseconds since the game itself last spoke
 //       saying()              what it says aloud now, or said last
 //       hush()                stop talking, and a walking animal ("stop" said over the game's voice)
@@ -60,7 +63,7 @@ export async function loadPlugins(page) {
 const pick = (text) => (typeof text === "string" ? text : text?.[lang()] ?? text?.en ?? "");
 
 function toolsFor(name, { commands, player }) {
-  const { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor } = commands;
+  const { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor } = commands;
   return {
     lang,
     player: () => player()?.id ?? "guest",
@@ -72,7 +75,7 @@ function toolsFor(name, { commands, player }) {
       button.dataset.plugin = name;
       $("sounds").after(button);
     },
-    commands: { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor },
+    commands: { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor },
     addForGrownUps({ title, text, player: fill }) {
       const section = document.createElement("section");
       section.dataset.plugin = name;

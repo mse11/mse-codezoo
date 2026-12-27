@@ -5,7 +5,7 @@
 // into sockets. Anything without a block becomes a grey "raw" block (a statement or a
 // value) that keeps its IR, so nothing the learner typed is ever lost.
 
-import { createEditor } from "./block-edit.js";
+import { createEditor, selectBlock } from "./block-edit.js";
 import { QUESTIONS, wordFor } from "./commands.js";
 import { lang, t } from "./i18n.js";
 import { BLOCK_ICONS } from "./block-icons.js";
@@ -1691,6 +1691,15 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
   let folded = new Set(); // groups and subgroups showing their name only (toolboxContents)
   let shownFamilies = []; // the families in the palette now (each with blocks)
   let onFold = () => {};
+  // One block at a time has the yellow outline. Blockly takes it off the block that loses the
+  // keyboard focus, but a block picked by code (block-edit.js selectBlock: a voice command, a tap
+  // in the gallery) may never have had it: every block added by voice kept its outline.
+  workspace.addChangeListener((event) => {
+    if (event.type !== Blockly.Events.SELECTED) return;
+    // "nothing" also comes for a deleted block, after the focus went to the one above it
+    const keep = event.newElementId || Blockly.getSelected()?.id;
+    for (const block of workspace.getAllBlocks(false)) if (block.id !== keep) block.removeSelect?.();
+  });
   workspace.addChangeListener((event) => {
     if (event.isUiEvent) return;
     markLoose(workspace);
@@ -1726,16 +1735,20 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       at: marks.at,
       describe: nameBlock,
     }),
-    // the ↩️ button: takes back the last change to the blocks, off when there is none
-    setupUndo(button) {
+    // the ↩️ button takes back the last change to the blocks, the ↪️ button does it again; each
+    // is off when there is none
+    setupUndo(undo, redo) {
       undoChanged = () => {
-        button.disabled = !workspace.getUndoStack().length;
+        undo.disabled = !workspace.getUndoStack().length;
+        redo.disabled = !workspace.getRedoStack().length;
       };
-      button.addEventListener("click", () => {
-        Blockly.hideChaff(); // a number being typed is finished first
-        workspace.undo(false);
-        undoChanged();
-      });
+      for (const button of [undo, redo]) {
+        button.addEventListener("click", () => {
+          Blockly.hideChaff(); // a number being typed is finished first
+          workspace.undo(button === redo);
+          undoChanged();
+        });
+      }
       workspace.addChangeListener(undoChanged);
       undoChanged();
     },
@@ -1839,7 +1852,7 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       const block = workspace.getBlockById(id);
       const svg = block?.getSvgRoot?.();
       if (!svg) return;
-      block.select?.();
+      selectBlock(block);
       svg.classList.remove("cz-wiggle");
       void svg.getBoundingClientRect();
       svg.classList.add("cz-wiggle");
@@ -1861,7 +1874,7 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       const last = top && top !== block ? lastInStack(top) : null;
       if (last?.nextConnection && block.previousConnection) last.nextConnection.connect(block.previousConnection);
       else block.moveBy(56, 24 + workspace.getTopBlocks().length * 8);
-      block.select?.();
+      selectBlock(block);
       return true;
     },
     // the entry of the selected block, for opening the gallery at it

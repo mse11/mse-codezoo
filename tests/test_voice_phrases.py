@@ -76,7 +76,7 @@ def test_the_cli_writes_and_reads_the_file(phrases, tmp_path):
     assert done.exit_code == 0 and "say {add}" in file.read_text("utf-8")
     file.write_text(edited("word undo", aliases="naspäť | Vráť  to"), encoding="utf-8")
     dry = run(main, ["voice-phrases", "import", str(file), "--dry-run"])
-    assert "Would change 1" in dry.output and said("word undo") == ["späť"]
+    assert "Would change 1" in dry.output and said("word undo") == ["späť", "vráť zmenu"]
     done = run(main, ["voice-phrases", "import", str(file)])
     assert done.exit_code == 0, done.output
     assert said("word undo") == ["späť", "naspäť", "vráť to"]

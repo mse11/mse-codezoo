@@ -24,7 +24,7 @@ const KINDS = {
   modes: ["🎛️", "Voice modes", "Says what your sentences are for: the program (building and running it) or the menu in the top bar. The other part gets darker, and what you say for it isn't done: say its name first. Stop, undo, close, the numbers and the names work everywhere."],
   numbers: ["🔢", "Numbers on the buttons", "Puts a number on every button you can see; say a number and that button is pressed. Works for every button, also those with no sentence of their own."],
   break: ["💤", "A break from listening", "The microphone stays on, but nothing you say is done until you tell it to listen again. Good for talking with someone, or for a rest."],
-  help: ["↩️", "Undo and help", "Takes back the last change, reads the level's task or its next hint aloud, or names the blocks you can add."],
+  help: ["↩️", "Undo and help", "Takes back the last change or does it again, reads the level's task or its next hint aloud, or names the blocks you can add."],
 };
 // the list's sections: one for each voice mode (commands.js MODES), then what works in all of them
 const SECTIONS = [

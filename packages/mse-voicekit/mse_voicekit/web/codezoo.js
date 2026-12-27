@@ -92,10 +92,12 @@ const TEXTS = {
 const DEBUG = "mse-voicekit.debug";
 const NEAR = 6; // a guess this far behind the best isn't worth offering
 const OFFERED_FOR = 20000; // ms the offer can be answered by voice
-// an offered guess said back by its number, or none of them
+// an offered guess said back by its number, or none of them. No digits ("3"): they are so short
+// that "krok tri", a guess said again, was surely "3", the third one. "dva" alone is mostly taken
+// for a noise, "číslo dva" and "dvojka" never were: so the question is "Ktoré číslo?"
 const PICKS = {
-  sk: [["jedna", "jeden", "jedno", "prvá", "prvý", "prvé", "1"], ["dva", "dve", "druhá", "druhý", "druhé", "2"], ["tri", "tretia", "tretí", "tretie", "3"]],
-  en: [["one", "first", "1"], ["two", "second", "2"], ["three", "third", "3"]],
+  sk: [["číslo jedna", "jednotka", "jedna", "jeden", "jedno", "prvá", "prvý", "prvé"], ["číslo dva", "dvojka", "dva", "dve", "druhá", "druhý", "druhé"], ["číslo tri", "trojka", "tri", "tretia", "tretí", "tretie"]],
+  en: [["number one", "one", "first"], ["number two", "two", "second"], ["number three", "three", "third"]],
 };
 const NONE = { sk: ["zruš", "nie", "ani jedna"], en: ["cancel", "no", "none"] };
 
@@ -220,7 +222,8 @@ export async function setup(codezoo) {
     panel.hidePopover();
     commands.guide?.();
   });
-  // the prediction: in the command bar, right of the answer, after each sound: the sentence heard, what came of it,
+  // the prediction: over the stage's corner (not in the bar, where it pushed the buttons around),
+  // after each sound: the sentence heard, what came of it,
   // and the next guesses with how far behind they were. To see whether a mistake is in the
   // sound or in the scoring; nothing of it is kept.
   const debugLabel = el("label", "check voice-debug-switch");
@@ -233,10 +236,9 @@ export async function setup(codezoo) {
   });
   const debugName = el("span", "");
   debugLabel.append(debugBox, " ", debugName);
-  const heard = el("div", "voice-heard");
+  const heard = commands.stageNote ?? el("div", "");
+  heard.classList.add("voice-heard");
   heard.hidden = true;
-  heard.style.cssText = "flex:2 1 10rem;min-width:0;padding-left:0.6rem;border-left:1px solid var(--border);font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
-  commands.tools.parentElement.append(heard);
   // came: what came of it ("Noise", "Unclear", "Asked", "Elsewhere", "Done", "Failed")
   function showHeard(got, came) {
     console.debug("mse-voicekit heard", { came, ...got });
@@ -248,8 +250,8 @@ export async function setup(codezoo) {
       `${t("prediction")}: `,
       ...(ignored ? [] : [el("strong", "", guess(got.top[0], 0)), " → "]),
       t(`heard${came}`),
-      ...(others ? [` · ${t(ignored ? "heardNearest" : "heardOthers", { list: others })}`] : []),
       ` · ${(got.ms / 1000).toFixed(1)} s`,
+      ...(others ? [el("div", "muted", t(ignored ? "heardNearest" : "heardOthers", { list: others }))] : []),
     );
     heard.title = `${heard.textContent}\n${t("heardHelp", { fit: got.fit.toFixed(1), quiet: got.quiet.toFixed(1), threads: got.threads ?? "?" })}`;
     heard.hidden = false;
@@ -277,10 +279,9 @@ export async function setup(codezoo) {
   let speaking = false;
   let missed = null; // "missed", "long" or "over", for a moment
   let missedTimer = 0;
-  const sign = el("button", "small voice-sign");
+  const sign = el("button", "pane-switch voice-sign");
   sign.type = "button";
   sign.hidden = true;
-  sign.style.cssText = "flex:none;min-width:8.5em;text-align:left;white-space:nowrap";
   sign.addEventListener("click", () => rest(!resting));
   commands.tools.append(sign);
   function showSign() {
@@ -335,7 +336,7 @@ export async function setup(codezoo) {
     const choices = (got.top || []).filter((one) => one.behind <= NEAR).map((one) => ({ text: one.text, ids: JSON.parse(one.meaning) }));
     if (!commands.offer || !choices.length) return commands.tell({ ok: false, text: t("sure", { text: got.text }), quiet: handsFree });
     offered = { choices, until: performance.now() + OFFERED_FOR };
-    commands.offer(choices, { onPick: (i) => pick(choices[i]) });
+    commands.offer(choices, { onPick: (i) => pick(choices[i]), onDrop: () => (offered = null) });
   }
 
   async function understandSentence(sound, handsFree, over) {
@@ -357,8 +358,13 @@ export async function setup(codezoo) {
       });
       for (const text of NONE[lang]) answers.push({ text, meaning: "none" });
     }
+    // another way of saying a guess ("krok tri" for "krok 3") is that guess too
+    const meaningOf = (ids) => {
+      const i = now ? now.choices.findIndex((one) => JSON.stringify(one.ids) === JSON.stringify(ids)) : -1;
+      return i < 0 ? JSON.stringify(ids) : `pick:${i}`;
+    };
     const taken = new Set(answers.map(({ text }) => text));
-    const list = [...answers, ...every.filter(({ text }) => !taken.has(text)).map(({ text, ids }) => ({ text, meaning: JSON.stringify(ids), easy: ids[0] === "mode" }))];
+    const list = [...answers, ...every.filter(({ text }) => !taken.has(text)).map(({ text, ids }) => ({ text, meaning: meaningOf(ids), easy: ids[0] === "mode" }))];
     const got = await mine.choose(profile.pace === "normal" ? sound : closeGaps(sound), list);
     if (mine !== sentences) return;
     if (got.heard === "noise") return showHeard(got, "Noise"); // nobody spoke: nothing happens, an offer stays
@@ -532,6 +538,7 @@ export async function setup(codezoo) {
     if (!keep) localStorage.setItem(modeKey(codezoo.player()), next);
     if (next !== "always" && listener.on) listener.stop();
     commands.show(Boolean(voice) && next !== "off");
+    if (next === "off") heard.hidden = true;
     show();
     if (next === "off" || !(await load()) || mode !== next) return show();
     if (next === "always" && !listener.on) {

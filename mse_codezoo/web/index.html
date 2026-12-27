@@ -114,6 +114,10 @@
       <div id="stage" class="stage" aria-describedby="stage-description"></div>
       <p id="stage-description" class="sr-only"></p>
       <div id="callstack" class="callstack" aria-live="polite" data-i18n-label="Call stack"></div>
+      <!-- a plugin's note over the drawing's top left corner (the voice's prediction) -->
+      <div id="stage-note" class="stage-note" hidden></div>
+      <!-- "Which number?": a voice's close guesses to tap, over the drawing's bottom (commandbar.js) -->
+      <div id="stage-choices" class="stage-choices" role="group" aria-live="polite" aria-label="Which number?" data-i18n-label="Which number?" hidden></div>
       <div id="lanes" class="lanes" hidden data-i18n-label="Tasks and threads"></div>
       <label id="timeline" class="timeline" hidden><span data-i18n>Timeline</span>
         <input id="timeline-range" type="range" min="0" max="0" value="0"></label>
@@ -146,6 +150,7 @@
         <span class="pane-icons pane-tools">
           <button type="button" class="pane-bug bug-button" data-debug="blocks" aria-pressed="false">🐞</button>
           <button type="button" id="undo-blocks" class="pane-switch" data-i18n-title="Undo the last change to the blocks" aria-label="Undo the last change to the blocks" data-i18n-label="Undo the last change to the blocks" disabled>↩️</button>
+          <button type="button" id="redo-blocks" class="pane-switch" data-i18n-title="Redo the change you took back" aria-label="Redo the change you took back" data-i18n-label="Redo the change you took back" disabled>↪️</button>
         </span>
       </div>
       <div id="blockly" class="blockly"></div>

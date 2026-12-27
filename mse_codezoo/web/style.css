@@ -439,7 +439,7 @@ html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.number
 .fold-mark { font-size: 0.7em; opacity: 0.8; }
 /* −, + and fit for each pane (zoom.js) */
 .zoom-tools { display: inline-flex; gap: 2px; }
-#undo-blocks:disabled { opacity: 0.4; }
+#undo-blocks:disabled, #redo-blocks:disabled { opacity: 0.4; }
 .zoom-tools .zoom-button {
   min-height: 1.8em;
   min-width: 1.8em;
@@ -691,6 +691,8 @@ html[data-commands="true"] .block-line { color: var(--text); font-weight: 700; f
 .pane-title > .command-bar { flex: 1 1 18rem; min-width: 0; padding: 0; border: 0; background: none; font-weight: normal; font-size: 0.9rem; }
 .pane-title > .command-bar #command-answer { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .command-tools { display: contents; }
+/* what the microphone is doing: as wide as its longest word, so nothing beside it moves */
+.voice-sign { flex: none; min-width: 9em; text-align: left; white-space: nowrap; }
 .plugin-player { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; margin: 0.3rem 0; }
 html[data-commands="true"] .blockly { min-height: 11rem; }
 #command-answer { flex: 1 1 12rem; }
@@ -1226,7 +1228,7 @@ header.bar > .mode-hint {
    stage, the task, the blocks, the code, the console) with what the voice says. A question or a
    "say it again" of the voice stays bright: it waits for an answer */
 html[data-commands="true"][data-voice-mode="code"] header.bar > :not(.run-group, .bar-break, .mode-hint),
-html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, .pane > :not(.pane-title, .splitter), .pane-title > :not(.command-bar), .pane-title > .command-bar:not(:has(.err))) {
+html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, .pane > :not(.pane-title, .splitter, .stage-choices), .pane-title > :not(.command-bar), .pane-title > .command-bar:not(:has(.err))) {
   filter: grayscale(0.6); opacity: 0.4;
 }
 /* numbers on the buttons (numbers.js): over everything, never in the way of a click */
@@ -1361,6 +1363,16 @@ html[data-motion="reduce"] .stage-svg .rock { transition: none; }
   gap: 3px; overflow: hidden; pointer-events: none; max-width: min(45%, 16rem);
   font: 0.78rem/1.25 var(--mono, monospace); }
 .callstack:empty { display: none; }
+/* a plugin's note over the drawing's top left corner (app.js placeNote): small, see-through */
+.stage-note { position: absolute; z-index: 3; box-sizing: border-box; padding: 0.3rem 0.6rem; border: 1px solid var(--border); border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 85%, transparent); font-size: 0.78rem; line-height: 1.35; }
+.stage-note[hidden] { display: none; }
+.stage-note .muted { color: var(--muted); }
+/* "Which number?": big enough to tap and to read across a table (app.js placeNote) */
+.stage-choices { position: absolute; z-index: 4; box-sizing: border-box; width: max-content; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem;
+  padding: 0.5rem 0.8rem; border: 2px solid var(--accent); border-radius: 12px; background: var(--panel); font-weight: 600; }
+.stage-choices[hidden] { display: none; }
+.stage-choices .command-choice { margin: 0; padding: 0.3rem 0.8rem; min-height: 2.75rem; font-size: 1rem; }
 .callstack .frame { width: max-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   border: 2px solid #b08a5b; background: #f7ecd9e6; color: #4a3520; border-radius: 10px 10px 4px 4px; padding: 2px 8px; }
 .callstack .frame.active { border-color: #e6732e; box-shadow: 0 0 0 2px #e6732e33; }

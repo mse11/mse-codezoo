@@ -184,7 +184,8 @@ For children who can't or don't want to drag blocks: they can say what to do, wi
 | `go after 2` | `choď za 2` | The next block goes after block 2 |
 | `inside`, `outside` | `dnu`, `von` | The mark goes into the loop, or out of it |
 | `move 2 after 5`, `move 2 into 5` | `presuň 2 za 5`, `presuň 2 do 5` | Moves the block, with what is in it |
-| `change 2 to 4`, `delete 3`, `undo` | `zmeň 2 na 4`, `vymaž 3`, `späť` | |
+| `change 2 to 4`, `delete 3` | `zmeň 2 na 4`, `vymaž 3` | |
+| `undo`, `redo` | `späť` (or `vráť zmenu`), `vráť naspäť` | Takes back the last change, or does it again; also ↩️ and ↪️ in the Blocks bar. `redo` is a whole sentence only |
 | `mode menu`, `mode program` | `mode menu`, `mode program` | What the sentences are for: the top bar, or the program |
 | `take a break`, `listen` | `oddýchni si`, `počúvaj` | Until `listen`, nothing said is done; the microphone stays on. With whole sentences only |
 | `run`, `stop`, `help` | `spusti`, `stoj`, `pomoc` | `stop` a second time goes back to the start; `help` lists the words (word by word it is `blocks`, `bloky`) |
@@ -193,7 +194,7 @@ A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for 
 
 **What the microphone is doing** stands beside the answers: 👂 Listening, 🗣️ I hear you, 💭 Thinking, ❓ Say it again, 💤 Taking a break. A tap on it starts or ends a break. What is said while an earlier sentence is still being worked out waits its turn (up to three). While the game itself is talking, only `stop` counts: it silences the game, and stops a walking animal.
 
-**How a child speaks** can be set per player in the Grown-ups area, once voice commands are on there: slowly, with pauses inside a sentence (it then also takes longer until a finished sentence is done); a soft voice or a noisy room; and how often to ask “Which one?” when not sure. It stays in this browser and goes with the player. The numbers behind it (`profile.js` in mse-voicekit) are starting values, not yet tried with children.
+**How a child speaks** can be set per player in the Grown-ups area, once voice commands are on there: slowly, with pauses inside a sentence (it then also takes longer until a finished sentence is done); a soft voice or a noisy room; and how often to ask “Which number?” when not sure. It stays in this browser and goes with the player. The numbers behind it (`profile.js` in mse-voicekit) are starting values, not yet tried with children.
 
 ### Other words and aliases
 

@@ -30,8 +30,23 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     if (isSpeaking() || animalSounds.sounding) lastSpoke = performance.now();
   }, 100);
 
+  // the guesses of offer() on the stage are answered, or something else happened
+  let asking = null; // offer()'s onDrop while its question is open
+  function closeChoices() {
+    asking = null;
+    $("stage-choices").hidden = true;
+    $("stage-choices").replaceChildren();
+  }
+  // the program run by hand: nobody waits for the answer any more, and the stage is needed
+  document.querySelector(".run-group").addEventListener("click", () => {
+    if (!asking) return;
+    asking();
+    tell({ ok: true, text: "" });
+  });
+
   function tell({ ok, text, quiet = false }) {
     misplaced = false;
+    closeChoices();
     $("command-answer").textContent = text;
     $("command-answer").title = text; // the whole of it, when the row cuts it short
     $("command-answer").className = ok ? "ok" : "err";
@@ -150,27 +165,36 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     },
     forget: () => {
       commands.forget({ selection: true });
+      closeChoices();
       $("command-answer").textContent = "";
     },
     // for plugins
     show(on) {
       wanted = on;
+      if (!on) closeChoices();
       show();
     },
     tools: $("command-tools"),
+    stageNote: $("stage-note"),
     tell,
     risk: (ids) => riskOf(ids),
-    // Close guesses as numbered buttons in the answer's place, for a child who wasn't heard
-    // clearly: a tap does one (onPick(i), else as if it was said); "1", "2" said back is the
+    // Close guesses as numbered buttons over the stage, where they push nothing around (in the
+    // answer's place when the stage isn't on the screen: a narrow one, on another tab), for a child who wasn't heard
+    // clearly: a tap does one (onPick(i), else as if it was said); onDrop(): nobody answers any more; "1", "2" said back is the
     // plugin's. Gone with the next answer.
-    offer(choices, { onPick = null, quiet = false } = {}) {
+    offer(choices, { onPick = null, onDrop = () => {}, quiet = false } = {}) {
       const answer = $("command-answer");
       // read aloud (with Read aloud on) for a child who can't read the buttons
-      if (!quiet) speak(`${t("Which one?")} ${choices.map((one, i) => `${i + 1}: ${one.text}`).join(", ")}`);
+      if (!quiet) speak(`${t("Which number?")} ${choices.map((one, i) => `${i + 1}: ${one.text}`).join(", ")}`);
       answer.className = "err";
       answer.title = "";
-      answer.replaceChildren(
-        `${t("Which one?")} `,
+      answer.textContent = t("Which number?");
+      closeChoices();
+      asking = onDrop;
+      const box = document.querySelector(".stage-pane").offsetParent ? $("stage-choices") : answer;
+      box.hidden = false;
+      box.replaceChildren(
+        `${t("Which number?")} `,
         ...choices.map((one, i) => {
           const button = document.createElement("button");
           button.type = "button";

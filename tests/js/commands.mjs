@@ -10,6 +10,7 @@ const { ADDS, QUESTIONS, COMMANDS, NUMBERS, WORDS, SENTENCE_GROUPS, createComman
 function pretend(keys = ["step", "turn_left", "grab", "for_range"]) {
   const log = [];
   const rows = [];
+  const gone = []; // taken back, for redo
   let count = 0;
   let cur = null; // the current line: the block added or gone after last
   const block = (id) => rows.find((row) => row.id === id);
@@ -90,7 +91,8 @@ function pretend(keys = ["step", "turn_left", "grab", "for_range"]) {
     goOutside: () => false,
     move: (id, to, { inside = false } = {}) => Boolean(log.push(`${id} ${inside ? "into" : "after"} ${to}`)),
     remove: (id) => Boolean(rows.splice(rows.indexOf(block(id)), 1)),
-    undo: () => Boolean(rows.pop()),
+    undo: () => Boolean(rows.length && gone.push(rows.pop())),
+    redo: () => Boolean(gone.length && rows.push(gone.pop())),
     describe: (id) => [block(id).key, block(id).n, block(id).question, block(id).text, block(id).inner && `[${block(id).inner.join(", ")}]`].filter((part) => part != null).join(" "),
   };
   let playing = false;
@@ -120,6 +122,11 @@ out.risk = Object.fromEntries(
   out.level = say("right"); // not in this level
   out.unknown = say("jump");
   out.nevermind = [say("delete", "undo").text, program().length];
+  {
+    const { say: tell, program: now } = pretend();
+    tell("step", "3", "left");
+    out.redo = [tell("redo").text, tell("undo").text, now(), tell("redo").text, now(), tell("redo").ok];
+  }
   out.allowed = { start: commands.allowed(), open: (say("delete"), commands.allowed()), fresh: (say("step"), commands.allowed()) };
   say("run");
   out.playing = { allowed: commands.allowed(), step: say("step").ok, stop: say("stop").ok, again: say("stop").ok };

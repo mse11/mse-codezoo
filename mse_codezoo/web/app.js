@@ -247,7 +247,7 @@ blocks.onLoad(() => {
 });
 blocks.onTap((block) => speak(describeBlock(block)));
 // −, + and reset for each part of the page, and Ctrl + wheel over it (zoom.js)
-blocks.setupUndo($("undo-blocks"));
+blocks.setupUndo($("undo-blocks"), $("redo-blocks"));
 setupBlocksZoom({ pane: document.querySelector(".blocks-pane"), workspace: blocks.workspace });
 for (const [selector, name] of [[".code-pane", "code"], [".console-pane", "console"]]) {
   const pane = document.querySelector(selector);
@@ -1343,7 +1343,29 @@ function placeStack() {
   box.style.top = `${rect.bottom - area.top - pane.clientTop + pane.scrollTop - 8 - box.offsetHeight}px`;
   box.style.left = `${rect.left - area.left - pane.clientLeft + pane.scrollLeft + 8}px`;
 }
-new ResizeObserver(() => placeStack()).observe($("stage"));
+// a plugin's note (plugins.js stageNote) hangs from the drawing's top left corner, the other end
+// from the stack; the choices of a "Which number?" (commandbar.js) stand in the middle of its
+// bottom. They take no room, so nothing moves when they come, go or get longer
+function placeNote() {
+  const [note, choices] = [$("stage-note"), $("stage-choices")];
+  const pane = note.offsetParent || choices.offsetParent;
+  if (!pane) return;
+  const area = pane.getBoundingClientRect();
+  const rect = ($("stage").firstElementChild || $("stage")).getBoundingClientRect();
+  const top = rect.top - area.top - pane.clientTop + pane.scrollTop;
+  const left = rect.left - area.left - pane.clientLeft + pane.scrollLeft;
+  for (const box of [note, choices]) box.style.maxWidth = `${Math.max(0, rect.width - 16)}px`;
+  note.style.top = `${top + 8}px`;
+  note.style.left = `${left + 8}px`;
+  choices.style.top = `${top + Math.max(8, rect.height - choices.offsetHeight - 8)}px`;
+  choices.style.left = `${left + (rect.width - choices.offsetWidth) / 2}px`;
+}
+const placer = new ResizeObserver(() => {
+  placeStack();
+  placeNote();
+});
+placer.observe($("stage"));
+for (const id of ["stage-note", "stage-choices"]) placer.observe($(id)); // shown, or another text
 
 function renderStack(change) {
   const box = $("callstack");

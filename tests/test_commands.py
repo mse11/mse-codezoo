@@ -55,6 +55,14 @@ def test_what_cannot_be_done_is_told(result):
     assert result["nevermind"] == ["Never mind.", 3]  # only the question is dropped
 
 
+def test_a_change_taken_back_is_done_again(result):
+    """ "vráť naspäť" after "späť", also the ↪️ button."""
+    nothing, undone, before, again, after, more = result["redo"]
+    assert (nothing, undone, again) == ("There is nothing to redo.", "Undone.", "Done again.")
+    assert before == ["step 3"] and after == ["step 3", "turn_left"] and not more
+    assert 'id="redo-blocks"' in (WEB / "index.html").read_text("utf-8")
+
+
 def test_only_words_that_make_sense_are_offered(result):
     numbers = {str(n) for n in range(1, 11)}
     start, open_, fresh = (set(result["allowed"][k]) for k in ("start", "open", "fresh"))

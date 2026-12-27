@@ -4,6 +4,14 @@
 
 const Blockly = window.Blockly;
 
+// The yellow outline on this block. With the keyboard in the blocks (one was clicked) Blockly's own
+// focus goes there too, or Delete would remove the clicked block, not the outlined one; from
+// anywhere else (the code, a menu) the keyboard stays where it is.
+export function selectBlock(b) {
+  if (b.workspace.getInjectionDiv().contains(document.activeElement)) Blockly.common.setSelected(b);
+  else b.select?.();
+}
+
 // workspace: the blocks; stateOf(key): a palette entry as a block's saved state, or null when
 // the level doesn't have it; at(line): the id of the block with this code line; describe(block)
 export function createEditor({ workspace, container, stateOf, at, describe }) {
@@ -60,7 +68,7 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
     }
   }
   function show(b) {
-    b.select?.();
+    selectBlock(b);
     const root = b.getSvgRoot?.();
     root?.classList.add("cz-wiggle");
     setTimeout(() => root?.classList.remove("cz-wiggle"), 700);
@@ -456,6 +464,14 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
     undo() {
       if (!workspace.getUndoStack().length) return false;
       workspace.undo(false);
+      group = "";
+      refresh({ follow: true });
+      return true;
+    },
+    // the change undo() took back, done again; a new change leaves none to do again
+    redo() {
+      if (!workspace.getRedoStack().length) return false;
+      workspace.undo(true);
       group = "";
       refresh({ follow: true });
       return true;

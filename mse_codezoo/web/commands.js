@@ -68,7 +68,7 @@ const PICKED = perLanguage((lang) => phrases("picked").flatMap(([ids, one]) => o
 // several lines at once, one under the other: "riadky 2 až 5"
 const RANGE = perLanguage((lang) => phrases("say").find(([ids]) => ids[0] === "selectRange")[1][lang]);
 // what un-picks the picked blocks: whatever changes where the next block goes
-const UNSELECTS = new Set([...Object.keys(ADDS), "goto", "insert", "delete", "else", "inside", "outside", "undo", "dropPicked"]);
+const UNSELECTS = new Set([...Object.keys(ADDS), "goto", "insert", "delete", "else", "inside", "outside", "undo", "redo", "dropPicked"]);
 // The language, as the voice gallery's map and its cards show it (voice-gallery.js): what is
 // picked, then what is done with it. [{pick: form or null (nothing picked: the current line),
 // group, actions}]; an action is a form, or ways of saying the same with another target
@@ -103,7 +103,8 @@ export function aliasesOf(lang, form) {
 // said alone, as a sentence of one word
 const ALONE = ["else", "inside", "outside", "undo", "run", "stop", "blocks"];
 // The page's own buttons, only in sentences (like "insert"): the animal one step at a time, back
-// to the start, its speed, the next or previous level, the Python and Console panes
+// to the start, its speed, the next or previous level, the Python and Console panes, a change
+// taken back done again
 const PAGE = perLanguage((lang) => phrases("page").flatMap(([[id], one]) => one[lang].map((form) => [form, id])));
 // numbers on the buttons (numbers.js): shown, hidden, and a shown one pressed
 const NUMBERED = table("numbers");
@@ -119,7 +120,7 @@ const MODE_NAMES = table("mode");
 export const modeWord = (lang, mode) => (MODE_NAMES[lang] || MODE_NAMES.en)[mode][0];
 // taking a break from listening, and ending it: for a plugin that listens (its breaks())
 const BREAKS = table("voice");
-const EVERY_MODE = ["rest", "wake", "stop", "undo", "close", "mode", "showNumbers", "hideNumbers", "press", "hint", "goal"];
+const EVERY_MODE = ["rest", "wake", "stop", "undo", "redo", "close", "mode", "showNumbers", "hideNumbers", "press", "hint", "goal"];
 // the top bar's menus, opened by name in "menu" mode ("otvor zvuky", or just "zvuky")
 const MENUS = table("menu");
 const OPEN = perLanguage((lang) => phrases("open")[0][1][lang]);
@@ -140,7 +141,7 @@ const GROUP_OF = {
   showNumbers: "numbers", hideNumbers: "numbers", press: "numbers", close: "numbers", mode: "modes", openMenu: "menus",
   nextLevel: "around", previousLevel: "around", showCode: "around", hideCode: "around", showConsole: "around", hideConsole: "around",
   rest: "break", wake: "break",
-  undo: "help", blocks: "help", hint: "help", goal: "help",
+  undo: "help", redo: "help", blocks: "help", hint: "help", goal: "help",
 };
 const groupOf = (ids) => GROUP_OF[ids[0]] || "add";
 
@@ -151,7 +152,7 @@ export const GROUP_MODE = { current: "code", select: "code", lines: "code", add:
 // "high" one unless it is very sure, and does a "low" one even when less sure. High: it changes
 // or picks several blocks, or leaves the level; low: it only lets go, undoes or tells.
 const RISK_HIGH = new Set(["delete", "dropPicked", "move", "movePicked", "wrapPicked", "selectRange", "extendPicked", "swapPicked", "nextLevel", "previousLevel", "rest"]);
-const RISK_LOW = new Set(["undo", "unselect", "stop", "close", "hideNumbers", "mode", "hint", "goal", "blocks"]);
+const RISK_LOW = new Set(["undo", "redo", "unselect", "stop", "close", "hideNumbers", "mode", "hint", "goal", "blocks"]);
 export const riskOf = (ids) => (RISK_HIGH.has(ids[0]) ? "high" : RISK_LOW.has(ids[0]) ? "low" : "normal");
 
 // the modes a sentence is for, by its commands
@@ -187,7 +188,7 @@ export const wordFor = (id, lang) => ((WORDS[lang] || WORDS.en)[id] ?? (BREAKS[l
 const isNumber = (id) => /^\d+$/.test(id);
 
 // editor: {can(key), add(key), takesNumber(id), setNumber(id, n, {together}), setText(id, text, {together}), at(line), goAfter(id),
-//          ask(id, key, {not, together}), takesQuestion(id), goElse(), goInside(id?), goOutside(), move(id, to, {inside}), remove(id), undo(), describe(id),
+//          ask(id, key, {not, together}), takesQuestion(id), goElse(), goInside(id?), goOutside(), move(id, to, {inside}), remove(id), undo(), redo(), describe(id),
 //          the picked blocks: pick(first, last), range(first, last): [first, last] in one row or null,
 //          removeRange, moveRange(first, last, to, {inside}), replaceRange(first, last, from, to), wrap(first, last, key), duplicate(first, last): [first, last],
 //          replace(id, key), takesText(id), editText(id)}
@@ -479,6 +480,8 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
         fresh = null;
         if (asked) return yes(t("Never mind."));
         return editor.undo() ? yes(t("Undone.")) : no(t("There is nothing to undo."));
+      case "redo":
+        return editor.redo?.() ? yes(t("Done again.")) : no(t("There is nothing to redo."));
       case "run":
         return runner.run() ? yes(t("Running…")) : no(t("It can't run now."));
       case "stop":
