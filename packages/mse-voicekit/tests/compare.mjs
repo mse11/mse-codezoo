@@ -7,7 +7,9 @@ const web = path.resolve(import.meta.dirname, "..", "mse_voicekit", "web");
 const load = (name) => import(pathToFileURL(path.join(web, name)).href);
 const { RATE, levelled, makeBook, speech, understand } = await load("compare.js");
 const { unpack } = await load("ready.js");
-const { createWordFinder } = await load("listen.js");
+const { closeGaps, createWordFinder } = await load("listen.js");
+const { NORMAL, limitsOf, readProfile, sureOf } = await load("profile.js");
+const { createQueue, saidOver } = await load("queue.js");
 
 // a repeatable "random" number, so the result is the same every time
 let seed = 1;
@@ -81,15 +83,66 @@ out.silence = speech(quiet(1));
 out.click = speech(join(quiet(0.5), sound(0.02, 0.5), quiet(0.5)));
 out.trimmed = speech(join(quiet(0.6), word(), quiet(0.8))).length / RATE;
 
-const find = (all) => {
-  const finder = createWordFinder();
+const find = (all, limits, long = []) => {
+  const finder = createWordFinder(limits);
   const found = [];
   for (let i = 0; i + 320 <= all.length; i += 320) {
     const got = finder.push(all.slice(i, i + 320));
     if (got) found.push(got.length / RATE);
+    if (finder.tooLong) long.push(finder.tooLong);
   }
   return found;
 };
 out.words = find(join(quiet(1), word(), quiet(0.8), word(), quiet(0.8), word(0.3), quiet(0.8)));
 out.talking = find(join(quiet(1), word(4), quiet(0.8), word(), quiet(0.8))).length;
+
+// what is too long is told, with how long it was (the pause after it included)
+const long = [];
+find(join(quiet(1), word(4), quiet(0.8), word(), quiet(0.8)), {}, long);
+out.tooLong = long;
+
+// --- how a person speaks (profile.js) ---
+{
+  const slowly = join(quiet(1), word(0.8), quiet(1), word(0.8), quiet(2.6));
+  const count = (profile) => find(slowly, limitsOf({ ...NORMAL, ...profile }, { sentences: true })).length;
+  const soft = join(quiet(1), sound(0.6, 0.012), quiet(1.5));
+  const heard = (profile) => find(soft, limitsOf({ ...NORMAL, ...profile }, { sentences: true })).length;
+  out.profile = {
+    pace: [count({}), count({ pace: "slow" }), count({ pace: "slower" })],
+    soft: [heard({}), heard({ loud: "soft" }), heard({ loud: "noisy" })],
+    sure: ["more", "normal", "less"].map((ask) => ["low", "normal", "high"].map((risk) => sureOf({ ...NORMAL, ask }, risk))),
+    read: [readProfile(null), readProfile("{broken"), readProfile('{"pace":"slow","loud":"shouting","other":1}')],
+    words: limitsOf(NORMAL),
+    // a second's pause between two words is made short; a short one stays
+    gaps: [closeGaps(join(word(), quiet(1), word())), closeGaps(join(word(), quiet(0.1), word()))].map((one) => one.length / RATE),
+  };
+}
+
+// --- nothing said gets lost (queue.js) ---
+{
+  const done = [];
+  let lost = 0;
+  let free = null;
+  const queue = createQueue({
+    async work(item) {
+      if (item === "first") await new Promise((resolve) => (free = resolve));
+      done.push(item);
+    },
+    lost: () => lost++,
+  });
+  const first = queue.push("first");
+  for (const item of ["a", "b", "c", "d"]) queue.push(item);
+  const busy = queue.busy;
+  free();
+  await first;
+  out.queue = { done: [...done], lost, busy: [busy, queue.busy] };
+  const again = queue.push("first");
+  queue.push("gone");
+  queue.clear();
+  free();
+  await again;
+  out.queue.cleared = done.slice(4);
+  // a sound of 2 s, of which the voice is the last 1.5: the game was quiet 0.2, 1.6 and 1.9 s ago
+  out.over = [200, 1600, 1900].map((ago) => saidOver(ago, 2));
+}
 console.log(JSON.stringify(out));

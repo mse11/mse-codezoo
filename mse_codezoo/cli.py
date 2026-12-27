@@ -6,6 +6,7 @@ import functools
 import json
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -446,6 +447,13 @@ def _fetch_voices(device_voice: bool, no_download: bool, indent: str = "") -> No
 @click.option("--port", default=8765, show_default=True, help="Port to listen on (0 = any).")
 @click.option("--open", "open_browser", is_flag=True, help="Open the page in a web browser.")
 @click.option(
+    "--forced",
+    "--force",
+    is_flag=True,
+    help="When a `codezoo serve` already runs on this port, stop it first "
+    "(never another program or a classroom hub).",
+)
+@click.option(
     "--level",
     "level_id",
     help="Start at this level (an id such as m02-l04); the address ends in #m02-l04.",
@@ -476,6 +484,7 @@ def serve(
     host: str,
     port: int,
     open_browser: bool,
+    forced: bool,
     level_id: str | None,
     device_voice: bool,
     no_voice_download: bool,
@@ -493,8 +502,9 @@ def serve(
     # own levels are served, so a level is given by its id, not by a file
     if level_id is not None and level_id not in {load_level(path).id for path in level_files()}:
         raise click.ClickException(f"No level called {level_id!r}. Try `codezoo levels list`.")
-    try:
-        server = CodeZooServer(
+
+    def start() -> CodeZooServer:
+        return CodeZooServer(
             host,
             port,
             verbose=verbose,
@@ -503,8 +513,13 @@ def serve(
             cub=cub,
             plugins=plugins(_plugin_warning).web_parts(),
         )
+
+    try:
+        server = start()
     except OSError as exc:
-        raise click.ClickException(_cannot_listen(host, port, exc)) from None
+        if not (forced and _port_busy(exc)):
+            raise click.ClickException(_cannot_listen(host, port, exc, forced_hint=True)) from None
+        server = _start_instead(start, host, port)
     url = f"{server.url}#{level_id}" if level_id else server.url
     click.echo(f"CodeZoo is running at {url}  (press Ctrl+C to stop)")
     if cub:
@@ -594,14 +609,39 @@ def tutorial(
     click.echo(f"Saved {made} and {made.with_suffix('.srt')}")
 
 
-def _cannot_listen(host: str, port: int, exc: OSError) -> str:
+def _port_busy(exc: OSError) -> bool:
+    return getattr(exc, "winerror", None) == 10048 or exc.errno in (48, 98, 10048)
+
+
+def _start_instead(start: Callable[[], Any], host: str, port: int) -> Any:
+    """`serve --forced`: stop the `codezoo serve` on this port, then start."""
+    from mse_codezoo.running import CannotStop, stop_serve
+
+    try:
+        stop_serve(port)
+    except CannotStop as exc:
+        raise click.ClickException(f"{exc}\nPick another port with --port.") from None
+    click.echo(f"Stopped the CodeZoo that was running on port {port}.")
+    until = time.monotonic() + 5
+    while True:  # the port is free a moment after the program is gone
+        try:
+            return start()
+        except OSError as exc:
+            if not _port_busy(exc) or time.monotonic() > until:
+                raise click.ClickException(_cannot_listen(host, port, exc)) from None
+            time.sleep(0.1)
+
+
+def _cannot_listen(host: str, port: int, exc: OSError, *, forced_hint: bool = False) -> str:
     """Why serve can't start; a busy port is most often a CodeZoo still running."""
     text = f"cannot listen on {host}:{port}: {exc}"
-    if getattr(exc, "winerror", None) == 10048 or exc.errno in (48, 98, 10048):
+    if _port_busy(exc):
         text += (
             f"\nSomething (perhaps CodeZoo started earlier) already uses port {port}."
             " Stop it, or pick another port with --port."
         )
+        if forced_hint:
+            text += " With --forced, a CodeZoo running there is stopped for you."
     return text
 
 

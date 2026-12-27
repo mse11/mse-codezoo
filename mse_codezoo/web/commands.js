@@ -117,7 +117,9 @@ export const MODES = ["code", "menu"];
 const MODE_NAMES = table("mode");
 // the word that switches to a mode, as the hint on a dimmed part says it
 export const modeWord = (lang, mode) => (MODE_NAMES[lang] || MODE_NAMES.en)[mode][0];
-const EVERY_MODE = ["stop", "undo", "close", "mode", "showNumbers", "hideNumbers", "press", "hint", "goal"];
+// taking a break from listening, and ending it: for a plugin that listens (its breaks())
+const BREAKS = table("voice");
+const EVERY_MODE = ["rest", "wake", "stop", "undo", "close", "mode", "showNumbers", "hideNumbers", "press", "hint", "goal"];
 // the top bar's menus, opened by name in "menu" mode ("otvor zvuky", or just "zvuky")
 const MENUS = table("menu");
 const OPEN = perLanguage((lang) => phrases("open")[0][1][lang]);
@@ -127,7 +129,7 @@ const WHILE_PLAYING = ["stop", "reset", "faster", "slower"];
 const PANES = { showCode: ["code", true], hideCode: ["code", false], showConsole: ["console", true], hideConsole: ["console", false] };
 // The kinds of sentences, in the order the voice gallery (voice-gallery.js) shows them; a
 // sentence's kind goes by its first command
-export const SENTENCE_GROUPS = ["current", "select", "lines", "add", "place", "whole", "run", "around", "menus", "modes", "numbers", "help"];
+export const SENTENCE_GROUPS = ["current", "select", "lines", "add", "place", "whole", "run", "around", "menus", "modes", "numbers", "break", "help"];
 const GROUP_OF = {
   select: "select", unselect: "select", selectRange: "lines", extendPicked: "lines",
   dropPicked: "select", numberPicked: "select", askPicked: "select", textPicked: "select", swapPicked: "select",
@@ -137,17 +139,18 @@ const GROUP_OF = {
   run: "run", stop: "run", stepOnce: "run", reset: "run", faster: "run", slower: "run",
   showNumbers: "numbers", hideNumbers: "numbers", press: "numbers", close: "numbers", mode: "modes", openMenu: "menus",
   nextLevel: "around", previousLevel: "around", showCode: "around", hideCode: "around", showConsole: "around", hideConsole: "around",
+  rest: "break", wake: "break",
   undo: "help", blocks: "help", hint: "help", goal: "help",
 };
 const groupOf = (ids) => GROUP_OF[ids[0]] || "add";
 
 // the mode each kind of sentence is for (the voice gallery's sections); null: every mode
-export const GROUP_MODE = { current: "code", select: "code", lines: "code", add: "code", whole: "code", place: "code", run: "code", around: "code", menus: "menu", modes: null, numbers: null, help: null };
+export const GROUP_MODE = { current: "code", select: "code", lines: "code", add: "code", whole: "code", place: "code", run: "code", around: "code", menus: "menu", modes: null, numbers: null, break: null, help: null };
 
 // How much a wrongly heard sentence would cost, by its first command: a voice asks before a
 // "high" one unless it is very sure, and does a "low" one even when less sure. High: it changes
 // or picks several blocks, or leaves the level; low: it only lets go, undoes or tells.
-const RISK_HIGH = new Set(["delete", "dropPicked", "move", "movePicked", "wrapPicked", "selectRange", "extendPicked", "swapPicked", "nextLevel", "previousLevel"]);
+const RISK_HIGH = new Set(["delete", "dropPicked", "move", "movePicked", "wrapPicked", "selectRange", "extendPicked", "swapPicked", "nextLevel", "previousLevel", "rest"]);
 const RISK_LOW = new Set(["undo", "unselect", "stop", "close", "hideNumbers", "mode", "hint", "goal", "blocks"]);
 export const riskOf = (ids) => (RISK_HIGH.has(ids[0]) ? "high" : RISK_LOW.has(ids[0]) ? "low" : "normal");
 
@@ -174,11 +177,12 @@ export function sentenceForms(lang) {
   const numbered = NUMBERED[lang] || NUMBERED.en;
   for (const id of ["show", "press", "close", "hide"]) for (const form of numbered[id]) forms.push({ group: "numbers", form, same: id });
   for (const form of OPEN[lang] || OPEN.en) forms.push({ group: "menus", form, same: "openMenu" });
+  for (const [id, said] of Object.entries(BREAKS[lang] || BREAKS.en)) for (const form of said) forms.push({ group: "break", form, same: id });
   for (const [id, names] of Object.entries(MODE_NAMES[lang] || MODE_NAMES.en)) for (const form of names) forms.push({ group: "modes", form, same: id });
   return forms;
 }
 
-export const wordFor = (id, lang) => (WORDS[lang] || WORDS.en)[id]?.[0] ?? String(id);
+export const wordFor = (id, lang) => ((WORDS[lang] || WORDS.en)[id] ?? (BREAKS[lang] || BREAKS.en)[id])?.[0] ?? String(id);
 
 const isNumber = (id) => /^\d+$/.test(id);
 
@@ -193,8 +197,9 @@ const isNumber = (id) => /^\d+$/.test(id);
 //        class doesn't have it, numbers: numbers.js (shown(), count(), show(), hide(), press(n): its name or null,
 //        canClose(), close(): the open menu or dialog), hasMenu(key), openMenu(key)}
 // onMode(mode): the voice mode changed (commandbar.js dims the rest of the page)
+// breaks(): {can(), resting(), set(on)} of a plugin that can take a break from listening, or null
 // t: translates a text; word(id): how a command is said, for the answers
-export function createCommands({ editor, runner, page = null, t, word, onMode = null }) {
+export function createCommands({ editor, runner, page = null, t, word, onMode = null, breaks = () => null }) {
   let mode = "code";
   const MODE_LABEL = { code: "Program", menu: "Menu" };
   // what the last word left open: {name, from}, a number has to come next
@@ -532,6 +537,13 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
     }
   }
 
+  // "oddýchni si", or "počúvaj" during a break
+  function breakSentences(lang) {
+    if (!breaks()?.can()) return [];
+    const id = breaks().resting() ? "wake" : "rest";
+    return (BREAKS[lang] || BREAKS.en)[id].map((text) => ({ text, ids: [id], group: "break", form: text }));
+  }
+
   const api = {
     // one word; gives {ok, text}: what happened, or why nothing did
     say(id) {
@@ -542,6 +554,11 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
       if (open?.name === "openMenu") {
         open = null;
         return page?.openMenu?.(id) ? yes(t("Opened.")) : no(t("That can't be done now."));
+      }
+      // a break from listening changes nothing in the program: at any time
+      if (id === "rest" || id === "wake") {
+        if (!breaks()?.set(id === "rest")) return no(t("That can't be done now."));
+        return yes(id === "rest" ? t("I'm taking a break. Say “{word}” and I listen again.", { word: word("wake") }) : t("I'm listening again."));
       }
       // while the animal walks, only "stop" counts: the blocks don't change under its feet
       if (runner.playing() && !WHILE_PLAYING.includes(id)) return no(t("Say “{word}” first.", { word: word("stop") }));
@@ -571,7 +588,7 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
     // all: every mode's, else only the ones for the mode now (and those for every mode); each
     // also says its modes
     sentences(lang, { all = false } = {}) {
-      const list = api.everySentence(lang).map((one) => ({ ...one, modes: modesOf(one.ids) }));
+      const list = [...breakSentences(lang), ...api.everySentence(lang)].map((one) => ({ ...one, modes: modesOf(one.ids) }));
       // the animal walking, or numbers shown: the list is short already, whatever the mode
       if (all || runner.playing() || page?.numbers?.shown()) return list;
       return list.filter((one) => one.modes.includes(mode));

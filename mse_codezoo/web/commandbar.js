@@ -4,7 +4,7 @@
 import { MODES, createCommands, modeWord, modesOf, riskOf, wordFor } from "./commands.js";
 import { animalSounds } from "./fun.js";
 import { lang, t } from "./i18n.js";
-import { isSpeaking, speak } from "./speech.js";
+import { isSpeaking, lastSaid, speak, stopSpeaking } from "./speech.js";
 import { VoiceGallery } from "./voice-gallery.js";
 
 const $ = (id) => document.getElementById(id);
@@ -20,7 +20,8 @@ const MODE_LOOK = { code: ["🧩", "Program"], menu: ["📋", "Menu"] };
 // settled(): a promise that the line numbers fit the blocks again after a change
 // page: the level list and the panes (commands.js)
 export function setupCommandBar({ editor, runner, page, settled }) {
-  const commands = createCommands({ editor, runner, page, t, word: (id) => wordFor(id, lang()), onMode: () => modeChanged() });
+  const commands = createCommands({ editor, runner, page, t, word: (id) => wordFor(id, lang()), onMode: () => modeChanged(), breaks: () => breaks });
+  let breaks = null; // a plugin's: taking a break from listening (commands.js)
   let wanted = false; // by a plugin
   let queue = Promise.resolve();
   let lastSpoke = -Infinity;
@@ -179,6 +180,24 @@ export function setupCommandBar({ editor, runner, page, settled }) {
           return button;
         }),
       );
+    },
+    // taking a break from listening, by voice ("oddýchni si", "počúvaj"): the plugin's
+    // {can(), resting(), set(on)}
+    breaks(plugin) {
+      breaks = plugin;
+    },
+    // how a command is said, in the page's language
+    wordFor: (id) => wordFor(id, lang()),
+    // what the game says aloud now, or said last
+    saying: lastSaid,
+    // "stoj" said while the game was talking: it is quiet, and a walking animal stops. Never
+    // back to the start, as "stoj" does for an animal that stands: only the talking was meant
+    async hush() {
+      stopSpeaking();
+      if (runner.playing()) return api.saySentence(["stop"]);
+      const answer = { ok: true, text: t("I'm quiet now.") };
+      tell(answer);
+      return answer;
     },
     // milliseconds since the game itself last spoke, or an animal: its own voice isn't a command
     quietFor: () => performance.now() - lastSpoke,

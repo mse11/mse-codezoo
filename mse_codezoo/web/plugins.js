@@ -27,6 +27,11 @@
 //       risk([id, …])         how much a wrong guess would cost: "low", "normal" or "high"
 //       offer([{text, ids}], {onPick, quiet})  close guesses as buttons, numbered: a tap does one
 //       quietFor()            milliseconds since the game itself last spoke
+//       saying()              what it says aloud now, or said last
+//       hush()                stop talking, and a walking animal ("stop" said over the game's voice)
+//       breaks({can, resting, set})  the plugin can take a break from listening: "oddýchni si" calls
+//                             set(true) and "počúvaj" set(false); offered only while can() is true
+//       wordFor(id)           how a command is said, in the page's language
 
 import { lang, t } from "./i18n.js";
 import { displayName } from "./players.js";
@@ -55,7 +60,7 @@ export async function loadPlugins(page) {
 const pick = (text) => (typeof text === "string" ? text : text?.[lang()] ?? text?.en ?? "");
 
 function toolsFor(name, { commands, player }) {
-  const { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer } = commands;
+  const { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor } = commands;
   return {
     lang,
     player: () => player()?.id ?? "guest",
@@ -67,7 +72,7 @@ function toolsFor(name, { commands, player }) {
       button.dataset.plugin = name;
       $("sounds").after(button);
     },
-    commands: { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer },
+    commands: { show, tools, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor },
     addForGrownUps({ title, text, player: fill }) {
       const section = document.createElement("section");
       section.dataset.plugin = name;

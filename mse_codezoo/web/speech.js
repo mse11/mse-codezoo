@@ -255,9 +255,14 @@ export function speakable(text) {
 }
 
 // speak now, replacing whatever was being said; `force` for the "read it to me" button
+// what is said aloud now, or was last (a microphone can hear it too)
+let said = "";
+export const lastSaid = () => said;
+
 export function speak(text, { force = false } = {}) {
   if ((!force && !readAloudOn()) || (force && cub && muted)) return false;
   const words = speakable(text);
+  said = words;
   const recorded = words ? recordingFor(words) : null;
   if (recorded && typeof Audio !== "undefined") {
     synth?.cancel();

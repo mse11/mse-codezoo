@@ -321,6 +321,17 @@ def test_each_sentence_says_what_a_wrong_guess_would_cost(result):
     }
 
 
+def test_a_break_from_listening_starts_and_ends_by_voice(result):
+    """Only with a plugin that can take one; in every mode, and while the animal walks."""
+    breaks = result["breaks"]
+    assert breaks["without"] == [[], False]
+    assert breaks["awake"] == ["oddýchni si", "daj si pauzu"]
+    text, resting, offered = breaks["rest"]
+    assert "“wake”" in text and resting and offered == ["počúvaj", "počúvaj ma"]
+    assert breaks["playing"] == [["počúvaj", "počúvaj ma"], True, False]
+    assert breaks["modes"] == ["code", "menu"] and breaks["risk"] == "high"
+
+
 def test_sentences_press_the_page_s_buttons(result):
     """Running, its speed, the next level and the panes, by sentence: only what makes sense now
     is offered (a level that is there, a pane to show only when it is hidden)."""

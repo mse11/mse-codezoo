@@ -345,5 +345,20 @@ out.risk = Object.fromEntries(
   commands.say("run");
   page_.playing = { offered: commands.sentences("sk").map((one) => one.text), slower: commands.say("slower").ok, reset: commands.say("reset").ok, speed, log: log.at(-1), still: runner.playing() };
   out.page = page_;
+
+  // a break from listening (a plugin's): "oddýchni si", then only "počúvaj", at any time
+  let plugin = null;
+  let resting = false;
+  const second = createCommands({ editor, runner, page, t, word: (id) => id, breaks: () => plugin });
+  const offered = () => second.sentences("sk").filter((one) => one.group === "break").map((one) => one.text);
+  out.breaks = { without: [offered(), second.say("rest").ok] };
+  plugin = { can: () => true, resting: () => resting, set: (on) => ((resting = on), true) };
+  out.breaks.awake = offered();
+  out.breaks.rest = [second.say("rest").text, resting, offered()];
+  playing = true;
+  out.breaks.playing = [offered(), second.say("wake").ok, resting];
+  playing = false;
+  out.breaks.modes = modesOf(["wake"]);
+  out.breaks.risk = riskOf(["rest"]);
 }
 console.log(JSON.stringify(out));

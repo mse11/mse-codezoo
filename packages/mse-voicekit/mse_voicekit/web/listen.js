@@ -19,8 +19,10 @@ export const SENTENCE = { longest: 6, pause: 0.7, floor: 0.01, sound: 0.12 };
 const MEMORY = 150; // how loud the room is goes by the last 3 s
 
 // Finds words in a stream of pieces. push(piece) -> a word's sound (Float32Array), or null.
-// No microphone in here. longest, pause: in seconds (default: one word's); floor, sound: SENTENCE.
-export function createWordFinder({ longest = LONGEST * PIECE, pause = PAUSE * PIECE, floor = 0.006, sound: least = 0 } = {}) {
+// No microphone in here. longest, pause: in seconds (default: one word's); floor, sound: SENTENCE;
+// over: how many times louder than the room a voice begins. tooLong: the seconds of what the piece
+// just pushed ended, when that was longer than `longest` and dropped; else 0.
+export function createWordFinder({ longest = LONGEST * PIECE, pause = PAUSE * PIECE, floor = 0.006, sound: least = 0, over = 3 } = {}) {
   const most = Math.round(longest / PIECE);
   const rest = Math.round(pause / PIECE);
   const enough = Math.round(least / PIECE);
@@ -30,11 +32,17 @@ export function createWordFinder({ longest = LONGEST * PIECE, pause = PAUSE * PI
   let loud = 0;
   let quiet = 0;
   let voiced = 0; // the loud pieces of the word so far
+  let pieces = 0; // how long it is, also past the longest
+  let tooLong = 0;
   return {
+    get tooLong() {
+      return tooLong;
+    },
     get speaking() {
       return word !== null;
     },
     push(piece) {
+      tooLong = 0;
       let sum = 0;
       for (const v of piece) sum += v * v;
       const level = Math.sqrt(sum / piece.length);
@@ -44,24 +52,27 @@ export function createWordFinder({ longest = LONGEST * PIECE, pause = PAUSE * PI
       if (word === null) {
         before.push(piece);
         if (before.length > BEFORE) before.shift();
-        loud = level > Math.max(room * 3, floor) ? loud + 1 : 0;
+        loud = level > Math.max(room * over, floor) ? loud + 1 : 0;
         if (loud >= START && recent.length > 15) {
           word = before;
           before = [];
           quiet = 0;
+          pieces = word.length;
           voiced = loud;
         }
         return null;
       }
       // past the longest word the sound itself is dropped, and only the pause is waited for
       if (word.length <= most) word.push(piece);
+      pieces++;
       if (level > floor) voiced++;
       quiet = level > Math.max(room * 2, 0.004) ? 0 : quiet + 1;
       if (quiet < rest) return null;
       const said = word;
       word = null;
       loud = 0;
-      if (said.length > most || voiced < enough) return null;
+      if (said.length > most) tooLong = pieces * PIECE;
+      if (tooLong || voiced < enough) return null;
       const sound = new Float32Array(said.length * piece.length);
       said.forEach((p, i) => sound.set(p, i * piece.length));
       return sound;
@@ -69,11 +80,47 @@ export function createWordFinder({ longest = LONGEST * PIECE, pause = PAUSE * PI
   };
 }
 
+// Long pauses inside what was said, made short: "krok … tri" as "krok tri". The sentence model
+// knows fluent sentences, and took one with a second of quiet in it for a noise. For who speaks
+// slowly (profile.js); quiet: how much of a pause is left, in seconds.
+export function closeGaps(sound, { quiet = 0.2 } = {}) {
+  const size = Math.round(PIECE * RATE);
+  const pieces = [];
+  for (let i = 0; i < sound.length; i += size) pieces.push(sound.subarray(i, i + size));
+  const levels = pieces.map((piece) => Math.sqrt(piece.reduce((sum, v) => sum + v * v, 0) / piece.length));
+  const sorted = [...levels].sort((a, b) => a - b);
+  // quiet: near the room's level, but never near the voice's (speech with hardly a pause in it)
+  const loudest = sorted.at(-1);
+  const limit = Math.max(loudest * 0.05, Math.min(sorted[Math.floor(sorted.length / 5)] * 2, loudest * 0.2));
+  const most = Math.round(quiet / PIECE);
+  const kept = [];
+  for (let i = 0; i < pieces.length; ) {
+    let end = i;
+    while (end < pieces.length && levels[end] <= limit) end++;
+    if (end === i) kept.push(pieces[i++]);
+    else {
+      // half of what is left from each side, so a soft end or beginning of a word stays
+      const run = pieces.slice(i, end);
+      const half = Math.ceil(most / 2);
+      kept.push(...(run.length > most ? [...run.slice(0, half), ...run.slice(-half)] : run));
+      i = end;
+    }
+  }
+  const out = new Float32Array(kept.reduce((n, piece) => n + piece.length, 0));
+  let at = 0;
+  for (const piece of kept) {
+    out.set(piece, at);
+    at += piece.length;
+  }
+  return out;
+}
+
 // The microphone with a word finder. {on, start(), stop()}; heard(sound) gets each word,
 // changed({on, speaking, problem}) is told whenever what the person should see changes; a
 // problem is "gone" (unplugged, or the permission taken back) or an Error. limits: how long a
-// command may be ({longest, pause}, as createWordFinder), taken at each start.
-export function createListener({ heard, changed, limits = {} }) {
+// command may be ({longest, pause}, as createWordFinder), taken at each start. tooLong(seconds):
+// something longer than that was said and dropped.
+export function createListener({ heard, changed, tooLong = () => {}, limits = {} }) {
   let context = null;
   let stream = null;
   let turn = 0; // a stop while the microphone is still starting wins
@@ -122,6 +169,7 @@ export function createListener({ heard, changed, limits = {} }) {
         const sound = finder.push(data);
         if (finder.speaking !== speaking) changed({ on: true, speaking: (speaking = finder.speaking) });
         if (sound) heard(sound);
+        else if (finder.tooLong) tooLong(finder.tooLong);
       };
       context.createMediaStreamSource(stream).connect(pieces);
       // the microphone was unplugged, or the permission taken back

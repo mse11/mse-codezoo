@@ -112,6 +112,8 @@ The model is the listening half of [Cohere Transcribe 2 Nano](https://huggingfac
 | `voice.js` | What an app uses: one person's words, teaching and understanding |
 | `compare.js` | Finding the speech in a recording, and comparing sounds |
 | `listen.js`, `listen-worklet.js` | Hands-free listening |
+| `profile.js` | How a person speaks (slowly, softly, ask more often), as limits for `listen.js` and `whisper.js` |
+| `queue.js` | What is said while an earlier sentence is worked out waits its turn; what was said over the app's own voice |
 | `sound.js` | Hold to speak |
 | `engine-worker.js` | Runs the model |
 | `index.html`, `teach.js`, `texts.js` | The teach page |

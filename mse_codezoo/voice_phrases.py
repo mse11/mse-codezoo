@@ -37,6 +37,7 @@ KINDS = {
     "page": "a button of the page",
     "numbers": "numbers on the buttons",
     "mode": "switches the voice mode",
+    "voice": "the microphone takes a break, or listens again",
     "menu": "the name of a menu",
     "open": "opens a menu by its name",
 }

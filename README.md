@@ -57,7 +57,8 @@ Opens `http://localhost:8765/` with three panes: the stage, Blockly blocks and t
 | Option | What it does |
 |---|---|
 | `--open` | Opens the page in your web browser. |
-| `--port 8765` | The port to listen on (`0` = any free one). When CodeZoo already runs on 8765, stop it or pick another port. |
+| `--port 8765` | The port to listen on (`0` = any free one). When CodeZoo already runs on 8765, stop it, use `--forced`, or pick another port. |
+| `--forced` | Stops a `codezoo serve` that already runs on this port, then starts. Another program or a classroom hub is never stopped. |
 | `--host 127.0.0.1` | The address to listen on. The default is this computer only; for other devices on the network, use the [classroom hub](#classroom-hub). |
 | `--level m02-l04` | Starts at this level (see [Open a level directly](#web-ui) below). |
 | `--cub` | [Cub mode](#cub-mode-ages-68-and-read-aloud) for every player and the guest while this server runs: the cub levels and read aloud. Nobody's own setting changes; the next plain `serve` is the normal course again. |
@@ -180,14 +181,19 @@ For children who can't or don't want to drag blocks: they can say what to do, wi
 | `step 3`, `left`, `right`, `grab`, `repeat 4` | `krok 3`, `vľavo`, `vpravo`, `chyť`, `opakuj 4` | The block goes in at the mark; after `repeat` the mark is inside the loop. `add`, `add block`, `insert` or `insert block` (`pridaj`, `pridaj blok`, `vlož`, `vlož blok`) before it mean the same |
 | `if blocked`, `while not here`, `else` | `ak je prekážka`, `kým nie je niečo tu`, `inak` | An `if` or `while` with its question (`blocked`, `here`, `ahead`, `guard`, with `not` before them); after `else` the next block goes into the other part, and an `if` without one gets it |
 | `say`, `jump`, `fly 2` | `povedz`, `skoč`, `leť 2` | `say` with “Yum!”, to be changed by hand; the animal's own tricks |
-| `go to 2` | `choď na 2` | The next block goes after block 2 |
+| `go after 2` | `choď za 2` | The next block goes after block 2 |
 | `inside`, `outside` | `dnu`, `von` | The mark goes into the loop, or out of it |
-| `move 2 after 5`, `move 2 inside 5` | `presuň 2 za 5`, `presuň 2 dnu 5` | Moves the block, with what is in it |
+| `move 2 after 5`, `move 2 into 5` | `presuň 2 za 5`, `presuň 2 do 5` | Moves the block, with what is in it |
 | `change 2 to 4`, `delete 3`, `undo` | `zmeň 2 na 4`, `vymaž 3`, `späť` | |
 | `mode menu`, `mode program` | `mode menu`, `mode program` | What the sentences are for: the top bar, or the program |
+| `take a break`, `listen` | `oddýchni si`, `počúvaj` | Until `listen`, nothing said is done; the microphone stays on. With whole sentences only |
 | `run`, `stop`, `help` | `spusti`, `stoj`, `pomoc` | `stop` a second time goes back to the start; `help` lists the words (word by word it is `blocks`, `bloky`) |
 
 A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for what is missing. Only blocks the level has are added; the other blocks (variables, functions and the rest) still need the palette.
+
+**What the microphone is doing** stands beside the answers: 👂 Listening, 🗣️ I hear you, 💭 Thinking, ❓ Say it again, 💤 Taking a break. A tap on it starts or ends a break. What is said while an earlier sentence is still being worked out waits its turn (up to three). While the game itself is talking, only `stop` counts: it silences the game, and stops a walking animal.
+
+**How a child speaks** can be set per player in the Grown-ups area, once voice commands are on there: slowly, with pauses inside a sentence (it then also takes longer until a finished sentence is done); a soft voice or a noisy room; and how often to ask “Which one?” when not sure. It stays in this browser and goes with the player. The numbers behind it (`profile.js` in mse-voicekit) are starting values, not yet tried with children.
 
 ### Other words and aliases
 
@@ -309,7 +315,7 @@ uv run codezoo run m01-l03 playground/m01-l03.py --trace
 ### Play and learn
 
 - `codezoo play`: Terminal game: edit a `.py` file, run it, watch the grid. `--level ID`, `--profile NAME`, `--dir PATH`, `--speed 1-5`, `--no-color`. Main course only; Cub mode is in the browser
-- `codezoo serve`: Local web UI with stage, blocks and code; game mode is at `/game.html` ("Make a game"). `--open`, `--port 8765`, `--host 127.0.0.1`, `--level m02-l04` (start at this level), `--cub` (Cub mode for everyone while it runs), `--data-dir PATH`, `--device-voice` (each device's own voice, not the natural one), `--no-voice-download`, `--verbose`. All of them are explained under [Web UI](#web-ui)
+- `codezoo serve`: Local web UI with stage, blocks and code; game mode is at `/game.html` ("Make a game"). `--open`, `--port 8765`, `--forced` (stop a `codezoo serve` already on this port), `--host 127.0.0.1`, `--level m02-l04` (start at this level), `--cub` (Cub mode for everyone while it runs), `--data-dir PATH`, `--device-voice` (each device's own voice, not the natural one), `--no-voice-download`, `--verbose`. All of them are explained under [Web UI](#web-ui)
 - `codezoo run LEVEL PROGRAM`: Runs a program in a level. `--trace` shows every step and the grid, `--json`, `--animal NAME`, `--save RUN.json` keeps the run for `replay` and `story export`
 - `codezoo check LEVEL PROGRAM`: Goal, stars and a hint; exit code 0 only when solved. `--animal NAME`, `--profile NAME` saves the result
 - `codezoo replay RUN`: Replays a saved run on the terminal grid. `--speed 1-5`, `--no-color`

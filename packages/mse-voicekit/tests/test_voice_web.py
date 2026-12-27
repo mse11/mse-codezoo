@@ -78,6 +78,33 @@ def test_hands_free_finds_single_words_and_leaves_talking_out(result):
     assert result["talking"] == 1  # the long talking is dropped, the word after it is heard
 
 
+def test_something_too_long_is_told(result):
+    assert len(result["tooLong"]) == 1 and 2.5 < result["tooLong"][0] < 5.5
+
+
+def test_a_slow_or_soft_voice_is_heard_whole(result):
+    """The grown-up's choice per player: a sentence with a pause of a second in it stays one."""
+    profile = result["profile"]
+    assert profile["pace"] == [2, 1, 1]
+    assert profile["soft"] == [0, 1, 0]
+    more, normal, less = profile["sure"]
+    assert normal == [0.5, 1, 2.5]
+    assert all(m > n > few for m, n, few in zip(more, normal, less, strict=True))
+    usual = {"pace": "normal", "loud": "normal", "ask": "normal"}
+    assert profile["read"] == [usual, usual, {**usual, "pace": "slow"}]  # the unknown is dropped
+    long, short = profile["gaps"]  # the sentence model takes a long pause inside for a noise
+    assert 1.15 <= long <= 1.25 and short == 1.1
+    assert profile["words"] == {}  # without a choice, as it always was
+
+
+def test_what_is_said_meanwhile_waits_its_turn(result):
+    queue = result["queue"]
+    assert queue["done"] == ["first", "b", "c", "d"]  # three wait; the oldest gave way, and is told
+    assert queue["lost"] == 1 and queue["busy"] == [True, False]
+    assert queue["cleared"] == ["first"]
+    assert result["over"] == [True, True, False]
+
+
 def test_nothing_is_loaded_from_outside():
     """Comments may name where things come from; code and pages may not go there."""
     for path in WEB_DIR.glob("*"):
