@@ -1457,14 +1457,20 @@ function stepMarks(workspace, container) {
   // ▶ (and the line number under the program's last line) half a row under the main
   // program's last block: the program has ended. The main program is the lowest stack that
   // is not a "teach" (def) block.
-  function endTag(box) {
-    let bottom = null;
+  function endStack() {
+    let lowest = null;
+    let bottom = -Infinity;
     for (const top of workspace.getTopBlocks(false)) {
       if (top.isInFlyout || top.outputConnection || top.type === "cz_def" || top.type === "cz_async_def") continue;
       const rect = top.getSvgRoot()?.getBoundingClientRect();
-      if (rect?.width && (bottom === null || rect.bottom > bottom)) bottom = rect.bottom;
+      if (rect?.width && rect.bottom > bottom) [lowest, bottom] = [top, rect.bottom];
     }
-    if (bottom === null) return null;
+    return lowest;
+  }
+  function endTag(box) {
+    const stack = endStack();
+    if (!stack) return null;
+    const { bottom } = stack.getSvgRoot().getBoundingClientRect();
     const last = Math.max(0, ...[...lines.values()].map(Number).filter(Number.isFinite));
     const tag = document.createElement("span");
     tag.className = `block-tag next ${kind}`;
@@ -1547,6 +1553,44 @@ function stepMarks(workspace, container) {
     return svg;
   }
 
+  // how much of the blocks shows, in pixels: in a low pane their area is taller (its min-height
+  // in style.css) and the pane cuts off its end
+  function seenHeight() {
+    const box = container.getBoundingClientRect();
+    const pane = container.closest(".pane")?.getBoundingClientRect() || box;
+    return Math.min(box.bottom, pane.bottom) - box.top;
+  }
+
+  // The block that runs next comes into view, like its line in the code (code.js highlight): a
+  // third of the way down, so the ones after it show too. Only when it is out of view, and
+  // only when ▶ moves on, so the child can look around in between.
+  function follow() {
+    const view = workspace.getMetricsManager().getViewMetrics(true); // all in workspace units
+    const pixel = 1 / workspace.scale;
+    view.height = Math.min(view.height, seenHeight() * pixel);
+    let x, y;
+    if (next === END_OF_PROGRAM) {
+      const last = endStack()?.getBoundingRectangle();
+      if (!last) return;
+      [x, y] = [last.left, last.bottom];
+    } else {
+      const block = next && workspace.getBlockById(next);
+      if (!block) return;
+      ({ x, y } = block.getRelativeToSurfaceXY());
+    }
+    const row = next === END_OF_PROGRAM ? 30 : 58; // the block's own first row
+    const seenDown = y >= view.top && y + row <= view.top + view.height - 14 * pixel; // the scrollbar
+    const seenAcross = x >= view.left && x + 80 <= view.left + view.width;
+    if (seenDown && seenAcross) return;
+    // not above the program's start: line 1 at the top left, as after a zoom (zoom.js START)
+    const start = workspace.getBlocksBoundingBox();
+    const top = seenDown ? view.top : Math.max(start.top - 20 * pixel, y - view.height / 3);
+    const fromStart = start.left - 64 * pixel;
+    const left = seenAcross ? view.left : x + 80 <= fromStart + view.width ? fromStart : x - 64 * pixel;
+    workspace.scroll(-left * workspace.scale, -top * workspace.scale);
+    schedule();
+  }
+
   function schedule() {
     if (queued) return;
     queued = true;
@@ -1558,8 +1602,17 @@ function stepMarks(workspace, container) {
     schedule();
   });
   window.addEventListener("resize", schedule);
-  // a splitter changes the workspace's size without a window resize
-  new ResizeObserver(schedule).observe(container);
+  // a splitter changes the workspace's size without a window resize; ▶ stays in view then too
+  let height = 0;
+  const resized = new ResizeObserver(() => {
+    schedule();
+    if (seenHeight() === height) return;
+    height = seenHeight();
+    Blockly.svgResize(workspace);
+    follow();
+  });
+  resized.observe(container);
+  if (container.closest(".pane")) resized.observe(container.closest(".pane"));
   return {
     schedule,
     // the id of the block a code line belongs to, as the numbers show it; null: none
@@ -1575,9 +1628,11 @@ function stepMarks(workspace, container) {
       schedule();
     },
     step(id, how = "run") {
+      const moved = id && id !== next;
       next = id;
       kind = how;
       schedule();
+      if (moved) follow();
     },
   };
 }
@@ -1625,7 +1680,7 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
     media: "vendor/blockly/media/", // local copy; the default loads icons from static.blockly.com
     theme: currentTheme(),
     renderer: "zelos",
-    trashcan: true,
+    trashcan: game, // on the main page a deleted block comes back with ↩️ (app.js)
     sounds: false,
     move: { scrollbars: true, drag: true, wheel: true },
     // zoom buttons sit in the pane's title bar, with Ctrl + wheel (zoom.js)
@@ -1660,6 +1715,7 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
   bigTargets(workspace);
   const marks = stepMarks(workspace, container);
   let onLoad = () => {};
+  let undoChanged = () => {};
   const api = {
     workspace,
     // building with commands (commands.js): the changes they make
@@ -1670,6 +1726,19 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       at: marks.at,
       describe: nameBlock,
     }),
+    // the ↩️ button: takes back the last change to the blocks, off when there is none
+    setupUndo(button) {
+      undoChanged = () => {
+        button.disabled = !workspace.getUndoStack().length;
+      };
+      button.addEventListener("click", () => {
+        Blockly.hideChaff(); // a number being typed is finished first
+        workspace.undo(false);
+        undoChanged();
+      });
+      workspace.addChangeListener(undoChanged);
+      undoChanged();
+    },
     // called when a program was loaded: the blocks from before are gone
     onLoad(callback) {
       onLoad = callback;
@@ -1724,6 +1793,7 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
         loading = false;
       }
       workspace.clearUndo(); // the steps before this were about other blocks
+      undoChanged();
       onLoad();
       fitCalls(workspace, { fill: false }); // the code is the truth here: no inputs added
       marks.schedule();

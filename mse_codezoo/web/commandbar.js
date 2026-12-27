@@ -16,12 +16,6 @@ export const MODE_AREAS = {
   menu: ["header.bar > :not(.run-group):not(.bar-break)"],
 };
 const MODE_LOOK = { code: ["🧩", "Program"], menu: ["📋", "Menu"] };
-// where the hint on a dimmed part sits: always at the part's right end ([part, the row it is
-// beside])
-const HINT_AT = {
-  code: [".stage-pane", ".stage-tools"],
-  menu: ["header.bar", "header.bar"],
-};
 
 // settled(): a promise that the line numbers fit the blocks again after a change
 // page: the level list and the panes (commands.js)
@@ -71,45 +65,32 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     document.documentElement.dataset.voiceMode = commands.mode();
     placeHints();
   }
-  // On every dimmed part, a bubble with the word that switches to it ("Povedz „mode menu“"); a tap
-  // on the bubble switches too. In a layer of their own, so the dimming doesn't dim them.
-  const hints = document.createElement("div");
-  hints.className = "mode-hints";
-  document.body.append(hints);
+  // For the dimmed part, a bubble with the word that switches to it ("Povedz „mode menu“"); a tap
+  // on the bubble switches too. Both sit at one place, on the top bar's bottom edge (style.css),
+  // where they cover no button; only the one for the other mode shows.
   const bubbles = Object.fromEntries(
     MODES.map((mode) => {
       const bubble = document.createElement("button");
       bubble.type = "button";
       bubble.className = "mode-hint";
+      bubble.hidden = true;
       bubble.addEventListener("click", () => commands.setMode(mode));
-      hints.append(bubble);
+      const bar = document.querySelector("header.bar");
+      bar.insertBefore(bubble, bar.querySelector(":scope > .bar-break"));
       return [mode, bubble];
     }),
   );
   function placeHints() {
     const on = !$("command-bar").hidden;
-    hints.hidden = !on;
-    if (!on) return;
     for (const mode of MODES) {
       const bubble = bubbles[mode];
-      const [part, beside] = HINT_AT[mode];
-      const box = document.querySelector(part)?.getBoundingClientRect();
-      const row = document.querySelector(beside)?.getBoundingClientRect();
-      bubble.hidden = mode === commands.mode() || !box || !row || box.width < 40 || box.height < 20;
-      if (bubble.hidden) continue;
-      const [picture] = MODE_LOOK[mode];
-      bubble.textContent = `${picture} ${t("Say “{word}”", { word: modeWord(lang(), mode) })}`;
+      bubble.hidden = !on;
+      // the part in use needs no hint
+      bubble.classList.toggle("unneeded", mode === commands.mode());
+      bubble.textContent = `${MODE_LOOK[mode][0]} ${t("Say “{word}”", { word: modeWord(lang(), mode) })}`;
       bubble.title = bubble.textContent;
-      const top = row.top + row.height / 2 - bubble.offsetHeight / 2;
-      const left = box.right - bubble.offsetWidth - 12;
-      bubble.style.top = `${Math.max(4, top)}px`;
-      bubble.style.left = `${Math.max(4, left)}px`;
     }
   }
-  // panes move and resize: the bubbles follow
-  window.addEventListener("resize", placeHints);
-  window.addEventListener("scroll", placeHints, true);
-  setInterval(placeHints, 1000);
   // a tap in a part of the page: its mode (not in the bar itself, a menu or a dialog)
   document.addEventListener(
     "pointerdown",

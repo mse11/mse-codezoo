@@ -80,7 +80,7 @@ from typing import Any
 from urllib.parse import unquote
 
 from mse_codezoo import concepts as concept_map
-from mse_codezoo import gamerooms, pilot, qr
+from mse_codezoo import extras, gamerooms, pilot, qr
 from mse_codezoo.classes import (
     CLASS_PICTURES,
     LEVEL_ID,
@@ -343,7 +343,9 @@ class Hub:
                 state["removed"] = True  # the teacher removed this child: they pick again
             return state
         if method == "GET" and route == "shares":
-            return {"shares": self.classes.shares(self.class_id, "approved")}
+            shares = self.classes.shares(self.class_id, "approved")
+            # a game shared while game mode was on can't be opened without it
+            return {"shares": [s for s in shares if extras.on() or s["kind"] != "game"]}
         if method != "POST":
             raise ApiError(HTTPStatus.NOT_FOUND, "no such API")
         if route == "me":
@@ -380,6 +382,8 @@ class Hub:
         if route == "export":
             return store.export(_text(body, "profile"))
         if route == "share":
+            if body.get("kind") in extras.SHARES and not extras.on():
+                raise ApiError(HTTPStatus.NOT_FOUND, "no such API")
             return self.classes.share(
                 self.class_id,
                 _text(body, "profile"),

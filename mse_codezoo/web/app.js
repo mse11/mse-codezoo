@@ -247,17 +247,15 @@ blocks.onLoad(() => {
 });
 blocks.onTap((block) => speak(describeBlock(block)));
 // −, + and reset for each part of the page, and Ctrl + wheel over it (zoom.js)
+blocks.setupUndo($("undo-blocks"));
 setupBlocksZoom({ pane: document.querySelector(".blocks-pane"), workspace: blocks.workspace });
 for (const [selector, name] of [[".code-pane", "code"], [".console-pane", "console"]]) {
   const pane = document.querySelector(selector);
   setupZoom({
     area: pane,
-    place: pane.querySelector(".pane-title"),
+    place: pane.querySelector(".pane-tools"),
     name,
-    onChange: () => {
-      code.positionMark();
-      code.positionTints();
-    },
+    onChange: () => code.resized(),
   });
 }
 // the whole stage pane, so the stage can't shrink out from under the mouse; the goal

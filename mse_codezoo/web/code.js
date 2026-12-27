@@ -73,12 +73,10 @@ export class CodeView {
       onInput(textarea.value);
     });
     textarea.addEventListener("scroll", () => {
-      gutter.scrollTop = textarea.scrollTop;
-      this.positionMark();
-      this.positionTints();
-      this.renderValues();
-      this.renderDots();
+      this.reposition();
     });
+    // bigger or smaller letters from Look and feel
+    window.addEventListener("codezoo-look", () => this.resized());
     // suggestions while typing (complete.js); before Tab's own meaning, which it may take
     this.completer = complete ? new Completer(textarea, complete) : null;
     textarea.addEventListener("keydown", (event) => {
@@ -134,13 +132,36 @@ export class CodeView {
     this.mark.className = `line-mark ${kind}`;
     this.mark.hidden = false;
     this.pointer.className = `step-arrow next ${kind}`;
+    this.showMarked();
+    this.positionMark();
+  }
+
+  // the marked line in view
+  showMarked() {
+    if (!this.markedLine) return;
     const { lineHeight } = this.metrics();
-    const top = (line - 1) * lineHeight;
+    const top = (this.markedLine - 1) * lineHeight;
     const view = this.textarea;
     if (top < view.scrollTop || top + lineHeight > view.scrollTop + view.clientHeight) {
       view.scrollTop = Math.max(0, top - view.clientHeight / 2);
     }
+  }
+
+  // everything drawn beside the letters back to its line: the numbers, the mark and ▶, the tints,
+  // the values and the breakpoints
+  reposition() {
+    this.gutter.scrollTop = this.textarea.scrollTop;
     this.positionMark();
+    this.positionTints();
+    this.renderValues();
+    this.renderDots();
+  }
+
+  // the letters have another size now (the pane's zoom, Look and feel)
+  resized() {
+    this.completer?.close();
+    this.showMarked();
+    this.reposition();
   }
 
   // [{line, endLine, family, fresh}] for the lines of each block; [] turns tints off

@@ -402,15 +402,15 @@ Ideas taken from [the Applaydu comparison](docs/research/applaydu_overview_compa
 | Emotional learning | Applaydu (Emotiverse) | Animals react with feelings to runs; debugging is framed as helping a confused animal; growth-mindset messages, never shaming | 2 |
 | Many languages | Applaydu (19 languages) | Interface, block labels and narration translatable from phase 1; English and Slovak first; Python keywords stay English | 1 |
 | Adaptive path | Khan Academy Kids | Suggest an extra practice level after repeated mistakes on a concept; the child can still pick freely | 3 |
-| Privacy certification | Applaydu (COPPA, kidSAFE) | Privacy review against GDPR (children) and COPPA, and apply for a kid-safety seal before public launch | Before launch |
+| Privacy certification | Applaydu (COPPA, kidSAFE) | A privacy page for parents and teachers before the first public release; a review and a kid-safety seal later, if asked for | Before launch |
 
 ### Certificates and seals: showing parents and schools that CodeZoo is safe
 
-Children's apps show seals and awards so parents and schools can trust them at a glance (Applaydu shows kidSAFE+ "COPPA certified", the Educational App Store's "Certified", Parents' Picks and Mom's Choice next to marketing prizes). They are not all worth the same, so CodeZoo keeps three kinds apart and applies only for the first two:
+Children's apps show seals and awards so parents and schools can trust them at a glance (Applaydu shows kidSAFE+ "COPPA certified", the Educational App Store's "Certified", Parents' Picks and Mom's Choice next to marketing prizes). They are not all worth the same, so CodeZoo keeps three kinds apart and applies only for the first two (later: no seal is needed for the first release):
 
 | Kind | Examples | What it says | For CodeZoo |
 | --- | --- | --- | --- |
-| Child safety and privacy seal | kidSAFE / kidSAFE+ (COPPA), PRIVO, ESRB Privacy Certified (FTC-approved COPPA safe harbors, for US use); in the EU a GDPR certification under Art. 42 (for example Europrivacy) | An outside reviewer checked how the app handles children's data, ads, chat and sharing | **Apply first.** The design already fits: no accounts, no ads, no purchases, no chat, data only on the device or the school's own hub, sharing only through the teacher |
+| Child safety and privacy seal | kidSAFE / kidSAFE+ (COPPA), PRIVO, ESRB Privacy Certified (FTC-approved COPPA safe harbors, for US use); in the EU a GDPR certification under Art. 42 (for example Europrivacy) | An outside reviewer checked how the app handles children's data, ads, chat and sharing | **The first one to apply for, once somebody asks for a seal.** The design already fits: no accounts, no ads, no purchases, no chat between children (on the class hub each child writes only with their own teacher), data only on the device or the school's own hub, sharing only through the teacher |
 | Educational quality certificate | Educational App Store certification (reviewed by teachers), similar national school catalogues | Teachers judged the learning value | **Apply after the first pilot**, with the pilot's learning-gain numbers |
 | Award | Parents' Picks, Mom's Choice; marketing prizes (Shorty Awards, The Drum, MMA) | A jury liked it; marketing prizes judge campaigns, not child safety | Optional, later; never presented as a safety mark |
 
@@ -418,7 +418,7 @@ Children's apps show seals and awards so parents and schools can trust them at a
 - [ ] Get ready for the review: a privacy policy in plain words for parents and a short one for children, the data map from "Privacy note" (what is stored where, for how long, who can see it), the parent gate, the class-only sharing with the teacher's approval, and how game mode stays safe: games are shared only inside a class after the teacher has seen the design card and the code, multiplayer has emoji reactions only and no chat, nothing goes to the internet
 - [ ] What a seal covers: the version reviewed. Each release that changes data handling, sharing or game mode (for example joining a class from the offline app) is checked against the seal's rules before it ships; the release checklist gets a "seal still holds?" line
 - [ ] Show a seal only once it is granted and only where the programme allows (README, the project's web page, the Grown-ups area, the teacher app's about box), linked to the programme's own page that confirms it; no seal-like badges of our own
-- [ ] Gate: the chosen safety and privacy seal is granted before the first public release (it builds on the privacy review in phase 5)
+- [ ] Gate: the privacy page is published before the first public release ([First release: Learn only](#first-release-learn-only)). Until Dec 27, 2026 this gate asked for a granted seal; a seal is voluntary and can come later, if schools or parents ask for one
 
 ## Roadmap
 
@@ -438,13 +438,41 @@ A usable MVP for children aged 8–12 ships in about 14 weeks; the full ladder u
 | 5 Classes | Later (built Nov 21, 2026; gate open) | Classroom hub on the local network (no cloud), join with class code + picture, teacher class view, class-only sharing | One developer + coding agent | Privacy review passed; one real workshop or class run on the hub |
 | 6 Pilot readiness | Built Nov 21, 2026; gate open | Families play without installing anything, teachers get a one-file hub app, concept checks before and after each module, pilot metrics recorded on the device and exported with consent, a pilot kit, accessibility basics | One developer + coding agent | The first pilot (5–8 children) runs with the kit and returns its metrics |
 | 7 Cub mode and read aloud | Built Nov 21, 2026; gate open | Cub mode for ages 6–8 per player (picture blocks, colour-linked code, two cub modules in the predict–fix–make pattern), read aloud with the device's speech voices, a grown-up's "ready for the main course?" | One developer + coding agent | 3–5 children aged 6–8 play the cub modules with a grown-up nearby; read aloud works on the pilot devices in English and Slovak |
-| 8 Game mode | G0 built Nov 24, 2026; G1–G3 built Nov 25, 2026 (gates open) | Children write the rules of a world (event handlers, critters, score) and play it live; playtest bot, templates, sharing, later classroom multiplayer. See [Future improvements, section 4](#4-game-mode-children-make-their-own-games) | One developer + coding agent | Steps G0–G3 have their own gates |
+| 8 Game mode | G0 built Nov 24, 2026; G1–G3 built Nov 25, 2026 (gates open); not in the first release | Children write the rules of a world (event handlers, critters, score) and play it live; playtest bot, templates, sharing, later classroom multiplayer. See [Future improvements, section 4](#4-game-mode-children-make-their-own-games) | One developer + coding agent | Steps G0–G3 have their own gates |
 
 **The interpreter grows module by module.** Each phase adds only the constructs its modules need, each with its own differential tests: phase 0 calls, `for` and assignment; phase 2 `if`, `while` and strings; phase 3 functions, imports, exceptions, collections, recursion and comprehensions; phase 4 classes, decorators and `async`.
 
 The hardest technical risk (blocks and code staying in sync over one model) sits in phases 0–1 on purpose: phase 0 proves the model with the printer and source maps, phase 1 with a live block editor in front of children, before content is produced at scale.
 
-**Pilot metrics.** Starting targets for every gate from phase 1 on; revisit them after the first pilot.
+### First release: Learn only
+
+Decided Dec 27, 2026: the first public release has the Learn mode only. **Levels** (the level editor, `editor.html`) and **Game** (game mode, `game.html`) are built and have automated tests, but nobody has tested them by hand enough to release them, and there is no time for it now. They wait for a later release; their code and tests stay in the repository.
+
+**To do before the release**
+
+- [x] One switch for both (`extras.py`, Dec 27, 2026): off unless `CODEZOO_EXTRA_MODES=1`, so nothing has to be deleted and put back
+- [x] Top bar: no "Levels" and "Game", hidden rather than greyed out (decided Dec 27, 2026: a greyed button is one a child will press, and it promises something without a date). With only "Learn" left, the mode switch itself is gone
+- [x] The pages can't be opened by their address either: `codezoo serve` and the offline site send `editor.html` and `game.html` to the Learn page, old share links (`game.html#play=…`) too, and the API of both answers "no such API". The family site changes with its next build. A shared *level* (`index.html#play=…`) still opens
+- [x] The class hub: no "Level editor" link, no "Game worlds" and no "My levels" on the teacher's screen, no sharing of games or of own levels, no "Play together". The teacher can still add a level file (`codezoo class add-level`)
+- [x] README: "Not in this release", and "Make a game" and "Level editor" point to it
+- [x] Tests: `tests/test_extras.py` with the switch off; the tests of both modes keep running with it on (`tests/conftest.py`)
+- [ ] A privacy page is published before the release (decided Dec 27, 2026, instead of a seal): in plain words for parents and teachers, English and Slovak, linked from the README and the Grown-ups area. It says what is true, not "CodeZoo stores nothing": at home the name, picture and progress stay on the device; on the class hub names, progress, shared programs, messages with the teacher and what the teacher sees of a child's screen are on the teacher's computer, and the school answers for them; the website gives us no player data, but its host (GitHub Pages) and jsDelivr (Python for the browser) see IP addresses; the pilot export is anonymised and leaves only when a grown-up agrees; how to delete it all
+
+- [ ] Code stability before anything else (decided Dec 27, 2026). The family site is online already; it is taken down or marked as a test version after that, before the release is announced
+
+**Chat (decided Dec 27, 2026).** Children never write to each other: they would send each other finished solutions. A child and the teacher may write, which matters most when everybody learns from home, as in the covid years. That is how the hub works, but it reaches only one local network, so for lessons from home there is nothing yet. Programs shared with the class can hold a solution too: the teacher sees each one before the others do.
+
+**Later releases, one at a time**
+
+| Release | What | Before it ships |
+| --- | --- | --- |
+| Next | Levels: the level editor, "My levels", sharing a level | A teacher makes, tests and shares a level unaided; a shared level opens on another computer |
+| After that | Game: templates, "Edit the world", sharing | The open gates G0–G2 of phase 8 (smooth on the cheapest tablet, 5 children finish a game of their own, a class plays them) |
+| Later | Game: "Play together" on the class hub | One real class plays together on its own network |
+
+### Pilot metrics
+
+Starting targets for every gate from phase 1 on; revisit them after the first pilot.
 
 | Metric | Target |
 | --- | --- |
@@ -731,6 +759,8 @@ Decisions (Nov 21, 2026): Cub mode is set **per player** (siblings on one device
 - [ ] Gate: 3–5 children aged 6–8 play the cub modules with a grown-up nearby (the pilot kit's facilitator guide needs a short cub section); read aloud is tried on the pilot devices in English and Slovak
 
 **Phase 8 steps: game mode** (see [Future improvements, section 4](#4-game-mode-children-make-their-own-games))
+
+Not in the first release: see [First release: Learn only](#first-release-learn-only).
 
 *G0 spike (built Nov 24, 2026)*
 

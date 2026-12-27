@@ -366,9 +366,12 @@ html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.number
   font-size: calc(1rem * var(--title-zoom, 1));
 }
 
-/* a pane's own buttons right after its name; − + ⤢ stay at the right end */
+/* right after a pane's name: what opens or folds its list; at the right end (.pane-tools) what
+   works on its content, with − + ⤢ (zoom.js) */
+.pane-name { white-space: nowrap; }
 .pane-icons { display: inline-flex; align-items: center; gap: 0.3rem; }
-.pane-title > .zoom-tools { margin-left: auto; }
+.pane-tools { margin-left: auto; }
+.pane-tools > .zoom-tools { margin-left: 0.3rem; }
 /* the Blocks bar's filter: only needed, used till now, all (app.js) */
 .block-filter { font-size: 0.85rem; }
 /* the Run bar's funnel (app.js renderCommandFilter): lit, with how many commands are picked,
@@ -417,13 +420,13 @@ html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.number
 .block-filter .filter-sign { display: inline-flex; padding: 0 0.15rem 0 0.35rem; }
 .block-filter .icon { width: 1.35rem; height: 1.35rem; }
 .block-filter .icon svg { stroke-width: 1.7; }
-/* ▼/▶ before the Blocks bar's name and above the gallery's list: ▶ folds every group and
+/* ▼/▶ after the Blocks bar's name and above the gallery's list: ▶ folds every group and
    subgroup to its name (blocks.js, gallery.js). Nothing to fold in Cub mode (no names there) */
 .fold-toggle {
   min-width: 1.8em; min-height: 1.8em; height: 1.8em; padding: 0;
   border-radius: 6px; font-size: 0.8em; line-height: 1;
 }
-.pane-title > .fold-toggle:first-child { margin-right: -0.3rem; }
+.pane-icons > .fold-toggle { font-size: 1em; } /* as big as the buttons beside it */
 .gallery-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-height: 0; }
 .gallery-side > .gallery-list { flex: 1; min-height: 0; align-self: stretch; }
 /* a group's or subgroup's name: a tap folds it (blocks.js labels, gallery.js headings) */
@@ -436,9 +439,7 @@ html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.number
 .fold-mark { font-size: 0.7em; opacity: 0.8; }
 /* −, + and fit for each pane (zoom.js) */
 .zoom-tools { display: inline-flex; gap: 2px; }
-/* the blocks' trash can is a button in the title bar (zoom.js), not a drawing in a corner */
-.blocks-pane .blocklyTrash { display: none; }
-.trash-button:disabled { opacity: 0.4; }
+#undo-blocks:disabled { opacity: 0.4; }
 .zoom-tools .zoom-button {
   min-height: 1.8em;
   min-width: 1.8em;
@@ -732,6 +733,7 @@ html[data-commands="true"] .blockly { min-height: 11rem; }
   user-select: none;
   min-width: 2.6rem;
   padding-left: 1.6rem; /* room for the step arrows */
+  padding-bottom: 5em; /* so it scrolls as far as the code, which may end in an empty line and a scrollbar */
   font: inherit;
 }
 
@@ -950,6 +952,7 @@ html[data-contrast="true"] {
   border-radius: 999px;
   background: var(--bg);
 }
+[data-extra-mode][hidden] { display: none; } /* not in this release (extras.py) */
 .modes::before {
   content: "";
   position: absolute;
@@ -1199,12 +1202,19 @@ button.menu-open {
 /* voice modes (commandbar.js): the parts of the page the commands are not for now are dimmed;
    the command bar itself never is */
 /* the hint on a dimmed part (commandbar.js): the word that switches to it, never dimmed itself */
-.mode-hints { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
-.mode-hints[hidden], .mode-hint[hidden] { display: none; }
+.mode-hint[hidden] { display: none; }
+.mode-hint.unneeded { display: none; }
 .mode-hint {
-  position: absolute; pointer-events: auto; min-height: 0; padding: 0.25rem 0.7rem; border-radius: 999px;
+  min-height: 0; padding: 0.25rem 0.7rem; border-radius: 999px;
   border: 1px solid var(--accent); background: var(--panel); color: var(--text);
   font-size: 0.85rem; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); cursor: pointer;
+}
+/* both sit on the top bar's bottom edge, in the strip between its buttons and the panes: they need
+   no row of their own and cover no button, however full the bar is */
+header.bar:has(> .mode-hint) { position: relative; }
+header.bar > .mode-hint {
+  position: absolute; z-index: 5; top: 100%; right: 16px; translate: 0 -50%;
+  padding: 0 0.6rem; font-size: 0.75rem; line-height: 1.25rem;
 }
 .mode-hint:hover { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
 /* a sentence was for this part: it pulses a few times (commandbar.js elsewhere) */
@@ -1212,14 +1222,13 @@ button.menu-open {
 @keyframes mode-hint-pulse { 50% { transform: scale(1.25); background: var(--accent); color: var(--accent-text); } }
 @media (prefers-reduced-motion: reduce) { .mode-hint.pulse { animation: none; background: var(--accent); color: var(--accent-text); } }
 .voice-mode-tag { margin-left: 0.5em; padding: 0 0.45em; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 0.75em; }
-:is(.stage-tools, header.bar > *, .blocks-pane > .pane-title > *) { transition: filter 0.25s ease; }
-/* the controls of a part that isn't active: clearly darker, so the active part stands out */
-html[data-commands="true"][data-voice-mode="code"] header.bar > :not(.run-group):not(.bar-break),
-html[data-commands="true"][data-voice-mode="menu"] :is(.stage-tools, header.bar > .run-group, .blocks-pane > .pane-title > :not(.command-bar)) {
-  filter: grayscale(0.7) brightness(0.55);
+/* the part that isn't active fades into the page: the top bar, or everything in the panes (the
+   stage, the task, the blocks, the code, the console) with what the voice says. A question or a
+   "say it again" of the voice stays bright: it waits for an answer */
+html[data-commands="true"][data-voice-mode="code"] header.bar > :not(.run-group, .bar-break, .mode-hint),
+html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, .pane > :not(.pane-title, .splitter), .pane-title > :not(.command-bar), .pane-title > .command-bar:not(:has(.err))) {
+  filter: grayscale(0.6); opacity: 0.4;
 }
-/* what a part shows (the animal on its stage, the goal, the blocks, the code, the console) is
-   never dimmed: it is watched all the time; the bubbles say how to get there */
 /* numbers on the buttons (numbers.js): over everything, never in the way of a click */
 .voice-numbers { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
 .voice-number {

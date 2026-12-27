@@ -118,7 +118,7 @@ Core levels can be played by any animal: the program, the hints and the items fo
 
 **Python release.** The menu next to the animal picks the Python release a program is written for (default: the newest this computer's Python reads). Syntax and builtins from a newer release are refused with the release that brought them. Release-island levels (3.12–3.15) show their release, and a lock where this computer can't read it.
 
-**Level editor.** `editor.html` (the "Level editor" link): paint one or more worlds, choose the goal (collect, reach, say, print, a file's text, optionally "done by tick N"), give answers for `input()` and files for `open()`, add Slovak title and hints, and "Test the level" asks the engine to check it like `codezoo levels validate`. Then play it, copy a share link (the level travels inside the link, nothing is uploaded; it is checked again and runs only in the zoo's interpreter), keep it in this browser's "My levels", or download the level JSON and solution file.
+**Level editor** ([not in this release](#not-in-this-release)). `editor.html` (the "Level editor" link): paint one or more worlds, choose the goal (collect, reach, say, print, a file's text, optionally "done by tick N"), give answers for `input()` and files for `open()`, add Slovak title and hints, and "Test the level" asks the engine to check it like `codezoo levels validate`. Then play it, copy a share link (the level travels inside the link, nothing is uploaded; it is checked again and runs only in the zoo's interpreter), keep it in this browser's "My levels", or download the level JSON and solution file.
 
 **Where data lives.** Only on this computer, as JSON files: `%APPDATA%\CodeZoo` on Windows, `~/Library/Application Support/CodeZoo` on macOS, `~/.local/share/codezoo` on Linux. Set `CODEZOO_HOME` or use `codezoo serve --data-dir PATH` to keep it elsewhere (for example a separate folder per classroom).
 
@@ -145,8 +145,8 @@ uv run codezoo class serve "Saturday club"
 - **Per child.** The class's stage view and language are the default; in the players table you can give one child their own (for example 2D on an old tablet, or English for a guest).
 - **Class language.** On the teacher's screen (or `codezoo class new --class-lang sk`) the teacher can pick the language children's devices open in; the QR code and the shared link carry it (`&lang=sk`). A child can still switch, and the language menus show a flag before each language.
 - **Teacher's screen.** Who joined, stars per module, who is stuck (3 or more tries on an unsolved level), minutes today, a class concept report, the most common mistakes and which levels were tried and solved. "Pause everyone" shows an "Eyes on the teacher!" screen on every device and stops runs. "Today's levels" picks levels: once saved, children see only those ("Only these levels", on by default); untick it to show the picks first under "⭐ Today" with every other level after them. "New code" locks out the old code.
-- **Sharing inside the class.** After a run, a child can press "Share with the class" (and share a level from the editor). Classmates see it under "Our class" only after the teacher says yes; a child can ask the teacher to look at a share, which hides it until then. "On the projector" shows a shared program big.
-- **The class's own levels.** Add levels from the level editor on the teacher's screen ("My levels" in this browser, or the level and solution files), or with `codezoo class add-level CLASS LEVEL.json`. They are checked like `levels validate` first, then can be picked for today.
+- **Sharing inside the class.** After a run, a child can press "Share with the class". Classmates see it under "Our class" only after the teacher says yes; a child can ask the teacher to look at a share, which hides it until then. "On the projector" shows a shared program big.
+- **The class's own levels.** Add levels on the teacher's screen (the level and solution files), or with `codezoo class add-level CLASS LEVEL.json`. They are checked like `levels validate` first, then can be picked for today.
 - **Progress to and from home.** "Take my progress home" saves a child's progress to a file; at home it loads in the Grown-ups area ("Load a player from a file") or with `codezoo profile import`. "Bring my progress from home" does the reverse in a workshop. "Save the whole class to a file" (or `codezoo class export`) keeps every player.
 
 ## Offline browser version
@@ -238,7 +238,19 @@ An easier start for younger children, on the same screen as the main course. A g
 - **Natural voices.** Nothing to set up: the first time `codezoo serve` or the classroom hub starts, it fetches a Slovak and an English Piper voice (`sk_SK-lili-medium`, `en_US-ljspeech-medium`; about 126 MB, once, checked file by file) into the CodeZoo folder, in the background. That computer hands the voice to the page and the browser speaks with it itself, on any system: nothing is installed on the children's devices, and in a class the tablets get the voice from the teacher's computer, not from the internet. `codezoo voices download` fetches the voices ahead of time; `--no-voice-download` skips the fetch. The first time, a device loads the voice (about 60 MB, plus the 34 MB engine) and keeps it; meanwhile, and in browsers older than Chrome/Edge 91, Firefox 89 or Safari 16.4, the device's own voice speaks. `--device-voice` (on `serve`, `class serve` and `teacher`) keeps every device on its own voice. How to add voices and which ones: [mse_codezoo/web/voices/README.md](mse_codezoo/web/voices/README.md).
 - **Moving on.** When every cub level is solved, the Grown-ups area asks "Ready for the main course?". Nothing is said to the child, and there is no age rule.
 
+## Not in this release
+
+The first release has the Learn mode only. **Levels** (the level editor) and **Game** (game mode, below) are built but not tested enough by hand, so the pages, the offline site and the class hub don't show them. To work on them, turn them on:
+
+```bash
+CODEZOO_EXTRA_MODES=1 uv run codezoo serve --open
+```
+
+In PowerShell: `$env:CODEZOO_EXTRA_MODES = "1"` first. The same switch works for `codezoo class serve` and `codezoo build-web`.
+
 ## Make a game (game mode)
+
+[Not in this release](#not-in-this-release).
 
 The program writes the rules of a world, then you play it live with the arrow keys or the on-screen buttons. Start the local web UI:
 

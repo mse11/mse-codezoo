@@ -248,6 +248,12 @@ export class VoiceGallery {
     return make("li", { class: "voice-example" }, make("span", { class: "voice-said" }, `„${one.text}“`), hear, run);
   }
 
+  // what can be said right now; nothing at all when nothing can
+  examples(list) {
+    if (!list.length) return [];
+    return [make("h4", {}, t("Now, for example")), make("ul", { class: "voice-examples" }, ...list.map((one) => this.example(one)))];
+  }
+
   select(group) {
     this.selected = group;
     for (const node of this.list.querySelectorAll(".gallery-item")) node.classList.toggle("selected", node.dataset.key === group);
@@ -277,10 +283,7 @@ export class VoiceGallery {
       make("h4", {}, t("How to say it")),
       ways,
       ...(aliased ? [make("p", { class: "gallery-why" }, t("Words in one row mean the same: say whichever you like."))] : []),
-      make("h4", {}, t("Now, for example")),
-      examples.length
-        ? make("ul", { class: "voice-examples" }, ...examples.map((one) => this.example(one)))
-        : make("p", { class: "gallery-why" }, t("Not now: the program has no block for it yet.")),
+      ...this.examples(examples),
     ];
     if (group === "add") parts.push(...this.blockWords(now));
     this.card.replaceChildren(...parts);
@@ -312,11 +315,7 @@ export class VoiceGallery {
           make("ul", { class: "voice-map-actions" }, ...actions.map((action) => make("li", {}, wayLine(action)))),
         ),
       ),
-      make("h4", {}, t("Now, for example")),
-      examples.length
-        ? make("ul", { class: "voice-examples" }, ...examples.map((one) => this.example(one)))
-        : make("p", { class: "gallery-why" }, t("Not now: the program has no block for it yet.")),
-      make("p", { class: "gallery-why" }, t("A text can't be said: “change the text” opens it for typing.")),
+      ...this.examples(examples),
     );
   }
 

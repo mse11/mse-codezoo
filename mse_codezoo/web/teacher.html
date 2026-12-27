@@ -18,7 +18,7 @@
       <select id="lang" class="lang-select" data-i18n-label="Language"></select>
       <button id="theme" type="button" class="look-button theme-button">🌙</button>
       <button id="look" type="button" class="look-button" data-i18n-title="Settings" aria-label="Settings" data-i18n-label="Settings">⚙️</button>
-      <a href="editor.html" target="_blank" data-i18n>Level editor</a>
+      <a href="editor.html" target="_blank" data-extra-mode data-i18n>Level editor</a>
     </div>
   </header>
 
@@ -87,7 +87,7 @@
           <label class="file-button"><span data-i18n>Add a level file (with its solution file)</span>
             <input id="t-level-files" type="file" multiple accept=".json,.py,application/json,text/x-python"></label>
         </div>
-        <details>
+        <details data-extra-mode>
           <summary data-i18n>From “My levels” in this browser</summary>
           <ul id="t-library" class="t-list"></ul>
         </details>
@@ -108,7 +108,7 @@
       <div id="t-shares" class="t-shares"></div>
     </section>
 
-    <section class="t-card" aria-labelledby="t-rooms-title">
+    <section class="t-card" aria-labelledby="t-rooms-title" data-extra-mode>
       <h2 id="t-rooms-title" data-i18n>Game worlds</h2>
       <p class="hint" data-i18n>Worlds the children opened in Game mode to play together: who plays, how far they are. Close one if it gets out of hand.</p>
       <div id="t-rooms" class="t-rooms"></div>

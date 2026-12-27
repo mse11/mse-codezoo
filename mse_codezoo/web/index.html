@@ -30,8 +30,9 @@
   </div>
   <header class="bar">
     <h1 class="logo">CodeZoo</h1>
-    <!-- the three modes, the same on every page: learn with levels, make levels, make games -->
-    <nav class="modes" aria-label="Modes" data-i18n-label="Modes">
+    <!-- the three modes, the same on every page: learn with levels, make levels, make games.
+         data-extra-mode: hidden while only Learn is in the release (extras.py) -->
+    <nav class="modes" aria-label="Modes" data-i18n-label="Modes" data-extra-mode>
       <a class="mode" href="index.html" aria-current="page"><span aria-hidden="true">📚</span> <span data-i18n>Learn</span></a>
       <a class="mode" href="editor.html"><span aria-hidden="true">🛠️</span> <span data-i18n>Levels</span></a>
       <a class="mode" href="game.html"><span aria-hidden="true">🎮</span> <span data-i18n>Game</span></a>
@@ -122,12 +123,12 @@
          aria-label="Resize the stage" data-i18n-label="Resize the stage" tabindex="0"></div>
 
     <section class="pane blocks-pane" data-pane="blocks" aria-label="Blocks" data-i18n-label="Blocks">
+      <!-- the panes' names with the pictures of their switches in the top bar (pane-toggles) -->
       <div class="pane-title">
-        <button type="button" id="block-fold" class="fold-toggle" aria-expanded="true" data-i18n-title="Collapse: only the groups" data-i18n-label="Collapse: only the groups">&#x25BC;&#xFE0E;</button>
-        <span data-i18n>Blocks</span>
+        <span class="pane-name"><span aria-hidden="true">🧩</span> <span data-i18n>Blocks</span></span>
         <span class="pane-icons">
+          <button type="button" id="block-fold" class="fold-toggle" aria-expanded="true" data-i18n-title="Collapse: only the groups" data-i18n-label="Collapse: only the groups">&#x25BC;&#xFE0E;</button>
           <button type="button" class="pane-switch gallery-open" data-gallery="blocks" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
-          <button type="button" class="pane-bug bug-button" data-debug="blocks" aria-pressed="false">🐞</button>
         </span>
         <span id="block-filter" class="detail-switch block-filter" role="radiogroup" data-i18n-label="Which blocks to show" data-i18n-title="Which blocks to show">
           <span class="detail-name filter-sign" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="currentColor"/></svg></span>
@@ -142,6 +143,10 @@
           <button type="button" id="voice-gallery-open" class="pane-switch" data-i18n-title="What can I say?" aria-label="What can I say?" data-i18n-label="What can I say?">📖<span class="voice-book-mic" aria-hidden="true">🎤</span></button>
           <span id="command-answer" aria-live="polite"></span>
         </div>
+        <span class="pane-icons pane-tools">
+          <button type="button" class="pane-bug bug-button" data-debug="blocks" aria-pressed="false">🐞</button>
+          <button type="button" id="undo-blocks" class="pane-switch" data-i18n-title="Undo the last change to the blocks" aria-label="Undo the last change to the blocks" data-i18n-label="Undo the last change to the blocks" disabled>↩️</button>
+        </span>
       </div>
       <div id="blockly" class="blockly"></div>
     </section>
@@ -151,9 +156,11 @@
 
     <section class="pane code-pane" data-pane="code" aria-label="Code" data-i18n-label="Code">
       <div class="pane-title">
-        <span>Python</span>
+        <span class="pane-name"><span aria-hidden="true">🐍</span> <span>Python</span></span>
         <span class="pane-icons">
           <button type="button" class="pane-switch gallery-open" data-gallery="code" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
+        </span>
+        <span class="pane-icons pane-tools">
           <button type="button" class="pane-bug bug-button" data-debug="code" aria-pressed="false">🐞</button>
           <button type="button" id="edit-code" class="pane-switch" aria-pressed="false" data-i18n-title="let me type" aria-label="let me type" data-i18n-label="let me type">✏️</button>
         </span>
@@ -175,8 +182,8 @@
 
     <section class="pane console-pane" data-pane="console" aria-label="Console" data-i18n-label="Console">
       <div class="pane-title">
-        <span data-i18n>Console</span>
-        <span class="pane-icons">
+        <span class="pane-name"><span aria-hidden="true">🖥️</span> <span data-i18n>Console</span></span>
+        <span class="pane-icons pane-tools">
           <button type="button" class="pane-bug bug-button" data-debug="console" aria-pressed="false">🐞</button>
         </span>
       </div>

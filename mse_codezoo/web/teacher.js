@@ -317,7 +317,7 @@ function renderLevels() {
   const own = drawn.filter((details) => details.dataset.module === "mine");
   for (const details of own) details.open = true;
   $("t-modules-own").replaceChildren(...own);
-  if (!own.length) $("t-modules-own").replaceChildren(el("p", { class: "hint" }, t("None yet. Make one in the level editor, then add it here.")));
+  if (!own.length) $("t-modules-own").replaceChildren(el("p", { class: "hint" }, t("None yet. Add a level file below.")));
   levelsTicked();
   filterLevels();
 }

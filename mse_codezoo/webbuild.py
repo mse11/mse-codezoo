@@ -15,7 +15,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from mse_codezoo import __version__, voice
+from mse_codezoo import __version__, extras, voice
 from mse_codezoo.cards import cards_html
 from mse_codezoo.i18n import LANGS, use_lang
 from mse_codezoo.levels import (
@@ -83,6 +83,8 @@ def engine_zip(target: Path) -> int:
             else:
                 archive.write(path, name)
             count += 1
+        if extras.on():
+            archive.writestr(f"mse_codezoo/{extras.MARK}", "")
     return count
 
 
@@ -197,7 +199,14 @@ def build(
     config = {"pyodide": pyodide, "engine": "engine.zip", "version": __version__}
     for page in PAGES:
         path = output / page
-        path.write_text(_offline_page(path.read_text(encoding="utf-8"), config), encoding="utf-8")
+        if page in extras.PAGES and not extras.on():
+            path.write_text(extras.moved(), encoding="utf-8")  # for old links
+            continue
+        html = extras.page(path.read_text(encoding="utf-8"))
+        path.write_text(_offline_page(html, config), encoding="utf-8")
+    if not extras.on():
+        for name in extras.SCRIPTS:
+            (output / name).unlink()
 
     levels = [load_level(p) for p in level_files()]
     for animal in animal_names():  # the cards are made here once, not by a server

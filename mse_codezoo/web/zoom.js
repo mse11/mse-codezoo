@@ -154,29 +154,12 @@ export function setupBlocksZoom({ pane, workspace, startScale = 0.8 }) {
     workspace.scroll(START.x - left * workspace.scale, inside ? -row * workspace.scale : START.y - top * workspace.scale);
   };
   const zoom = (direction) => fromStart(() => workspace.zoomCenter(direction), { keepRow: true });
-  addButtons(pane.querySelector(".pane-title"), {
+  addButtons(pane.querySelector(".pane-tools"), {
     zoomOut: () => zoom(-1),
     zoomIn: () => zoom(1),
     fit: () => fromStart(() => workspace.getTopBlocks(false).length && workspace.zoomToFit()),
     fitLabel: "Fit the blocks in view",
   });
-  // The trash can sits after the pane's name, not in a corner of the blocks (style.css hides
-  // Blockly's own): a tap opens the deleted blocks, to drag one back. Deleting stays the
-  // same: drag a block back to the list on the left.
-  const trash = workspace.trashcan;
-  if (trash) {
-    const bin = button("🗑", "Deleted blocks: tap to get one back", () => {
-      if (trash.contentsIsOpen()) trash.closeFlyout();
-      else if (trash.hasContents()) trash.openFlyout();
-    });
-    bin.className = "pane-switch trash-button";
-    pane.querySelector(".pane-icons").append(bin);
-    const update = () => {
-      bin.disabled = !trash.hasContents();
-    };
-    workspace.addChangeListener(update);
-    update();
-  }
   // the title has its own zoom (all titles together), so it is left to that
   onCtrlWheel(pane, zoom, { capture: true, skip: ".pane-title" });
   window.addEventListener(RESET, () => fromStart(() => workspace.setScale(startScale)));

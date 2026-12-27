@@ -102,7 +102,17 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from mse_codezoo import __version__, concepts, gamemode, gamerooms, ir, pilot, versions, voice
+from mse_codezoo import (
+    __version__,
+    concepts,
+    extras,
+    gamemode,
+    gamerooms,
+    ir,
+    pilot,
+    versions,
+    voice,
+)
 from mse_codezoo.cards import card_for_code, card_public, cards_html
 from mse_codezoo.game import (
     attempt_from_run,
@@ -676,6 +686,8 @@ def dispatch(
 
     ``extra_levels`` are levels that aren't package files (the classroom hub's own).
     """
+    if extras.API.match(path) and not extras.on():
+        raise ApiError(HTTPStatus.NOT_FOUND, "no such API")
     if method == "GET":
         python = _python(query.get("python"))
         if path == "/api/levels":
@@ -1006,10 +1018,30 @@ class Handler(BaseHTTPRequestHandler):
             relative = relative.removeprefix("animal-art/")
             if Path(relative).suffix.lower() not in ART_SUFFIXES:
                 raise ApiError(HTTPStatus.NOT_FOUND, "not found")
+        if relative in extras.PAGES and not extras.on():
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", f"/{extras.HOME}")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         target = (root / relative).resolve()
         if not target.is_relative_to(root) or not target.is_file():
             raise ApiError(HTTPStatus.NOT_FOUND, "not found")
+        if target.suffix == ".html":
+            self._page(target)
+            return
         self._send_file(target, _content_type(target))
+
+    def _page(self, target: Path) -> None:
+        """A page: what is on it depends on the switch too (extras.py), so no copy is kept."""
+        payload = extras.page(target.read_text(encoding="utf-8")).encode("utf-8")
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", _content_type(target))
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(payload)
 
     def _plugin_file(self, relative: str) -> None:
         """A plugin's web file (plugins.py), or the list of plugins the page loads."""
