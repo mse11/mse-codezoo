@@ -192,10 +192,13 @@ For children who can't or don't want to drag blocks: they can say what to do, wi
 | `change the text` (or `change the name`) | `zmeň text` (`zmeň názov`) | For the picked line, or the current one, when it has a text or a name: then say the text, or type it. `cancel writing` (`zruš písanie`) leaves it as it was. Whole sentences only |
 | `scroll up`, `down`, `left`, `right` | `posuň hore`, `dole`, `naľavo`, `napravo` | Moves the open menu, or else the blocks, the code or the console. Whole sentences only |
 | `number 3` | `číslo 3` | In the menu mode the menus have small numbers, also inside an open menu; in the program, `show numbers` (`ukáž čísla`) puts them on every button |
+| `choose a level` | `vyber level` | Opens the level list with a number on each level, one chapter at a time. The animal, its look and the language open the same way from their numbers in the menu mode |
 | `take a break`, `listen` | `oddýchni si`, `počúvaj` | Until `listen`, nothing said is done; the microphone stays on. With whole sentences only |
 | `run`, `stop`, `help` | `spusti`, `stoj`, `pomoc` | `stop` a second time goes back to the start; `help` lists the words (word by word it is `blocks`, `bloky`) |
 
 A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for what is missing. Only blocks the level has are added; the other blocks (variables, functions and the rest) still need the palette.
+
+**Spoken answers.** CodeZoo also says aloud what it did (“step 3”). 📢 beside the answers turns that off for this browser; Sounds off silences it too. The microphone waits while CodeZoo speaks.
 
 **What the microphone is doing** stands beside the answers: 👂 Listening, 🗣️ I hear you, 💭 Thinking, ❓ Say it again, 💤 Taking a break. A tap on it starts or ends a break. What is said while an earlier sentence is still being worked out waits its turn (up to three). While the game itself is talking, only `stop` counts: it silences the game, and stops a walking animal.
 

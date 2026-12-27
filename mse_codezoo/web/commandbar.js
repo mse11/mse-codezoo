@@ -4,6 +4,7 @@
 import { MODES, createCommands, modeWord, modesOf, riskOf, wordFor } from "./commands.js";
 import { animalSounds } from "./fun.js";
 import { lang, t } from "./i18n.js";
+import { listOpen } from "./listpicker.js";
 import { isSpeaking, lastSaid, speak, stopSpeaking } from "./speech.js";
 import { VoiceGallery } from "./voice-gallery.js";
 
@@ -45,13 +46,49 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     tell({ ok: true, text: "" });
   });
 
+  // Spoken answers: what was done, said aloud too ("krok 3"), for a child who can't read the
+  // answer. On from the start; 📢 in the bar turns them off, for this browser. While the game
+  // speaks the microphone waits, so they are short and nothing is said twice.
+  const ALOUD_KEY = "codezoo.voice-answers";
+  let aloud = true;
+  try {
+    aloud = localStorage.getItem(ALOUD_KEY) !== "false";
+  } catch {
+    // storage blocked: on
+  }
+  // these speak themselves, or the animal does
+  const SPEAKS_ITSELF = ["hint", "goal", "run", "stepOnce"];
+  const soundsOn = () => document.documentElement.dataset.sounds !== "false"; // Sounds off: all quiet
+  const sayAloud = (text) => (text && aloud && wanted && soundsOn() ? speak(text, { force: true }) : speak(text));
+  const aloudButton = $("voice-answers");
+  function showAloud() {
+    aloudButton.setAttribute("aria-pressed", String(aloud));
+    aloudButton.title = t(aloud ? "Spoken answers: on" : "Spoken answers: off");
+    aloudButton.setAttribute("aria-label", aloudButton.title);
+  }
+  aloudButton.addEventListener("click", () => {
+    aloud = !aloud;
+    try {
+      localStorage.setItem(ALOUD_KEY, String(aloud));
+    } catch {
+      // storage blocked: for this visit
+    }
+    showAloud();
+    if (!aloud) stopSpeaking();
+    const text = t(aloud ? "I will say the answers aloud." : "I will only write the answers.");
+    tell({ ok: true, text });
+    if (aloud) sayAloud(text);
+  });
+  window.addEventListener("codezoo-lang", showAloud);
+  showAloud();
+
   function tell({ ok, text, quiet = false }) {
     misplaced = false;
     closeChoices();
     $("command-answer").textContent = text;
     $("command-answer").title = text; // the whole of it, when the row cuts it short
     $("command-answer").className = ok ? "ok" : "err";
-    if (!ok && !quiet) speak(text); // only with Read aloud on, for a child who can't read it
+    if (!ok && !quiet) sayAloud(text); // for a child who can't read it
   }
   // one after the other, each with the numbers the one before has left
   function say(ids) {
@@ -63,6 +100,8 @@ export function setupCommandBar({ editor, runner, page, settled }) {
         if (!answer.ok) break;
       }
       if (answer) tell(answer);
+      // `spoken`: a shorter way to say it
+      if (answer?.ok && !SPEAKS_ITSELF.includes(ids[0]) && !runner.playing()) sayAloud(answer.spoken ?? answer.text);
       await settled();
       return answer;
     }).catch((error) => {
@@ -83,9 +122,10 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     placeHints();
     numberMenus();
   }
-  // in the menu mode the menus have small numbers, to say instead of their names
+  // in the menu mode the menus have small numbers, to say instead of their names; an open list
+  // of choices (listpicker.js) has them in every mode, or nothing in it could be picked
   function numberMenus() {
-    page.numbers.small(wanted && commands.mode() === "menu");
+    page.numbers.small(wanted && (commands.mode() === "menu" || listOpen()));
   }
   // For the dimmed part, a bubble with the word that switches to it ("Povedz „mode menu“"); a tap
   // on the bubble switches too. Both sit at one place, on the top bar's bottom edge (style.css),
@@ -142,7 +182,10 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     allowed: () => commands.allowed(),
     // whole sentences that make sense now, in the voice mode ({all: true}: in every mode):
     // [{text, ids, modes}]; one heard is said as a whole
-    sentences: (options) => commands.sentences(lang(), options),
+    sentences(options) {
+      numberMenus(); // a list may have closed a moment ago, its "close" event still to come
+      return commands.sentences(lang(), options);
+    },
     // A sentence picked in the gallery (deliberate: one of another mode switches to it
     // first, and says so), or heard and for the mode now (a heard one of another mode: elsewhere)
     async saySentence(ids) {
@@ -175,6 +218,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
       closeChoices();
       $("command-answer").textContent = "";
     },
+    numberMenus,
     // for plugins
     show(on) {
       wanted = on;
@@ -192,7 +236,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     offer(choices, { onPick = null, onDrop = () => {}, quiet = false } = {}) {
       const answer = $("command-answer");
       // read aloud (with Read aloud on) for a child who can't read the buttons
-      if (!quiet) speak(`${t("Which number?")} ${choices.map((one, i) => `${i + 1}: ${one.text}`).join(", ")}`);
+      if (aloud || !quiet) sayAloud(`${t("Which number?")} ${choices.map((one, i) => `${i + 1}: ${one.text}`).join(", ")}`);
       answer.className = "err";
       answer.title = "";
       answer.textContent = t("Which number?");

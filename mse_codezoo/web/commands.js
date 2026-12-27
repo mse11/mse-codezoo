@@ -141,7 +141,7 @@ const GROUP_OF = {
   insert: "whole", change: "whole", move: "whole", delete: "whole", goto: "place", else: "place", inside: "place", outside: "place",
   run: "run", stop: "run", stepOnce: "run", reset: "run", faster: "run", slower: "run",
   showNumbers: "numbers", hideNumbers: "numbers", press: "numbers", close: "numbers", mode: "modes", openMenu: "menus",
-  nextLevel: "around", previousLevel: "around", showCode: "around", hideCode: "around", showConsole: "around", hideConsole: "around",
+  nextLevel: "around", previousLevel: "around", chooseLevel: "around", showCode: "around", hideCode: "around", showConsole: "around", hideConsole: "around",
   scrollUp: "scroll", scrollDown: "scroll", scrollLeft: "scroll", scrollRight: "scroll",
   rest: "break", wake: "break",
   undo: "help", redo: "help", blocks: "help", hint: "help", goal: "help",
@@ -200,6 +200,7 @@ const isNumber = (id) => /^\d+$/.test(id);
 // page: {level(by): its name or null, hasLevel(by), pane(name, on), paneShown(name): true, false, or null when the
 //        class doesn't have it, numbers: numbers.js (shown(), count(), show(), hide(), press(n): its name or null,
 //        canClose(), close(): the open menu or dialog), hasMenu(key), openMenu(key),
+//        chooseLevel(): opens the level list, false when it can't,
 //        scroll(x, y): false when there is no more that way}
 // onMode(mode): the voice mode changed (commandbar.js dims the rest of the page)
 // breaks(): {can(), resting(), set(on)} of a plugin that can take a break from listening, or null
@@ -475,7 +476,7 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
         if (!editor.editText?.(aim().first)) return no(t("There is no text to change there."));
         if (!cancelWriting()) return yes(t("Type the text, then press Enter."));
         open = { name: "text", id: aim().first };
-        return yes(t("Say the text, or type it and press Enter. To leave it, say “{word}”.", { word: cancelWriting() }));
+        return { ...yes(t("Say the text, or type it and press Enter. To leave it, say “{word}”.", { word: cancelWriting() })), spoken: t("Say the text.") };
       case "dropPicked": {
         if (!asked) return no(t("Pick a line first: say “line” and its number."));
         const { first, last, name } = asked;
@@ -521,6 +522,8 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
         const name = page?.level(id === "nextLevel" ? 1 : -1);
         return name ? yes(t("Level: {name}", { name })) : no(t("There is no level there."));
       }
+      case "chooseLevel":
+        return page?.chooseLevel?.() ? yes(t("Say the number of a level.")) : no(t("That can't be done now."));
       case "showCode":
       case "hideCode":
       case "showConsole":
@@ -639,6 +642,7 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
           .filter(([, id]) => {
             if (id === "nextLevel" || id === "previousLevel") return Boolean(page?.hasLevel(id === "nextLevel" ? 1 : -1));
             if (id in PANES) return page?.paneShown(PANES[id][0]) === !PANES[id][1]; // shown can hide, hidden can show
+            if (id === "chooseLevel") return Boolean(page?.chooseLevel);
             if (id in SCROLLS) return Boolean(page?.scroll);
             if (id === "hint") return Boolean(page?.hasHint?.());
             return true;
@@ -733,8 +737,8 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
         for (const [key, words] of menus) for (const name of words) out.push({ text: form.replace("{menu}", name), ids: ["openMenu", key], group: "menus", form });
       }
       out.push(...pageSentences());
-      // the menu mode's small numbers, beside everything else that can be said
-      if (numbers && mode === "menu") out.push(...presses());
+      // the small numbers (the menu mode's, or an open list's), beside everything else that can be said
+      if (numbers) out.push(...presses());
       if (numbers) out.push(...numbered.show.map((text) => ({ text, ids: ["showNumbers"], group: "numbers", form: text })));
       // an open menu or dialog closes by voice, with or without numbers
       if (numbers?.canClose()) out.push(...numbered.close.map((text) => ({ text, ids: ["close"], group: "numbers", form: text })));

@@ -19,7 +19,7 @@ const KINDS = {
   whole: ["📜", "In one sentence", "The line and what to do with it, said at once: “vymaž riadok 3”, “na riadku 2 zmeň na 4”, “presuň 2 za 5”. Longer, so heard less surely than two short sentences."],
   place: ["🧭", "Where the next block goes", "Moves the mark: after a block, inside one, out of one, or into “else”."],
   run: ["▶️", "Run and stop", "Runs the program, step by step too, faster or slower; stops the animal, or puts it back at the start."],
-  around: ["🗺️", "Levels and panes", "Goes to the next or the previous level, and shows or hides the Python and Console panes."],
+  around: ["🗺️", "Levels and panes", "Goes to the next or the previous level, or opens the list of levels to pick one by its number, and shows or hides the Python and Console panes."],
   menus: ["📋", "Open a menu", "Opens a menu of the top bar by its name. In this mode the menus also have small numbers: say “number” and the number, there and inside the menu."],
   modes: ["🎛️", "Voice modes", "Says what your sentences are for: the program (building and running it) or the menu in the top bar. The other part gets darker, and what you say for it isn't done: say its name first. Stop, undo, close, the numbers and the names work everywhere."],
   numbers: ["🔢", "Numbers on the buttons", "Puts a number on every button you can see; say a number and that button is pressed. Works for every button, also those with no sentence of their own."],

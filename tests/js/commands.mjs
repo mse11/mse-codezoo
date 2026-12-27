@@ -103,6 +103,7 @@ function pretend(keys = ["step", "turn_left", "grab", "for_range"], { cancel = n
   return { commands, say, log, program: () => rows.map((row) => editor.describe(row.id)) };
 }
 
+const { chaptersOf } = await import(pathToFileURL(path.join(web, "listpicker.js")).href);
 const out = { ids: [...COMMANDS, ...NUMBERS], adds: { ...ADDS, ...QUESTIONS, not: "not", else: "if_else" }, words: WORDS };
 out.map = languageMap("sk");
 out.risk = Object.fromEntries(
@@ -130,6 +131,7 @@ out.risk = Object.fromEntries(
     writer.stopWriting();
     steps.push(writer.writing());
     tell("textPicked", "step"); // a command instead: the text is let go
+    out.chapters = chaptersOf(["m01-l02", "m01-l01", "m01-l02", "m02-l04b", "cub-loops-l01", ""].map((value) => ({ value }))).map(({ key, options }) => [key, options.map((one) => one.value)]);
     out.writing = [...steps, writer.writing(), now()];
     const none = pretend(["say"]);
     none.say("say");
@@ -370,6 +372,9 @@ out.risk = Object.fromEntries(
   menu = false;
   small = false;
   commands.setMode("code");
+  page.chooseLevel = () => true;
+  page_.chooseLevel = [all().filter((one) => one.ids[0] === "chooseLevel").map((one) => one.text), commands.say("chooseLevel").text, ((page.chooseLevel = () => false), commands.say("chooseLevel").ok)];
+  delete page.chooseLevel;
   page_.scroll = [commands.say("scrollDown").text, commands.say("scrollLeft").ok, commands.say("scrollUp"), scrolled, all().filter((one) => one.group === "scroll").map((one) => one.text)];
   // "prehraj nápovedu" in every mode: the hints one by one, then the last one again
   commands.setMode("menu");

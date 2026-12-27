@@ -1291,6 +1291,13 @@ html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, 
 .picture-grid .picture-group:first-child { margin-top: 0; }
 /* the dialogs that pick a picture are wide enough for a habitat on one row, its name on the
    left, so every animal shows without scrolling (not on narrow screens or with big targets) */
+/* a drop-down list opened by voice, its choices as buttons (listpicker.js) */
+.list-picker { width: min(60rem, calc(100vw - 32px)); }
+.list-picker-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; margin-top: 0.8rem; }
+.list-picker-body h3 { grid-column: 1 / -1; margin: 0.4rem 0 -0.2rem; font-size: 0.95rem; }
+.list-picker-body button { text-align: left; min-height: 2.6rem; }
+.list-picker-body button[aria-pressed="true"] { outline: 3px solid var(--accent); }
+.list-picker-up { grid-column: 1 / -1; }
 .dialog-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .dialog-top [hidden] { display: none; }
 #player-dialog, #join-dialog { width: min(56rem, calc(100vw - 32px)); }

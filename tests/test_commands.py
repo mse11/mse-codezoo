@@ -399,6 +399,17 @@ def test_the_menu_mode_has_small_numbers_by_itself(result):
     assert small["pressed"] == ["Which number?", "Pressed: Zvuky a hlasy"]
 
 
+def test_a_level_is_picked_from_a_numbered_list(result):
+    said, answer, busy = result["page"]["chooseLevel"]
+    assert said == ["vyber level"] and answer == "Say the number of a level." and busy is False
+    # a chapter at a time; a level that is also in "Today" is there once
+    assert result["chapters"] == [
+        ["m01", ["m01-l02", "m01-l01"]],
+        ["m02", ["m02-l04b"]],
+        ["cub-loops", ["cub-loops-l01"]],
+    ]
+
+
 def test_the_view_is_moved_by_voice(result):
     down, left, up, scrolled, offered = result["page"]["scroll"]
     assert down == "Moved the view." and left

@@ -3,12 +3,13 @@
 // voice (commands.js), so every button can be reached, also the ones with no sentence of their
 // own. With a menu or a dialog open, only its buttons get numbers; what is marked data-no-voice
 // (the grown-ups' area) never gets one. In the menu mode they are there by themselves, small
-// (small()): a menu is quicker said by its number than by its name.
+// (small()): a menu is quicker said by its number than by its name. A drop-down list has a number
+// too: it opens as numbered choices (listpicker.js).
 
 export const MOST = 60; // numbers said in sentences go up to this
 
 // what can be pressed: buttons, links, check boxes and the like
-const PRESSABLE = 'button, a[href], summary, input[type="checkbox"], input[type="radio"], [role="button"], [role="switch"], [role="radio"], [role="tab"]';
+const PRESSABLE = 'button, select, a[href], summary, input[type="checkbox"], input[type="radio"], [role="button"], [role="switch"], [role="radio"], [role="tab"]';
 
 function visible(node) {
   if (node.disabled || node.closest("[hidden], [inert], [data-no-voice], .voice-numbers")) return false;
@@ -30,7 +31,8 @@ function opened() {
 }
 
 // roots(): the parts of the page that get numbers (default: all of it)
-export function createNumbers({ roots = () => [document.body] } = {}) {
+// openList(select): opens a drop-down list's choices as buttons
+export function createNumbers({ roots = () => [document.body], openList = () => {} } = {}) {
   let on = false; // asked for: "ukáž čísla"
   let small = false; // there by themselves, in the menu mode
   let targets = [];
@@ -116,9 +118,10 @@ export function createNumbers({ roots = () => [document.body] } = {}) {
       const node = targets[n - 1];
       if (!node || !node.isConnected) return null;
       // its name, without what a label adds after a colon ("Sounds and voices: Sounds on")
-      const name = (node.getAttribute("aria-label") || node.title || node.textContent || "").split(":")[0].trim().replace(/\s+/g, " ").slice(0, 40);
+      const name = (node.dataset.said || node.getAttribute("aria-label") || node.title || node.textContent || "").split(":")[0].trim().replace(/\s+/g, " ").slice(0, 40);
       node.focus?.();
-      node.click();
+      if (node.tagName === "SELECT") openList(node);
+      else node.click();
       setTimeout(() => (on || small) && draw(), 250); // what it opened gets numbers now
       return name || String(n);
     },

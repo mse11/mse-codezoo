@@ -103,6 +103,7 @@ export const PHRASES = [
   {"action":"page slower","en":["slower"],"sk":["pomalšie"]},
   {"action":"page nextLevel","en":["next level"],"sk":["ďalší level"]},
   {"action":"page previousLevel","en":["previous level"],"sk":["predchádzajúci level"]},
+  {"action":"page chooseLevel","en":["choose a level"],"sk":["vyber level"]},
   {"action":"page showCode","en":["show python"],"sk":["ukáž python"]},
   {"action":"page hideCode","en":["hide python"],"sk":["skry python"]},
   {"action":"page showConsole","en":["show console"],"sk":["ukáž konzolu"]},

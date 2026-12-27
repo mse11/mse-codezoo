@@ -16,6 +16,7 @@ import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
 import { Gallery } from "./gallery.js";
 import { fillIcons, icon } from "./icons.js";
 import { deviceLang, fillLangSelect, initialLang, lang, setLang, t, translatePage, urlLang } from "./i18n.js";
+import { openList } from "./listpicker.js";
 import { createNumbers } from "./numbers.js";
 import { setupPaneToggles, setupSplitters } from "./layout.js";
 import { lockLook, openLook, reducedMotion, setupStageButton, setupThemeButton } from "./look.js";
@@ -206,7 +207,9 @@ const commandBar = setupCommandBar({
   // the level list and the pane toggles, by voice (commands.js PAGE)
   page: {
     // "ukáž čísla": every button by its number (numbers.js), in the part the voice mode is for
-    numbers: createNumbers({ roots: () => MODE_AREAS[commandBar.mode()].flatMap((area) => [...document.querySelectorAll(area)]) }),
+    numbers: createNumbers({ roots: () => MODE_AREAS[commandBar.mode()].flatMap((area) => [...document.querySelectorAll(area)]), openList: (select) => openList(select, { onToggle: () => commandBar.numberMenus() }) }),
+    // "vyber level": the level list, as numbered choices
+    chooseLevel: () => !state.playing && openList($("level-select"), { onToggle: () => commandBar.numberMenus() }),
     // "prehraj nápovedu": the next hint, shown and read aloud even with Read aloud off (a child
     // who asks by voice may not read it)
     hasHint: () => Boolean(state.level?.hints?.length),
