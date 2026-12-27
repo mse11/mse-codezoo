@@ -1,6 +1,6 @@
 // Whisper's tokenizer (byte-level BPE, as GPT-2's), enough to turn the allowed sentences into
 // tokens: the text is split into words, each word's bytes are merged by the tokenizer's rules,
-// and each piece is looked up. Reads the tokenizer.json the model comes with.
+// and each piece is looked up; and back, for a text said freely. Reads the tokenizer.json the model comes with.
 
 // GPT-2's split: a word goes with the space before it
 const SPLIT = /'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
@@ -17,12 +17,15 @@ const BYTE = (() => {
   return map;
 })();
 
-// tokenizer: the parsed tokenizer.json -> {encode(text) -> token ids, special: {name: id}}
+// tokenizer: the parsed tokenizer.json -> {encode(text) -> token ids, decode(ids) -> text,
+// special: {name: id}}
 export function createTokenizer(tokenizer) {
   const { vocab, merges } = tokenizer.model;
   const rank = new Map();
   merges.forEach((merge, i) => rank.set(Array.isArray(merge) ? merge.join(" ") : merge, i));
   const special = Object.fromEntries(tokenizer.added_tokens.map((t) => [t.content, t.id]));
+  const byteOf = new Map(BYTE.map((c, b) => [c, b]));
+  let pieces = null; // id -> piece, made when it is first needed
   const known = new Map(); // a word's tokens, worked out once
 
   function word(piece) {
@@ -59,6 +62,13 @@ export function createTokenizer(tokenizer) {
 
   return {
     special,
+    // special tokens have no text and are left out
+    decode(ids) {
+      pieces ??= new Map(Object.entries(vocab).map(([piece, id]) => [id, piece]));
+      const skip = new Set(Object.values(special));
+      const bytes = ids.filter((id) => !skip.has(id)).flatMap((id) => [...(pieces.get(id) || "")].map((c) => byteOf.get(c)));
+      return new TextDecoder().decode(Uint8Array.from(bytes));
+    },
     encode: (text) => [...text.matchAll(SPLIT)].flatMap(([piece]) => word(piece)),
   };
 }

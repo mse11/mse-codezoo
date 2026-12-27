@@ -49,6 +49,8 @@
       <span class="player-pick">
         <button id="player" type="button" class="player" aria-label="Change player">🐾 Who's playing?</button>
         <select id="animal-select" class="animal-select" data-i18n-label="Choose an animal"></select>
+        <!-- the animal's look, when it has more than one (breeds.js) -->
+        <select id="breed-select" class="animal-select breed-select" data-i18n-label="Choose a look" hidden></select>
         <!-- hear the chosen animal's voice (fun.js setupAnimalVoiceButton) -->
         <button id="animal-voice" type="button" class="look-button sound-button animal-voice"></button>
       </span>
@@ -209,7 +211,11 @@
   <dialog id="voice-gallery" class="dialog block-gallery voice-gallery"></dialog>
 
   <dialog id="player-dialog" class="dialog" aria-labelledby="player-title">
-    <h2 id="player-title" data-i18n>Who's playing?</h2>
+    <div class="dialog-top">
+      <h2 id="player-title" data-i18n>Who's playing?</h2>
+      <!-- back to the game with the same player; hidden while nobody is picked yet (players.js) -->
+      <button id="player-close" type="button" hidden>✕ <span data-i18n>Close</span></button>
+    </div>
     <div id="player-list" class="picture-grid"></div>
     <!-- a player's own picture, changed without making a new player (the ✏️ on a player) -->
     <section id="change-picture" class="new-player" hidden>

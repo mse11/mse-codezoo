@@ -1091,6 +1091,8 @@ button.menu-open {
 .player-pick { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 0.6rem; overflow: hidden; }
 .player-pick > .player, .player-pick > .animal-select { border: 0; border-radius: 0; margin: 0; }
 .player-pick > .animal-select { border-left: 1px solid var(--border); font-size: 1rem; }
+/* the animal's look: only on the 3D stage (2D draws every horse as the same emoji) */
+.breed-select[hidden], body:not(:has(.stage-3d)) .breed-select { display: none; }
 /* the Game page has no player button: the animal comes first in its frame */
 .player-pick > .animal-select:first-child { border-left: 0; }
 .player-pick > .animal-voice { border: 0; border-left: 1px solid var(--border); border-radius: 0; margin: 0; padding: 0 0.45rem; }
@@ -1237,6 +1239,8 @@ html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, 
   position: absolute; min-width: 1.4em; padding: 0 0.3em; border-radius: 999px; box-sizing: border-box;
   background: #ffd43b; color: #1b1b1b; border: 2px solid #1b1b1b; font: 700 0.8rem/1.3 system-ui, sans-serif; text-align: center;
 }
+/* the ones the menu mode has by itself */
+.voice-numbers.small .voice-number { min-width: 1.3em; padding: 0 0.2em; border-width: 1px; font-size: 0.68rem; }
 /* its picture: the block gallery's 📖 with a small 🎤 on its corner */
 .voice-book, #voice-gallery-open { position: relative; display: inline-block; }
 .voice-book-mic { position: absolute; right: -0.35em; bottom: -0.2em; font-size: 0.6em; line-height: 1; }
@@ -1287,6 +1291,8 @@ html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, 
 .picture-grid .picture-group:first-child { margin-top: 0; }
 /* the dialogs that pick a picture are wide enough for a habitat on one row, its name on the
    left, so every animal shows without scrolling (not on narrow screens or with big targets) */
+.dialog-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.dialog-top [hidden] { display: none; }
 #player-dialog, #join-dialog { width: min(56rem, calc(100vw - 32px)); }
 @media (min-width: 58rem) {
   html:not([data-targets="true"]) .picture-grid.small.grouped {

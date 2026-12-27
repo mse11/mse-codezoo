@@ -9,7 +9,9 @@ const ANGLE = { north: Math.PI, east: Math.PI / 2, south: 0, west: -Math.PI / 2 
 const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 import { animationExporter } from "./anim-export.js";
 import { ART, rememberArt } from "./art.js";
+import { breedOf } from "./breeds.js";
 import { MORE_ANIMALS, makeMoreAnimal } from "./models-more.js";
+import { makePony } from "./pony-models.js";
 import { blinkAmount, frames, idleMotion, motionOf, settle, stepPose } from "./motion.js";
 import { EMOJI as ITEM_EMOJI, missBubble } from "./stage.js";
 import { graphics, lowerGraphics } from "./look.js";
@@ -291,15 +293,35 @@ function idleLife(animal, t, still = true) {
   }
   for (const wing of wings || []) wing.rotation.z = wing.userData.side * Math.sin(t * 28) * 0.45;
   (wiggle || []).forEach((arm, i) => (arm.rotation.z = Math.sin(t * 2.5 * motion.idleFreqMultiplier + i) * 0.08));
+  if (animal.userData.folding) foldWings(animal, t);
   if (tail) tail.rotation.y = idle.tail + (tail.userData.extra || 0);
   if (float) float.position.y = 0.08 + Math.sin(t * 2 + animal.id) * 0.04; // a ghost hovers
 }
 
+// Wings along the sides (the barn owl horse): shut while it stands, with a small shuffle now
+// and then; they swing out and beat while it moves.
+function foldWings(animal, t) {
+  const now = animal.position;
+  const state = (animal.userData.fold ??= { t, at: now.clone(), open: 0, until: 0 });
+  if (state.at.distanceTo(now) > 0.0005) state.until = t + 0.2; // stay open between two steps
+  state.at.copy(now);
+  state.open += ((t < state.until ? 1 : 0) - state.open) * (1 - Math.exp(-Math.max(0, t - state.t) * 9));
+  state.t = t;
+  const shuffle = Math.max(0, Math.sin(t * 0.6)) ** 12 * Math.sin(t * 14) * 0.05;
+  for (const wing of animal.userData.folding) {
+    const out = -wing.userData.side;
+    wing.rotation.y = out * (-0.1 + state.open * 1.2);
+    wing.rotation.x = shuffle + state.open * (0.25 + Math.sin(t * 11) * 0.35);
+  }
+}
+
 // The other animals share the monkey's shape idea: a body, a head group that can nod, feet.
 // an animal model with how it moves (motion.js): heavy, agile, tall or small
+// `breed`: another look of the animal (breeds.js), "" for its own
 let animalCount = 0;
-function makeAnimal(kind) {
-  const model = buildAnimal(kind);
+function makeAnimal(kind, breed = "") {
+  const pony = breed && !ART.has(kind) ? makePony(breed, { THREE, soft, seg, cartoon, cuteFace }) : null;
+  const model = pony || buildAnimal(kind);
   model.userData.motion = motionOf(kind);
   model.userData.seed = animalCount++ % 9; // animals side by side don't breathe in step
   return model;
@@ -2253,7 +2275,8 @@ export class Stage3D {
       flag.position.set(x, 0, y);
       board.add(flag);
     }
-    this.monkey = makeAnimal(pack.id);
+    this.breed = breedOf(pack.id);
+    this.monkey = makeAnimal(pack.id, this.breed);
     board.add(this.monkey);
     this.scene.add(board);
     this.board = board;
@@ -2319,7 +2342,8 @@ export class Stage3D {
     };
     const smiling = Boolean(this.grin) || Boolean(this.monkey.userData.happy);
     this.grin = null;
-    this.monkey = swap(this.monkey, makeAnimal(this.level.pack.id));
+    this.breed = breedOf(this.level.pack.id);
+    this.monkey = swap(this.monkey, makeAnimal(this.level.pack.id, this.breed));
     if (this.turnedToUs) this.monkey.userData.head.rotation.x = -(this.lookUp || 0); // still looking up at us
     if (smiling) this.smile();
     for (const [key, item] of this.items) {
@@ -2566,6 +2590,8 @@ export class Stage3D {
         tween.done();
       }
     }
+    // another look picked (breeds.js): put on once the animal stands still
+    if (this.monkey && this.tweens.size === 0 && breedOf(this.level.pack.id) !== this.breed) this.restyle();
     if (this.monkey && !reducedMotion.matches) {
       const t = this.clock.getElapsedTime();
       idleLife(this.monkey, t, this.tweens.size === 0);

@@ -140,6 +140,7 @@ export class Players {
     this.playerDialog.addEventListener("cancel", (event) => {
       if (!this.chosen) event.preventDefault(); // someone has to be picked first
     });
+    $("player-close").addEventListener("click", () => this.playerDialog.close());
     this.goodbyeDialog.addEventListener("cancel", (event) => event.preventDefault());
     $("new-player").addEventListener("submit", (event) => {
       event.preventDefault();
@@ -261,6 +262,7 @@ export class Players {
     // unticked, also under `serve --cub`: that run is Cub mode for everyone anyway, and a
     // ticked box would keep a new player in Cub mode for good
     $("new-cub").checked = false;
+    $("player-close").hidden = !this.chosen;
     this.playerDialog.showModal();
     if (!data.profiles.length) $("new-name").focus();
   }

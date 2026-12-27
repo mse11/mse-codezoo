@@ -202,6 +202,19 @@ def test_sentences_become_tokens_as_whisper_writes_them(browser):
     assert browser["special"] == 7
 
 
+def test_a_free_text_is_read_back_and_tidied(browser):
+    assert browser["read"] == " Krok 3 krok."  # the end token has no text
+    assert browser["tidy"] == [
+        "Dobré ráno",
+        "zlatý kľúč",  # the model says a short text again and again
+        "vlaty kľúč",
+        "Ako sa máš?",
+        "hop hop",  # meant
+        "pozor, strom",
+        "",
+    ]
+
+
 def test_the_tree_holds_every_sentence_once(browser):
     assert browser["tree"] == {"first": 2, "ends": 3, "meanings": ["a", "b"]}
 

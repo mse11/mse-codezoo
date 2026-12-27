@@ -2,7 +2,8 @@
 // part of the page the voice mode is for (roots), and saying a number presses that button. For
 // voice (commands.js), so every button can be reached, also the ones with no sentence of their
 // own. With a menu or a dialog open, only its buttons get numbers; what is marked data-no-voice
-// (the grown-ups' area) never gets one.
+// (the grown-ups' area) never gets one. In the menu mode they are there by themselves, small
+// (small()): a menu is quicker said by its number than by its name.
 
 export const MOST = 60; // numbers said in sentences go up to this
 
@@ -30,7 +31,8 @@ function opened() {
 
 // roots(): the parts of the page that get numbers (default: all of it)
 export function createNumbers({ roots = () => [document.body] } = {}) {
-  let on = false;
+  let on = false; // asked for: "ukáž čísla"
+  let small = false; // there by themselves, in the menu mode
   let targets = [];
   let timer = 0;
   const layer = document.createElement("div");
@@ -57,47 +59,67 @@ export function createNumbers({ roots = () => [document.body] } = {}) {
     );
   }
 
+  // on the page while they are asked for or the mode has them; follows menus and panes
+  function update() {
+    layer.classList.toggle("small", !on);
+    clearInterval(timer);
+    if (on || small) {
+      draw();
+      timer = setInterval(draw, 700);
+    } else {
+      layer.remove();
+      targets = [];
+    }
+  }
+
   const numbers = {
+    // asked for by voice, not the small ones
     shown: () => on,
+    small(show) {
+      if (small === show) return;
+      small = show;
+      update();
+    },
     // how many there are now (redrawn first: the page may have changed)
     count() {
-      if (on) draw();
+      if (on || small) draw();
       return targets.length;
     },
     show() {
       on = true;
-      draw();
-      clearInterval(timer);
-      timer = setInterval(draw, 700); // menus open, panes move: the numbers follow
+      update();
       return true;
     },
     hide() {
       if (!on) return false;
       on = false;
-      clearInterval(timer);
-      layer.remove();
-      targets = [];
+      update();
       return true;
     },
+    place: opened, // the open menu or dialog, or null
     // a menu or a dialog is open: "zavri" closes it
     canClose: () => Boolean(opened()),
     close() {
       const place = opened();
       if (!place) return false;
       if (place.matches("[popover]")) place.hidePopover();
-      else place.close();
-      if (on) setTimeout(draw, 100);
+      else {
+        // as Esc does: a dialog that has to stay (the teacher's pause, nobody picked yet) says no
+        if (!place.dispatchEvent(new Event("cancel", { cancelable: true }))) return false;
+        place.close();
+      }
+      if (on || small) setTimeout(draw, 100);
       return true;
     },
     // presses the button with this number; gives its name, or null
     press(n) {
       const node = targets[n - 1];
-      if (!on || !node || !node.isConnected) return null;
+      if (!node || !node.isConnected) return null;
       // its name, without what a label adds after a colon ("Sounds and voices: Sounds on")
       const name = (node.getAttribute("aria-label") || node.title || node.textContent || "").split(":")[0].trim().replace(/\s+/g, " ").slice(0, 40);
       node.focus?.();
       node.click();
-      setTimeout(draw, 250); // what it opened gets numbers now
+      setTimeout(() => (on || small) && draw(), 250); // what it opened gets numbers now
       return name || String(n);
     },
   };

@@ -26,6 +26,29 @@ export const UNSURE = 1;
 // harm when it is wrong and that noise and talk don't come near ("mode menu").
 const CLEAR = { sk: { fit: -2.8, quiet: -11.8, noisy: -1.5, easy: -4.5 }, en: { fit: -2, quiet: -1, noisy: -2 } };
 
+// Whisper's free text as a child meant it: the model often says a short text again and again
+// ("zlatý kľúč; zlatý kľúč; zlatý k"), and ends it like a sentence
+export function tidyText(text) {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const plain = words.map((word) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""));
+  let end = words.length;
+  for (let size = 1; size <= words.length / 2; size++) {
+    // one word again may be meant ("hop hop"); five times isn't
+    if (words.length < size * (size === 1 ? 5 : 2)) continue;
+    const rest = plain.slice(size);
+    const same = rest.filter((word, i) => word === plain[i % size] || (i === rest.length - 1 && word && plain[i % size].startsWith(word))).length;
+    if (same < rest.length * 0.7) continue;
+    end = size;
+    break;
+  }
+  return words.slice(0, end).join(" ").replace(/;/g, ",").replace(/[\s.,:]+$/, "");
+}
+// "never mind" fits the sound at least so well, a text said never came near it (-3.2 at best;
+// computer voices, Slovak)
+const CANCEL = -2.2;
+// a freely said text less likely than this (the average token's log-probability) wasn't one
+const FREE = -1.2;
+
 // -> "noise", "unclear" (speech, but no allowed sentence) or "sentence"
 export function whatWasHeard(language, { meaning, fit, quiet, easy = false }) {
   const limit = CLEAR[language] || CLEAR.en;
@@ -97,6 +120,21 @@ export function createSentences({ language }) {
       lastKey = key;
       const { meaning, text, margin, fit, quiet, top, ms, threads } = got;
       return { heard: whatWasHeard(language, { ...got, easy: allowed.some((one) => one.easy && one.meaning === meaning) }), meaning, text, margin, fit, quiet, top, ms, threads };
+    },
+    // What was said, freely, for a text or a name: {heard: "speech", "cancel" (one of the
+    // sentences in `cancel`) or "noise", text, fit, quiet}. Phrases come out well, single words
+    // often not: whoever asked should see the text and be able to say it again.
+    async dictate(sound, { cancel = [] } = {}) {
+      if (cancel.length) {
+        const got = await api.choose(sound, cancel.map((text) => ({ text, meaning: text })));
+        if (got.fit > CANCEL) return { ...got, heard: "cancel" };
+      }
+      const samples = Float32Array.from(sound);
+      const got = await ask({ type: "dictate", sound: samples }, [samples.buffer]);
+      const text = tidyText(got.text);
+      const { fit, quiet, ms } = got;
+      // a hiss comes out as one letter
+      return { heard: text.length > 1 && fit > FREE ? "speech" : "noise", text, fit, quiet, ms };
     },
     close() {
       worker?.terminate();

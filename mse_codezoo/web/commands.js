@@ -120,17 +120,19 @@ const MODE_NAMES = table("mode");
 export const modeWord = (lang, mode) => (MODE_NAMES[lang] || MODE_NAMES.en)[mode][0];
 // taking a break from listening, and ending it: for a plugin that listens (its breaks())
 const BREAKS = table("voice");
-const EVERY_MODE = ["rest", "wake", "stop", "undo", "redo", "close", "mode", "showNumbers", "hideNumbers", "press", "hint", "goal"];
+const EVERY_MODE = ["rest", "wake", "stop", "undo", "redo", "close", "mode", "showNumbers", "hideNumbers", "press", "hint", "goal", "scrollUp", "scrollDown", "scrollLeft", "scrollRight"];
 // the top bar's menus, opened by name in "menu" mode ("otvor zvuky", or just "zvuky")
 const MENUS = table("menu");
 const OPEN = perLanguage((lang) => phrases("open")[0][1][lang]);
 // while the animal walks: these still count, the blocks don't change under its feet; "znova"
 // stops it and puts it back at the start, like the button
 const WHILE_PLAYING = ["stop", "reset", "faster", "slower"];
+// "posuň dole": [x, y]
+const SCROLLS = { scrollUp: [0, -1], scrollDown: [0, 1], scrollLeft: [-1, 0], scrollRight: [1, 0] };
 const PANES = { showCode: ["code", true], hideCode: ["code", false], showConsole: ["console", true], hideConsole: ["console", false] };
 // The kinds of sentences, in the order the voice gallery (voice-gallery.js) shows them; a
 // sentence's kind goes by its first command
-export const SENTENCE_GROUPS = ["current", "select", "lines", "add", "place", "whole", "run", "around", "menus", "modes", "numbers", "break", "help"];
+export const SENTENCE_GROUPS = ["current", "select", "lines", "add", "place", "whole", "run", "around", "menus", "modes", "numbers", "scroll", "break", "help"];
 const GROUP_OF = {
   select: "select", unselect: "select", selectRange: "lines", extendPicked: "lines",
   dropPicked: "select", numberPicked: "select", askPicked: "select", textPicked: "select", swapPicked: "select",
@@ -140,19 +142,20 @@ const GROUP_OF = {
   run: "run", stop: "run", stepOnce: "run", reset: "run", faster: "run", slower: "run",
   showNumbers: "numbers", hideNumbers: "numbers", press: "numbers", close: "numbers", mode: "modes", openMenu: "menus",
   nextLevel: "around", previousLevel: "around", showCode: "around", hideCode: "around", showConsole: "around", hideConsole: "around",
+  scrollUp: "scroll", scrollDown: "scroll", scrollLeft: "scroll", scrollRight: "scroll",
   rest: "break", wake: "break",
   undo: "help", redo: "help", blocks: "help", hint: "help", goal: "help",
 };
 const groupOf = (ids) => GROUP_OF[ids[0]] || "add";
 
 // the mode each kind of sentence is for (the voice gallery's sections); null: every mode
-export const GROUP_MODE = { current: "code", select: "code", lines: "code", add: "code", whole: "code", place: "code", run: "code", around: "code", menus: "menu", modes: null, numbers: null, break: null, help: null };
+export const GROUP_MODE = { current: "code", select: "code", lines: "code", add: "code", whole: "code", place: "code", run: "code", around: "code", menus: "menu", modes: null, numbers: null, scroll: null, break: null, help: null };
 
 // How much a wrongly heard sentence would cost, by its first command: a voice asks before a
 // "high" one unless it is very sure, and does a "low" one even when less sure. High: it changes
 // or picks several blocks, or leaves the level; low: it only lets go, undoes or tells.
 const RISK_HIGH = new Set(["delete", "dropPicked", "move", "movePicked", "wrapPicked", "selectRange", "extendPicked", "swapPicked", "nextLevel", "previousLevel", "rest"]);
-const RISK_LOW = new Set(["undo", "redo", "unselect", "stop", "close", "hideNumbers", "mode", "hint", "goal", "blocks"]);
+const RISK_LOW = new Set(["undo", "redo", "unselect", "stop", "close", "hideNumbers", "mode", "hint", "goal", "blocks", ...Object.keys(SCROLLS)]);
 export const riskOf = (ids) => (RISK_HIGH.has(ids[0]) ? "high" : RISK_LOW.has(ids[0]) ? "low" : "normal");
 
 // the modes a sentence is for, by its commands
@@ -191,16 +194,18 @@ const isNumber = (id) => /^\d+$/.test(id);
 //          ask(id, key, {not, together}), takesQuestion(id), goElse(), goInside(id?), goOutside(), move(id, to, {inside}), remove(id), undo(), redo(), describe(id),
 //          the picked blocks: pick(first, last), range(first, last): [first, last] in one row or null,
 //          removeRange, moveRange(first, last, to, {inside}), replaceRange(first, last, from, to), wrap(first, last, key), duplicate(first, last): [first, last],
-//          replace(id, key), takesText(id), editText(id)}
+//          replace(id, key), takesText(id), editText(id), typing(): editText's box is open, stopTyping()}
 //         the changing ones give a block id (or true), or null when it can't be done
 // runner: {playing(), run(), stop(), step(), reset(), speed(by)}: speed gives false at the end of the slider
 // page: {level(by): its name or null, hasLevel(by), pane(name, on), paneShown(name): true, false, or null when the
 //        class doesn't have it, numbers: numbers.js (shown(), count(), show(), hide(), press(n): its name or null,
-//        canClose(), close(): the open menu or dialog), hasMenu(key), openMenu(key)}
+//        canClose(), close(): the open menu or dialog), hasMenu(key), openMenu(key),
+//        scroll(x, y): false when there is no more that way}
 // onMode(mode): the voice mode changed (commandbar.js dims the rest of the page)
 // breaks(): {can(), resting(), set(on)} of a plugin that can take a break from listening, or null
+// cancelWriting(): the sentence that means "never mind" to a plugin that writes said texts, or null
 // t: translates a text; word(id): how a command is said, for the answers
-export function createCommands({ editor, runner, page = null, t, word, onMode = null, breaks = () => null }) {
+export function createCommands({ editor, runner, page = null, t, word, onMode = null, breaks = () => null, cancelWriting = () => null }) {
   let mode = "code";
   const MODE_LABEL = { code: "Program", menu: "Menu" };
   // what the last word left open: {name, from}, a number has to come next
@@ -290,6 +295,17 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
   }
 
   function text(words) {
+    if (open?.name === "text") {
+      // "zmeň text", then the text: in place of the box for typing
+      const { id } = open;
+      editor.stopTyping?.();
+      if (!editor.setText(id, words)) {
+        editor.editText(id); // still asked: another try
+        return no(t("That can't be written there. Say it another way, or type it."));
+      }
+      open = null;
+      return yes(editor.describe(id));
+    }
     const id = fresh;
     const done = !open && id && editor.setText(id, words, { together: true });
     return done ? yes(editor.describe(id)) : no(t("Say a command first, like “{word}”.", { word: word("say") }));
@@ -456,7 +472,10 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
         return yes(ASK.ask());
       case "textPicked":
         if (!pickedLines()) return no(t("Pick a line first: say “line” and its number."));
-        return editor.editText?.(aim().first) ? yes(t("Type the text, then press Enter.")) : no(t("There is no text to change there."));
+        if (!editor.editText?.(aim().first)) return no(t("There is no text to change there."));
+        if (!cancelWriting()) return yes(t("Type the text, then press Enter."));
+        open = { name: "text", id: aim().first };
+        return yes(t("Say the text, or type it and press Enter. To leave it, say “{word}”.", { word: cancelWriting() }));
       case "dropPicked": {
         if (!asked) return no(t("Pick a line first: say “line” and its number."));
         const { first, last, name } = asked;
@@ -511,8 +530,14 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
         if (!page?.pane(pane, on)) return no(t("That can't be done now."));
         return yes(on ? t("Shown: {what}", { what: name }) : t("Hidden: {what}", { what: name }));
       }
+      case "scrollUp":
+      case "scrollDown":
+      case "scrollLeft":
+      case "scrollRight":
+        return page?.scroll?.(...SCROLLS[id]) ? yes(t("Moved the view.")) : no(t("There is nothing more that way."));
       case "close":
-        return page?.numbers?.close() ? yes(t("Closed.")) : no(t("Nothing is open."));
+        if (!page?.numbers?.canClose()) return no(t("Nothing is open."));
+        return page.numbers.close() ? yes(t("Closed.")) : no(t("That can't be done now."));
       case "mode": // the mode's name comes next
         open = { name: "mode" };
         return yes("");
@@ -532,7 +557,7 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
       case "hideNumbers":
         return page?.numbers?.hide() ? yes(t("The numbers are gone.")) : no(t("There are no numbers to hide."));
       case "press": // the number comes next
-        if (!page?.numbers?.shown()) return no(t("There are no numbers to hide."));
+        if (!page?.numbers?.count()) return no(t("There are no numbers to press."));
         open = { name: "press" };
         return yes(t("Which number?"));
       default:
@@ -550,6 +575,7 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
   const api = {
     // one word; gives {ok, text}: what happened, or why nothing did
     say(id) {
+      if (open?.name === "text" && !String(id).startsWith('"')) api.stopWriting();
       if (open?.name === "mode") {
         open = null;
         return api.setMode(id) ? yes(t("Mode: {name}", { name: t(MODE_LABEL[id]) })) : no(t("That can't be done now."));
@@ -580,6 +606,13 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
     // Whole sentences that make sense now, in this language: [{text, ids, group, form}]. Said from the start:
     // whatever a word left open before is let go (forget()).
     mode: () => mode,
+    // "zmeň text" was said and its text is waited for: what is said next is the text
+    writing: () => open?.name === "text" && editor.typing?.() !== false,
+    stopWriting() {
+      if (open?.name !== "text") return;
+      open = null;
+      editor.stopTyping?.();
+    },
     setMode(next) {
       if (!MODES.includes(next)) return false;
       if (next !== mode) {
@@ -606,6 +639,7 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
           .filter(([, id]) => {
             if (id === "nextLevel" || id === "previousLevel") return Boolean(page?.hasLevel(id === "nextLevel" ? 1 : -1));
             if (id in PANES) return page?.paneShown(PANES[id][0]) === !PANES[id][1]; // shown can hide, hidden can show
+            if (id in SCROLLS) return Boolean(page?.scroll);
             if (id === "hint") return Boolean(page?.hasHint?.());
             return true;
           })
@@ -614,14 +648,19 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
       // numbers on the buttons: only they, and hiding them, the fewer the surer
       const numbered = NUMBERED[lang] || NUMBERED.en;
       const numbers = page?.numbers;
-      if (numbers?.shown()) {
-        const out = numbered.hide.map((text) => ({ text, ids: ["hideNumbers"], group: "numbers", form: text }));
-        if (numbers.canClose()) out.push(...numbered.close.map((text) => ({ text, ids: ["close"], group: "numbers", form: text })));
+      const presses = () => {
+        const out = [];
         for (let n = 1; n <= numbers.count(); n++) {
           for (const form of numbered.press) {
             for (const said of saidNumber(lang, n)) out.push({ text: form.replace("{n}", said), ids: ["press", String(n)], group: "numbers", form });
           }
         }
+        return out;
+      };
+      if (numbers?.shown()) {
+        const out = numbered.hide.map((text) => ({ text, ids: ["hideNumbers"], group: "numbers", form: text }));
+        if (numbers.canClose()) out.push(...numbered.close.map((text) => ({ text, ids: ["close"], group: "numbers", form: text })));
+        out.push(...presses(), ...pageSentences(Object.keys(SCROLLS)));
         return out;
       }
       const lines = [];
@@ -694,6 +733,8 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
         for (const [key, words] of menus) for (const name of words) out.push({ text: form.replace("{menu}", name), ids: ["openMenu", key], group: "menus", form });
       }
       out.push(...pageSentences());
+      // the menu mode's small numbers, beside everything else that can be said
+      if (numbers && mode === "menu") out.push(...presses());
       if (numbers) out.push(...numbered.show.map((text) => ({ text, ids: ["showNumbers"], group: "numbers", form: text })));
       // an open menu or dialog closes by voice, with or without numbers
       if (numbers?.canClose()) out.push(...numbered.close.map((text) => ({ text, ids: ["close"], group: "numbers", form: text })));

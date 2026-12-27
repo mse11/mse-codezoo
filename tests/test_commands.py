@@ -377,7 +377,9 @@ def test_numbers_on_the_buttons(result):
     offered = dict(numbers["offered"])
     assert offered["skry čísla"] == "hideNumbers"
     assert offered["dva"] == offered["stlač 2"] == offered["klikni dve"] == "press 2"
-    assert set(offered.values()) == {"hideNumbers", "press 1", "press 2", "press 3"}
+    scrolls = {"scrollUp", "scrollDown", "scrollLeft", "scrollRight"}
+    assert set(offered.values()) == {"hideNumbers", "press 1", "press 2", "press 3", *scrolls}
+    assert offered["číslo dva"] == "press 2"
     assert numbers["pressed"] == [
         "Which number?",
         "Pressed: Zvuky a hlasy",
@@ -386,6 +388,33 @@ def test_numbers_on_the_buttons(result):
     ]
     assert numbers["menuOpen"] and numbers["close"] == "Closed."
     assert numbers["hide"] == ["The numbers are gone.", False, False]
+
+
+def test_the_menu_mode_has_small_numbers_by_itself(result):
+    """A menu is opened by its number, with no "ukáž čísla" first; what else can be said in the
+    menu mode stays."""
+    small = result["page"]["small"]
+    assert small["code"] is False and small["none"] == "There are no numbers to press."
+    assert small["offered"] == [True, True, True, True, True, True, False]
+    assert small["pressed"] == ["Which number?", "Pressed: Zvuky a hlasy"]
+
+
+def test_the_view_is_moved_by_voice(result):
+    down, left, up, scrolled, offered = result["page"]["scroll"]
+    assert down == "Moved the view." and left
+    assert up == {"ok": False, "text": "There is nothing more that way."}
+    assert scrolled == [[0, 1], [-1, 0], [0, -1]]
+    assert offered == ["posuň hore", "posuň dole", "posuň naľavo", "posuň napravo"]
+
+
+def test_a_text_is_said_after_change_the_text(result):
+    """With a plugin that writes said texts; without one the text is typed."""
+    before, asked, waits, wrote, program, after, left, command, last = result["writing"]
+    assert (before, waits, after, left, command) == (False, True, False, False, False)
+    assert "zruš písanie" in asked
+    assert wrote == "say Ako sa máš?" and program == [wrote]
+    assert last == ["say Ako sa máš?", "step 1"]
+    assert result["typing"] == ["Type the text, then press Enter.", False]
 
 
 def test_numbers_are_said_as_words_up_to_sixty(result):

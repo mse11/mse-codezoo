@@ -32,6 +32,9 @@
 //       quietFor()            milliseconds since the game itself last spoke
 //       saying()              what it says aloud now, or said last
 //       hush()                stop talking, and a walking animal ("stop" said over the game's voice)
+//       dictates(cancel)      the plugin can write down a said text: cancel() gives the sentence
+//                             for "never mind", or null when it can't now. writing(): "zmeň text"
+//                             was said, a text is waited for; write(text) puts it in, null: leave it
 //       breaks({can, resting, set})  the plugin can take a break from listening: "oddýchni si" calls
 //                             set(true) and "počúvaj" set(false); offered only while can() is true
 //       wordFor(id)           how a command is said, in the page's language
@@ -63,7 +66,7 @@ export async function loadPlugins(page) {
 const pick = (text) => (typeof text === "string" ? text : text?.[lang()] ?? text?.en ?? "");
 
 function toolsFor(name, { commands, player }) {
-  const { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor } = commands;
+  const { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor, dictates, writing, write } = commands;
   return {
     lang,
     player: () => player()?.id ?? "guest",
@@ -75,7 +78,7 @@ function toolsFor(name, { commands, player }) {
       button.dataset.plugin = name;
       $("sounds").after(button);
     },
-    commands: { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor },
+    commands: { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor, dictates, writing, write },
     addForGrownUps({ title, text, player: fill }) {
       const section = document.createElement("section");
       section.dataset.plugin = name;

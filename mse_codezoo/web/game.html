@@ -24,6 +24,8 @@
     <div class="who bar-group user-group" role="group" aria-label="You" data-i18n-label="You">
       <span class="player-pick">
         <select id="animal-select" class="animal-select" data-i18n-label="Choose an animal"></select>
+        <!-- the animal's look, when it has more than one (breeds.js) -->
+        <select id="breed-select" class="animal-select breed-select" data-i18n-label="Choose a look" hidden></select>
         <!-- hear the chosen animal's voice (fun.js setupAnimalVoiceButton) -->
         <button id="animal-voice" type="button" class="look-button sound-button animal-voice"></button>
       </span>

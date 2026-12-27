@@ -7,7 +7,7 @@ const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..
 const { ADDS, QUESTIONS, COMMANDS, NUMBERS, WORDS, SENTENCE_GROUPS, createCommands, languageMap, modesOf, riskOf, saidNumber, sentenceForms } = await import(pathToFileURL(path.join(web, "commands.js")).href);
 
 // blocks in a row, each with a line number; a loop is only marked, not nested
-function pretend(keys = ["step", "turn_left", "grab", "for_range"]) {
+function pretend(keys = ["step", "turn_left", "grab", "for_range"], { cancel = null } = {}) {
   const log = [];
   const rows = [];
   const gone = []; // taken back, for redo
@@ -98,7 +98,7 @@ function pretend(keys = ["step", "turn_left", "grab", "for_range"]) {
   let playing = false;
   const runner = { playing: () => playing, run: () => (playing = true), stop: () => { const was = playing; playing = false; return was; } };
   const t = (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
-  const commands = createCommands({ editor, runner, t, word: (id) => id });
+  const commands = createCommands({ editor, runner, t, word: (id) => id, cancelWriting: () => cancel });
   const say = (...ids) => ids.map((id) => commands.say(id)).at(-1);
   return { commands, say, log, program: () => rows.map((row) => editor.describe(row.id)) };
 }
@@ -121,6 +121,20 @@ out.risk = Object.fromEntries(
   out.deleted = program();
   out.level = say("right"); // not in this level
   out.unknown = say("jump");
+  {
+    // "zmeň text", then the text itself, with a plugin that writes it down
+    const { commands: writer, program: now, say: tell } = pretend(["step", "say"], { cancel: "zruš písanie" });
+    tell("say");
+    const steps = [writer.writing(), tell("textPicked").text, writer.writing(), tell('"Ako sa máš?').text, now(), writer.writing()];
+    tell("textPicked");
+    writer.stopWriting();
+    steps.push(writer.writing());
+    tell("textPicked", "step"); // a command instead: the text is let go
+    out.writing = [...steps, writer.writing(), now()];
+    const none = pretend(["say"]);
+    none.say("say");
+    out.typing = [none.say("textPicked").text, none.commands.writing()];
+  }
   out.nevermind = [say("delete", "undo").text, program().length];
   {
     const { say: tell, program: now } = pretend();
@@ -292,12 +306,14 @@ out.risk = Object.fromEntries(
   const buttons = ["Spusti", "Zvuky a hlasy", "Python"];
   let numbered = false;
   let menu = false;
+  let small = false; // the menu mode's own
+  const scrolled = [];
   const numbers = {
     shown: () => numbered,
-    count: () => buttons.length,
+    count: () => (numbered || small ? buttons.length : 0),
     show: () => (numbered = true),
     hide: () => numbered && !(numbered = false),
-    press: (n) => (numbered && buttons[n - 1] ? ((menu = n === 2), buttons[n - 1]) : null),
+    press: (n) => ((numbered || small) && buttons[n - 1] ? ((menu = n === 2), buttons[n - 1]) : null),
     canClose: () => menu,
     close: () => menu && !(menu = false),
   };
@@ -306,6 +322,7 @@ out.risk = Object.fromEntries(
   const page = {
     numbers,
     hasHint: () => true,
+    scroll: (x, y) => Boolean(scrolled.push([x, y]) && y >= 0),
     hasMenu: () => true,
     readGoal: () => "Zober banán.",
     hint: () => hints[(hintsShown = Math.min(hintsShown + 1, hints.length)) - 1],
@@ -343,6 +360,17 @@ out.risk = Object.fromEntries(
   page_.numbers.menuOpen = all().some((one) => one.text === "zavri");
   page_.numbers.close = commands.say("close").text;
   page_.numbers.hide = [commands.say("hideNumbers").text, commands.say("hideNumbers").ok, all().some((one) => one.group === "numbers" && one.text !== "ukáž čísla")];
+  // the menu mode's small numbers stand beside every other sentence
+  page_.small = { code: all().some((one) => one.ids[0] === "press"), none: commands.say("press").text };
+  small = true;
+  commands.setMode("menu");
+  const menuTexts = all().map((one) => one.text);
+  page_.small.offered = ["číslo dva", "zvuky", "mode program", "stoj", "ukáž čísla", "posuň dole", "skry čísla"].map((text) => menuTexts.includes(text));
+  page_.small.pressed = [commands.say("press").text, commands.say("2").text];
+  menu = false;
+  small = false;
+  commands.setMode("code");
+  page_.scroll = [commands.say("scrollDown").text, commands.say("scrollLeft").ok, commands.say("scrollUp"), scrolled, all().filter((one) => one.group === "scroll").map((one) => one.text)];
   // "prehraj nápovedu" in every mode: the hints one by one, then the last one again
   commands.setMode("menu");
   page_.hint = { offered: all().filter((one) => one.ids[0] === "hint").map((one) => one.text), answers: [1, 2, 3].map(() => commands.say("hint").text) };

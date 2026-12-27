@@ -20,8 +20,9 @@ const MODE_LOOK = { code: ["🧩", "Program"], menu: ["📋", "Menu"] };
 // settled(): a promise that the line numbers fit the blocks again after a change
 // page: the level list and the panes (commands.js)
 export function setupCommandBar({ editor, runner, page, settled }) {
-  const commands = createCommands({ editor, runner, page, t, word: (id) => wordFor(id, lang()), onMode: () => modeChanged(), breaks: () => breaks });
+  const commands = createCommands({ editor, runner, page, t, word: (id) => wordFor(id, lang()), onMode: () => modeChanged(), breaks: () => breaks, cancelWriting: () => cancelWriting() });
   let breaks = null; // a plugin's: taking a break from listening (commands.js)
+  let cancelWriting = () => null; // what a plugin that writes said texts now takes for "never mind"
   let wanted = false; // by a plugin
   let queue = Promise.resolve();
   let lastSpoke = -Infinity;
@@ -80,6 +81,11 @@ export function setupCommandBar({ editor, runner, page, settled }) {
   function showMode() {
     document.documentElement.dataset.voiceMode = commands.mode();
     placeHints();
+    numberMenus();
+  }
+  // in the menu mode the menus have small numbers, to say instead of their names
+  function numberMenus() {
+    page.numbers.small(wanted && commands.mode() === "menu");
   }
   // For the dimmed part, a bubble with the word that switches to it ("Povedz „mode menu“"); a tap
   // on the bubble switches too. Both sit at one place, on the top bar's bottom edge (style.css),
@@ -125,6 +131,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     $("command-bar").hidden = !on;
     editor.showMark(on);
     placeHints();
+    numberMenus();
   }
 
   show();
@@ -209,6 +216,20 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     // {can(), resting(), set(on)}
     breaks(plugin) {
       breaks = plugin;
+    },
+    // A text said freely ("zmeň text", then the text), for a plugin that can write it down.
+    // dictates(cancel): cancel() gives what it takes for "never mind", null when it can't write
+    // now; writing(): a text is waited for; write(words) puts it in, null: never mind
+    dictates(cancel) {
+      cancelWriting = cancel;
+    },
+    writing: () => commands.writing(),
+    async write(words) {
+      if (words !== null) return say([`"${words}`]);
+      commands.stopWriting();
+      const answer = { ok: true, text: t("The text stays as it was.") };
+      tell(answer);
+      return answer;
     },
     // how a command is said, in the page's language
     wordFor: (id) => wordFor(id, lang()),

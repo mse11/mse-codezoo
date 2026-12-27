@@ -251,7 +251,7 @@ function partsOf(model) {
   add("body", data.body);
   add("tail", data.tail);
   (data.eyes || []).forEach((eye, i, all) => add(all.length === 2 ? ["eye_left", "eye_right"][i] : `eye_${i}`, eye));
-  (data.wings || []).forEach((wing, i) => add(`wing_${i}`, wing));
+  (data.wings || data.folding || []).forEach((wing, i) => add(`wing_${i}`, wing));
   (data.wiggle || []).forEach((limb, i) => add(`limb_${i}`, limb));
   if (data.cutout) {
     add("cutout_stand", data.cutout.stand);

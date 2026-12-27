@@ -99,6 +99,8 @@ const PICKS = {
   sk: [["číslo jedna", "jednotka", "jedna", "jeden", "jedno", "prvá", "prvý", "prvé"], ["číslo dva", "dvojka", "dva", "dve", "druhá", "druhý", "druhé"], ["číslo tri", "trojka", "tri", "tretia", "tretí", "tretie"]],
   en: [["number one", "one", "first"], ["number two", "two", "second"], ["number three", "three", "third"]],
 };
+// "never mind" while a text is waited for; the first is the one shown
+const NO_TEXT = { sk: ["zruš písanie", "nechaj tak"], en: ["cancel writing", "never mind"] };
 const NONE = { sk: ["zruš", "nie", "ani jedna"], en: ["cancel", "no", "none"] };
 
 const key = (player) => `mse-voicekit.on.${player}`;
@@ -339,7 +341,21 @@ export async function setup(codezoo) {
     commands.offer(choices, { onPick: (i) => pick(choices[i]), onDrop: () => (offered = null) });
   }
 
+  const langNow = () => (codezoo.lang() === "sk" ? "sk" : "en");
+  commands.dictates?.(() => (sentences?.loaded && listener.on ? NO_TEXT[langNow()][0] : null));
+  // "zmeň text" was said: what comes now is the text, whatever it is
+  async function writeText(sound) {
+    const mine = sentences;
+    const got = await mine.dictate(profileOf(codezoo.player()).pace === "normal" ? sound : closeGaps(sound), { cancel: NO_TEXT[langNow()] });
+    if (mine !== sentences || !commands.writing()) return; // typed meanwhile
+    showHeard({ ...got, top: [{ text: got.text, behind: 0 }] }, got.heard === "noise" ? "Noise" : "Done");
+    if (got.heard === "noise") return miss("missed");
+    const answer = await commands.write(got.heard === "cancel" ? null : got.text);
+    if (answer && got.heard === "speech") commands.tell({ ok: answer.ok, text: t("heard", { text: got.text, answer: answer.text }), quiet: true });
+  }
+
   async function understandSentence(sound, handsFree, over) {
+    if (commands.writing?.() && !resting && !over) return writeText(sound);
     const mine = sentences;
     const every = commands.sentences({ all: true });
     const mode = commands.mode?.();

@@ -25,6 +25,7 @@ try {
 } catch (error) {
   out.unknown = error.message.replace(/ ".*$/, "");
 }
+out.read = tokenizer.decode([...tokenizer.encode(" Krok 3 krok."), 7]);
 out.special = tokenizer.special["<|endoftext|>"];
 
 const said = [
@@ -58,7 +59,9 @@ out.alone = ranked([
 out.none = ranked([]);
 
 // what was heard at all: measured examples of both models
-const { whatWasHeard } = await load("whisper.js");
+const { tidyText, whatWasHeard } = await load("whisper.js");
+// free texts as the model wrote them (computer voices)
+out.tidy = ["Dobré ráno.", "zlatý kľúč; zlatý kľúč; zlatý kľúč; zlatý kľ", "vlaty kľúč; vlaky kľúč; vlaty kľúč; vlaty kľúč; v", "Ako sa máš? Ako sa máš?", "hop hop", "pozor; strom", ""].map(tidyText);
 const heard = (language, fit, quiet, meaning = "m", easy = false) => whatWasHeard(language, { meaning, fit, quiet, easy });
 out.heard = {
   sentence: heard("sk", 0.9, -17.6), // "na riadku 3 vymaž"

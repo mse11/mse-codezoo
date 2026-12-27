@@ -9,6 +9,7 @@
 import { api, setPython } from "./api.js";
 import { COMES_WITH, END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock, galleryEntries, iconImage } from "./blocks.js";
 import { MODE_AREAS, setupCommandBar } from "./commandbar.js";
+import { setBreedPlayer, setupBreedSelect } from "./breeds.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
 import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
@@ -144,6 +145,18 @@ function menuButton(key) {
   const button = selector && document.querySelector(selector);
   return button && !button.hidden && !button.disabled && button.offsetParent !== null ? button : null;
 }
+// scrolls the first of these that has more to show that way, most of what is seen at a time
+function scrollIn(nodes, x, y) {
+  for (const node of nodes) {
+    if (!node || !node.clientHeight) continue;
+    const style = getComputedStyle(node);
+    if (node !== document.scrollingElement && !/auto|scroll/.test(x ? style.overflowX : style.overflowY)) continue;
+    const before = [node.scrollLeft, node.scrollTop];
+    node.scrollBy({ left: x * node.clientWidth * 0.7, top: y * node.clientHeight * 0.7, behavior: "instant" });
+    if (Math.abs(node.scrollLeft - before[0]) + Math.abs(node.scrollTop - before[1]) > 1) return true;
+  }
+  return false;
+}
 // a button pressed for a command: only when a click could press it
 function press(id) {
   if ($(id).disabled) return false;
@@ -215,6 +228,13 @@ const commandBar = setupCommandBar({
       if (!button) return false;
       button.click();
       return true;
+    },
+    // "posuň dole": the open menu or dialog, else the first of the blocks, the code, the console
+    // and the page that has more to show that way. x, y: -1, 0 or 1; false at the end
+    scroll(x, y) {
+      const place = this.numbers.place();
+      if (place) return scrollIn([place, ...place.querySelectorAll("*")], x, y);
+      return blocks.scroll(x, y) || scrollIn([$("code"), document.querySelector(".code"), $("console"), document.querySelector(".stage-head"), document.scrollingElement], x, y);
     },
     hasLevel: (by) => Boolean(levelBeside(by)),
     level(by) {
@@ -324,6 +344,7 @@ const fun = new Fun({
 });
 setupSoundButton($("sounds"));
 setupAnimalVoiceButton($("animal-voice"), $("animal-select"));
+const showBreeds = setupBreedSelect($("breed-select"), $("animal-select"));
 setupRecordingPill(); // Settings: Export records the animal; the ● REC pill stops it
 let paneToggles = null; // set up with the splitters, at the end; the class may narrow it
 let classPanes = null; // the teacher's choice, if it came before the toggles were set up
@@ -642,6 +663,7 @@ function playerAnimal(profile) {
 
 async function playerChosen(profile) {
   state.player = profile;
+  setBreedPlayer(profile?.id);
   const animal = playerAnimal(profile);
   if (animal && animal !== state.animal) switchAnimal(animal);
   state.progress = {};
@@ -1014,6 +1036,7 @@ function renderAnimals() {
   const level = state.level;
   if (!level) return;
   select.value = level.pack.id;
+  showBreeds();
   select.disabled = level.signature || level.animals.length < 2;
   select.title = level.signature ? t("Only the {animal} can play this level.", { animal: level.pack.animalName }) : "";
 }

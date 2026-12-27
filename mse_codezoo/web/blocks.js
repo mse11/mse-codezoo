@@ -1838,6 +1838,27 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
       window.dispatchEvent(new CustomEvent("codezoo-cub"));
       return true;
     },
+    // "posuň dole": most of what is seen at a time, never past the last block (dragging can go
+    // into the empty room around them). x, y: -1, 0 or 1; false when no block is hidden that way
+    scroll(x, y) {
+      const metrics = workspace.getMetricsManager();
+      const view = metrics.getViewMetrics();
+      const blocks = metrics.getContentMetrics();
+      if (!view.height || !blocks.height) return false;
+      const EDGE = 24; // px beside the last block
+      const along = (by, at, size, start, length) => {
+        const end = start + length + EDGE - size;
+        if (by > 0) return Math.max(at, Math.min(at + size * 0.7, end));
+        if (by < 0) return Math.min(at, Math.max(at - size * 0.7, start - EDGE));
+        return at;
+      };
+      const left = along(x, view.left, view.width, blocks.left, blocks.width);
+      const top = along(y, view.top, view.height, blocks.top, blocks.height);
+      // a few pixels are the edge only, not a hidden block
+      if (Math.abs(left - view.left) + Math.abs(top - view.top) <= EDGE) return false;
+      workspace.scroll(-left, -top);
+      return true;
+    },
     // called with a block the child tapped (or added with a tap)
     onTap(callback) {
       workspace.cubTapped = callback;

@@ -20,9 +20,10 @@ const KINDS = {
   place: ["🧭", "Where the next block goes", "Moves the mark: after a block, inside one, out of one, or into “else”."],
   run: ["▶️", "Run and stop", "Runs the program, step by step too, faster or slower; stops the animal, or puts it back at the start."],
   around: ["🗺️", "Levels and panes", "Goes to the next or the previous level, and shows or hides the Python and Console panes."],
-  menus: ["📋", "Open a menu", "Opens a menu of the top bar by its name. Then its buttons get numbers when you say “show numbers”."],
+  menus: ["📋", "Open a menu", "Opens a menu of the top bar by its name. In this mode the menus also have small numbers: say “number” and the number, there and inside the menu."],
   modes: ["🎛️", "Voice modes", "Says what your sentences are for: the program (building and running it) or the menu in the top bar. The other part gets darker, and what you say for it isn't done: say its name first. Stop, undo, close, the numbers and the names work everywhere."],
   numbers: ["🔢", "Numbers on the buttons", "Puts a number on every button you can see; say a number and that button is pressed. Works for every button, also those with no sentence of their own."],
+  scroll: ["↕️", "Move the view", "Shows more of the open menu; with none open, of the blocks, or else of the code or the console: up, down, left or right."],
   break: ["💤", "A break from listening", "The microphone stays on, but nothing you say is done until you tell it to listen again. Good for talking with someone, or for a rest."],
   help: ["↩️", "Undo and help", "Takes back the last change or does it again, reads the level's task or its next hint aloud, or names the blocks you can add."],
 };
@@ -30,7 +31,7 @@ const KINDS = {
 const SECTIONS = [
   ["code", "🧩", "Program", ["add", "current", "select", "lines", "run", "around"]],
   ["menu", "📋", "Menu", ["menus"]],
-  [null, "✨", "In every mode", ["modes", "numbers", "break", "help"]],
+  [null, "✨", "In every mode", ["modes", "numbers", "scroll", "break", "help"]],
 ];
 // what a slot of a form stands for
 const SLOTS = {

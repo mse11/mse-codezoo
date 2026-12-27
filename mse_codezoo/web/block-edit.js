@@ -40,6 +40,25 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
     }
     return null;
   };
+  // The text a child can change in this block: what it says ("cz_text"), else its own first text
+  // field (a name, a note), else that of a block put in it. {block, name}, or null
+  const textIn = (b) => {
+    const said = valueIn(b, "cz_text");
+    if (said) return { block: said, name: "TEXT" };
+    const own = (one) => {
+      const field = [...(one?.getFields() || [])].find((f) => f instanceof Blockly.FieldTextInput && !(f instanceof Blockly.FieldNumber) && f.isVisible());
+      return field ? { block: one, name: field.name } : null;
+    };
+    const values = (b?.inputList || []).filter((input) => input.connection?.type === Blockly.inputs.inputTypes.VALUE);
+    return own(b) || values.map((input) => own(input.connection.targetBlock())).find(Boolean) || null;
+  };
+  // said words as a field takes them: a text as it is, a name as Python writes one
+  // ("zlatý kľúč" -> zlaty_kluc); null when nothing is left
+  const FREE_TEXT = /^(TEXT|T\d)$/;
+  const written = (words, name) =>
+    FREE_TEXT.test(name)
+      ? words
+      : words.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^[_\d]+|_+$/g, "") || null;
   const numberIn = (b) => valueIn(b, "cz_number");
   function lastOf(b) {
     while (b.getNextBlock()) b = b.getNextBlock();
@@ -137,15 +156,18 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
       for (let b = from; b; b = b.getNextBlock()) if (b === to || isWithin(to, b)) return [first, b.id];
       return null;
     },
-    takesText: (id) => valueIn(block(id), "cz_text") !== null,
+    takesText: (id) => textIn(block(id)) !== null,
     // the text box of a "say" opens for typing: a voice can't spell a text
     editText(id) {
-      const text = valueIn(block(id), "cz_text");
+      const text = textIn(block(id));
       if (!text) return false;
       show(block(id));
-      text.getField("TEXT")?.showEditor();
+      text.block.getField(text.name).showEditor();
       return true;
     },
+    // the box for typing that editText opened: still there; closed, with what was typed kept
+    typing: () => Blockly.WidgetDiv.isVisible(),
+    stopTyping: () => Blockly.WidgetDiv.hide(),
     removeRange(first, last) {
       const blocks = chain(block(first), block(last));
       if (!blocks) return false;
@@ -387,10 +409,11 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
       }, { together });
     },
     setText(id, words, { together = false } = {}) {
-      const text = valueIn(block(id), "cz_text");
-      if (!text) return false;
+      const text = textIn(block(id));
+      const value = text && written(words, text.name);
+      if (!value) return false;
       return edit(() => {
-        text.setFieldValue(words, "TEXT");
+        text.block.setFieldValue(value, text.name);
         show(block(id));
         return true;
       }, { together });

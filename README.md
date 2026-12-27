@@ -103,6 +103,8 @@ Core levels can be played by any animal: the program, the hints and the items fo
 
 **Stage.** A low-poly 3D world for each animal, drawn with three.js; untick "3D" for the flat 2D stage (also used automatically where WebGL is missing). Levels with several worlds show World 1, World 2... buttons: the program must solve every world, which is what makes `if` worth learning. While a program runs, the call stack shows under the stage as nested burrows, one per function that is still running. When tasks or threads run at the same time, each gets a lane under the stage on a simulated clock (steps at the same tick play together), and the timeline slider jumps to any moment of the run. After each run the animal shows how it feels (proud, happy, puzzled, oops, confused, dizzy) with a short, kind message.
 
+**Looks.** The horse and the unicorn have more than one look, picked in the menu beside the animal (3D only) and remembered for each player: Cocoa, Fjord, Patches and Barn owl (a horse with an owl's wings, which open while it moves) for the horse, Coral and Frost for the unicorn. Only the picture changes; the tricks, sounds and levels stay the same. The list is in `web/breeds.js`, the models in `web/pony-models.js`.
+
 **Animal style.** In 3D the animals are drawn as cartoons, or with "Movie" as shiny ones in a warm, filmic light. An animal folder can bring its own painting (`art.png`), shown as a cardboard cut-out instead.
 
 **Export.** Settings → Export records how the 3D animal moves as a JSON clip ([docs/animation-export.md](docs/animation-export.md)).
@@ -187,6 +189,9 @@ For children who can't or don't want to drag blocks: they can say what to do, wi
 | `change 2 to 4`, `delete 3` | `zmeň 2 na 4`, `vymaž 3` | |
 | `undo`, `redo` | `späť` (or `vráť zmenu`), `vráť naspäť` | Takes back the last change, or does it again; also ↩️ and ↪️ in the Blocks bar. `redo` is a whole sentence only |
 | `mode menu`, `mode program` | `mode menu`, `mode program` | What the sentences are for: the top bar, or the program |
+| `change the text` (or `change the name`) | `zmeň text` (`zmeň názov`) | For the picked line, or the current one, when it has a text or a name: then say the text, or type it. `cancel writing` (`zruš písanie`) leaves it as it was. Whole sentences only |
+| `scroll up`, `down`, `left`, `right` | `posuň hore`, `dole`, `naľavo`, `napravo` | Moves the open menu, or else the blocks, the code or the console. Whole sentences only |
+| `number 3` | `číslo 3` | In the menu mode the menus have small numbers, also inside an open menu; in the program, `show numbers` (`ukáž čísla`) puts them on every button |
 | `take a break`, `listen` | `oddýchni si`, `počúvaj` | Until `listen`, nothing said is done; the microphone stays on. With whole sentences only |
 | `run`, `stop`, `help` | `spusti`, `stoj`, `pomoc` | `stop` a second time goes back to the start; `help` lists the words (word by word it is `blocks`, `bloky`) |
 

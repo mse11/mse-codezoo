@@ -13,6 +13,7 @@
 // sounds made on the spot (fun.js), following the Sounds switch.
 
 import { api } from "./api.js";
+import { setBreedPlayer, setupBreedSelect } from "./breeds.js";
 import { GAME_PALETTE, createWorkspace } from "./blocks.js";
 import "./look.js"; // the "Look and feel" settings apply here too
 import { reducedMotion, setupStageButton } from "./look.js";
@@ -91,6 +92,7 @@ const storage = {
 // the key under which this game's draft, rounds and design card are kept
 const gameKey = () => (state.custom ? `custom:${state.custom.id}` : state.game?.id);
 const gameRef = () => (state.custom ? { gameData: state.custom } : state.game.id);
+let showBreeds = () => {}; // redraws the menu of the animal's looks (breeds.js), set in wire()
 const playerId = () => {
   try {
     return localStorage.getItem(PLAYER_KEY);
@@ -1275,6 +1277,7 @@ async function startRoom() {
 // --- choosing a game -------------------------------------------------------------------
 
 function showGame(givenDesign) {
+  showBreeds();
   $("help").replaceChildren(...state.game.help.map((line) => el("li", "", line)));
   report("");
   $("output").textContent = "";
@@ -1369,6 +1372,8 @@ function wire() {
   setupSoundButton($("sounds"), { music });
   setupRecordingPill();
   setupAnimalVoiceButton($("animal-voice"), $("animal-select"));
+  setBreedPlayer(playerId()); // the looks this player picked on the Learn page
+  showBreeds = setupBreedSelect($("breed-select"), $("animal-select"));
   $("lanes-box").addEventListener("toggle", () => $("lanes-box").open && drawLanes());
   $("play").addEventListener("click", play);
   $("stop").addEventListener("click", stop);
