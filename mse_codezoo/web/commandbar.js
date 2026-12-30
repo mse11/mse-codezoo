@@ -1,4 +1,4 @@
-// The bar beside "Blocks" for building with commands: what happened, and room for a plugin's way
+// The line over the stage for building with commands: what happened, and room for a plugin's way
 // of giving them (a microphone, plugins.js). It shows when a plugin asks for it. Who types,
 // types Python (complete.js).
 import { MODES, createCommands, modeWord, modesOf, riskOf, wordFor } from "./commands.js";
@@ -47,7 +47,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
   });
 
   // Spoken answers: what was done, said aloud too ("krok 3"), for a child who can't read the
-  // answer. On from the start; 📢 in the bar turns them off, for this browser. While the game
+  // answer. On from the start; a switch in the plugin's menu turns them off, for this browser. While the game
   // speaks the microphone waits, so they are short and nothing is said twice.
   const ALOUD_KEY = "codezoo.voice-answers";
   let aloud = true;
@@ -60,27 +60,16 @@ export function setupCommandBar({ editor, runner, page, settled }) {
   const SPEAKS_ITSELF = ["hint", "goal", "run", "stepOnce"];
   const soundsOn = () => document.documentElement.dataset.sounds !== "false"; // Sounds off: all quiet
   const sayAloud = (text) => (text && aloud && wanted && soundsOn() ? speak(text, { force: true }) : speak(text));
-  const aloudButton = $("voice-answers");
-  function showAloud() {
-    aloudButton.setAttribute("aria-pressed", String(aloud));
-    aloudButton.title = t(aloud ? "Spoken answers: on" : "Spoken answers: off");
-    aloudButton.setAttribute("aria-label", aloudButton.title);
-  }
-  aloudButton.addEventListener("click", () => {
-    aloud = !aloud;
+  function setAloud(on) {
+    aloud = on;
     try {
       localStorage.setItem(ALOUD_KEY, String(aloud));
     } catch {
       // storage blocked: for this visit
     }
-    showAloud();
     if (!aloud) stopSpeaking();
-    const text = t(aloud ? "I will say the answers aloud." : "I will only write the answers.");
-    tell({ ok: true, text });
-    if (aloud) sayAloud(text);
-  });
-  window.addEventListener("codezoo-lang", showAloud);
-  showAloud();
+    else sayAloud(t("I will say the answers aloud.")); // only heard: the switch shows it already
+  }
 
   function tell({ ok, text, quiet = false }) {
     misplaced = false;
@@ -157,7 +146,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
   document.addEventListener(
     "pointerdown",
     (event) => {
-      if ($("command-bar").hidden || event.target.closest?.("#command-bar, [popover], dialog")) return;
+      if ($("command-bar").hidden || event.target.closest?.("#command-bar, #voice-gallery-open, [popover], dialog")) return;
       const mode = MODES.find((one) => MODE_AREAS[one].some((area) => event.target.closest?.(area)));
       if (mode) commands.setMode(mode);
     },
@@ -169,6 +158,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     const on = wanted;
     document.documentElement.dataset.commands = String(on); // style.css: the numbers show
     $("command-bar").hidden = !on;
+    $("voice-gallery-open").hidden = !on;
     editor.showMark(on);
     placeHints();
     numberMenus();
@@ -217,6 +207,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
       commands.forget({ selection: true });
       closeChoices();
       $("command-answer").textContent = "";
+      $("stage-note").replaceChildren(); // it was about that answer
     },
     numberMenus,
     // for plugins
@@ -239,7 +230,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
       if (aloud || !quiet) sayAloud(`${t("Which number?")} ${choices.map((one, i) => `${i + 1}: ${one.text}`).join(", ")}`);
       answer.className = "err";
       answer.title = "";
-      answer.textContent = t("Which number?");
+      answer.textContent = "";
       closeChoices();
       asking = onDrop;
       const box = document.querySelector(".stage-pane").offsetParent ? $("stage-choices") : answer;
@@ -277,6 +268,8 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     },
     // how a command is said, in the page's language
     wordFor: (id) => wordFor(id, lang()),
+    // the spoken answers' switch, for the plugin's menu
+    answers: { aloud: () => aloud, set: setAloud },
     // what the game says aloud now, or said last
     saying: lastSaid,
     // "stoj" said while the game was talking: it is quiet, and a walking animal stops. Never

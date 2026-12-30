@@ -254,7 +254,9 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
   function pickOne(id, n) {
     editor.goAfter(id);
     choose(id);
-    return yes(t("Line {n}: {what}. Say what to do with it: delete, change to …, insert before …, insert after …, move after …", { n, what: editor.describe(id) }));
+    const what = editor.describe(id);
+    // aloud only the line: the actions read out in a row sound like things being done
+    return { ...yes(t("Line {n}: {what}. Say what to do with it: delete, change to …, insert before …, insert after …, move after …", { n, what })), spoken: t("Line {n}: {what}", { n, what }) };
   }
   function pickRange(first, last) {
     const range = editor.range(first, last);
@@ -262,7 +264,7 @@ export function createCommands({ editor, runner, page = null, t, word, onMode = 
     editor.goAfter(range[1]);
     choose(...range);
     const [from, to] = pickedLines();
-    return yes(t("Lines {from} to {to}. Say what to do with them: delete, move after …, wrap in repeat …, duplicate.", { from, to }));
+    return { ...yes(t("Lines {from} to {to}. Say what to do with them: delete, move after …, wrap in repeat …, duplicate.", { from, to })), spoken: t("Lines {from} to {to}", { from, to }) };
   }
 
   const yes = (text) => ({ ok: true, text });

@@ -685,17 +685,33 @@ html[data-motion="reduce"] .stage-svg .body, html[data-motion="reduce"] .mood3d 
 html[data-commands="true"] .block-line { color: var(--text); font-weight: 700; font-size: 1.25em; }
 .insert-mark { position: absolute; left: 0; top: -2px; width: 9rem; height: 4px; border-radius: 2px; background: #ff6a00; box-shadow: 0 0 0 2px #fff; pointer-events: none; z-index: 6; }
 .insert-mark::before { content: ""; position: absolute; left: -5px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ff6a00; box-shadow: 0 0 0 2px #fff; }
-.command-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+/* in the world's corner (app.js placeCommandBar), or a line over the drawing; as tall with a long
+   answer as with none */
+.command-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; font-size: 0.9rem; }
+.stage-pane > .command-bar { flex: none; min-width: 0; margin-top: 4px; }
+.stage-pane > .command-bar.in-world { position: absolute; z-index: 3; box-sizing: border-box; width: max-content; margin: 0; padding: 0.3rem 0.6rem 0.3rem 0.3rem;
+  border: 1px solid var(--border); border-radius: 8px; background: color-mix(in srgb, var(--panel) 88%, transparent); pointer-events: none; }
+.command-bar.in-world :is(.voice-sign, .stage-note) { pointer-events: auto; }
+.stage-pane > .command-bar.in-world:not(.beside) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.stage-pane > .command-bar.in-world:not(.beside)[hidden] { display: none; }
+.command-bar.in-world > #command-answer:empty { display: none; }
+.command-bar.in-world > .stage-note { grid-column: 1 / -1; }
+/* left of a tall board: narrower, in more lines */
+.stage-pane > .command-bar.beside { overflow: hidden; }
+.command-bar.beside > .voice-sign { min-width: 0; }
+.stage-pane > .command-bar.beside > :is(#command-answer, .stage-note) { white-space: normal; overflow-wrap: anywhere; }
+.stage-pane > .command-bar.beside > #command-answer { flex: 1 1 100%; }
+.stage-pane > .command-bar:not(.beside) #command-answer:not(:has(.command-choice)), .command-bar:not(.beside) > .stage-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .command-bar[hidden] { display: none; }
-/* in the Blocks title row: it takes the room between the filter and the buttons at the end */
-.pane-title > .command-bar { flex: 1 1 18rem; min-width: 0; padding: 0; border: 0; background: none; font-weight: normal; font-size: 0.9rem; }
+/* narrow screens, in the Blocks title row: the room between the filter and the buttons at the end */
+.pane-title > .command-bar { flex: 1 1 18rem; min-width: 0; font-weight: normal; }
 .pane-title > .command-bar #command-answer { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .command-tools { display: contents; }
 /* what the microphone is doing: as wide as its longest word, so nothing beside it moves */
 .voice-sign { flex: none; min-width: 9em; text-align: left; white-space: nowrap; }
 .plugin-player { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; margin: 0.3rem 0; }
 html[data-commands="true"] .blockly { min-height: 11rem; }
-#command-answer { flex: 1 1 12rem; }
+#command-answer { flex: 1 1 0; min-width: 0; }
 #command-answer.err { color: var(--err); }
 .block-line:empty { display: none; }
 /* big enough to find from the back of a classroom, on a projector too */
@@ -1227,10 +1243,9 @@ header.bar > .mode-hint {
 @media (prefers-reduced-motion: reduce) { .mode-hint.pulse { animation: none; background: var(--accent); color: var(--accent-text); } }
 .voice-mode-tag { margin-left: 0.5em; padding: 0 0.45em; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 0.75em; }
 /* the part that isn't active fades into the page: the top bar, or everything in the panes (the
-   stage, the task, the blocks, the code, the console) with what the voice says. A question or a
-   "say it again" of the voice stays bright: it waits for an answer */
+   stage, the task, the blocks, the code, the console). What the voice does and says stays bright */
 html[data-commands="true"][data-voice-mode="code"] header.bar > :not(.run-group, .bar-break, .mode-hint),
-html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, .pane > :not(.pane-title, .splitter, .stage-choices), .pane-title > :not(.command-bar), .pane-title > .command-bar:not(:has(.err))) {
+html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, .pane > :not(.pane-title, .splitter, .stage-choices, .command-bar), .pane-title > :not(.command-bar)) {
   filter: grayscale(0.6); opacity: 0.4;
 }
 /* numbers on the buttons (numbers.js): over everything, never in the way of a click */
@@ -1243,6 +1258,7 @@ html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, 
 .voice-numbers.small .voice-number { min-width: 1.3em; padding: 0 0.2em; border-width: 1px; font-size: 0.68rem; }
 /* its picture: the block gallery's 📖 with a small 🎤 on its corner */
 .voice-book, #voice-gallery-open { position: relative; display: inline-block; }
+#voice-gallery-open[hidden] { display: none; }
 .voice-book-mic { position: absolute; right: -0.35em; bottom: -0.2em; font-size: 0.6em; line-height: 1; }
 #voice-gallery-open .voice-book-mic { right: 0.05em; bottom: 0.05em; }
 /* a gallery example playing: ▶ on the line that runs next, values beside the lines that ran */
@@ -1376,9 +1392,9 @@ html[data-motion="reduce"] .stage-svg .rock { transition: none; }
   gap: 3px; overflow: hidden; pointer-events: none; max-width: min(45%, 16rem);
   font: 0.78rem/1.25 var(--mono, monospace); }
 .callstack:empty { display: none; }
-/* a plugin's note over the drawing's top left corner (app.js placeNote): small, see-through */
-.stage-note { position: absolute; z-index: 3; box-sizing: border-box; padding: 0.3rem 0.6rem; border: 1px solid var(--border); border-radius: 8px;
-  background: color-mix(in srgb, var(--panel) 85%, transparent); font-size: 0.78rem; line-height: 1.35; }
+/* a plugin's note, the small line under the answer in the command bar */
+.stage-note { flex: 0 0 100%; min-width: 0; min-height: 1.35em; box-sizing: border-box; padding-left: 0.3rem; color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
+.stage-note strong { color: var(--text); }
 .stage-note[hidden] { display: none; }
 .stage-note .muted { color: var(--muted); }
 /* "Which number?": big enough to tap and to read across a table (app.js placeNote) */
@@ -1753,7 +1769,7 @@ html[data-motion="reduce"] .cz-wiggle .blocklyPath { filter: drop-shadow(0 0 4px
 /* the sound button's picture (look.js setupSoundButton): 🎵, crossed out when all is
    quiet; a little "say" bubble when the animals speak; 🗣️ when the guide reads aloud */
 .sound-button { display: inline-flex; align-items: center; gap: 0.2rem; }
-.sound-button [hidden] { display: none; }
+.sound-button[hidden], .sound-button [hidden] { display: none; }
 .sound-button > .icon:first-child { position: relative; }
 .sound-button.is-off > .icon:first-child { opacity: 0.55; }
 .sound-button.is-off > .icon:first-child::after {
@@ -1810,6 +1826,7 @@ html[data-motion="reduce"] .cz-wiggle .blocklyPath { filter: drop-shadow(0 0 4px
   font: inherit;
   cursor: pointer;
 }
+.snd-toggle[hidden] { display: none; }
 .snd-toggle:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 7%, transparent); }
 .snd-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .snd-toggle:disabled { opacity: 0.45; cursor: default; }

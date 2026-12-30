@@ -2691,6 +2691,18 @@ export class Stage3D {
     return { x: box.left + ((point.x + 1) / 2) * box.width, y: box.top + ((1 - point.y) / 2) * box.height };
   }
 
+  // the board on the screen (app.js placeCommandBar): how high an animal on its back row reaches,
+  // and its left edge from the back to the front, which is nearer and so wider
+  boardBox() {
+    if (!this.width) return null;
+    const box = this.container.getBoundingClientRect();
+    const at = (x, y, z) => {
+      const point = new THREE.Vector3(x, y, z).project(this.camera);
+      return { x: box.left + ((point.x + 1) / 2) * box.width, y: box.top + ((1 - point.y) / 2) * box.height };
+    };
+    return { top: Math.min(at(0, 1, 0).y, at(0, 0, -0.85).y), back: at(-0.85, 0, -0.85), front: at(-0.85, 0, this.height - 0.15) };
+  }
+
   // the world square under a tap or click ([x, y]), or null off the board: a ray from the
   // camera through the point, onto the ground (the world editor in 3D)
   squareAt(event) {

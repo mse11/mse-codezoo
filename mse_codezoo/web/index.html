@@ -113,11 +113,17 @@
         </div>
         <div id="worlds" class="worlds" role="group"></div>
       </div>
+      <!-- building with commands (commandbar.js), from a plugin, in the world's corner off the
+           board (app.js placeCommandBar): what the microphone is doing, what came of the last command, and under it a
+           plugin's note (the voice's prediction). -->
+      <div id="command-bar" class="command-bar" role="group" aria-label="Commands" data-i18n-label="Commands" hidden>
+        <span id="command-tools" class="command-tools"></span>
+        <span id="command-answer" aria-live="polite"></span>
+        <div id="stage-note" class="stage-note" hidden></div>
+      </div>
       <div id="stage" class="stage" aria-describedby="stage-description"></div>
       <p id="stage-description" class="sr-only"></p>
       <div id="callstack" class="callstack" aria-live="polite" data-i18n-label="Call stack"></div>
-      <!-- a plugin's note over the drawing's top left corner (the voice's prediction) -->
-      <div id="stage-note" class="stage-note" hidden></div>
       <!-- "Which number?": a voice's close guesses to tap, over the drawing's bottom (commandbar.js) -->
       <div id="stage-choices" class="stage-choices" role="group" aria-live="polite" aria-label="Which number?" data-i18n-label="Which number?" hidden></div>
       <div id="lanes" class="lanes" hidden data-i18n-label="Tasks and threads"></div>
@@ -135,6 +141,8 @@
         <span class="pane-icons">
           <button type="button" id="block-fold" class="fold-toggle" aria-expanded="true" data-i18n-title="Collapse: only the groups" data-i18n-label="Collapse: only the groups">&#x25BC;&#xFE0E;</button>
           <button type="button" class="pane-switch gallery-open" data-gallery="blocks" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
+          <!-- what can be said, while commands are on (commandbar.js) -->
+          <button type="button" id="voice-gallery-open" class="pane-switch" data-i18n-title="What can I say?" aria-label="What can I say?" data-i18n-label="What can I say?" hidden>📖<span class="voice-book-mic" aria-hidden="true">🎤</span></button>
         </span>
         <span id="block-filter" class="detail-switch block-filter" role="radiogroup" data-i18n-label="Which blocks to show" data-i18n-title="Which blocks to show">
           <span class="detail-name filter-sign" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="currentColor"/></svg></span>
@@ -143,14 +151,6 @@
           <button type="button" role="radio" data-filter="soFar" aria-checked="false" data-i18n-title="used till now" data-i18n-label="used till now"><span data-icon="blocks-so-far"></span></button>
           <button type="button" role="radio" data-filter="all" aria-checked="false" data-i18n-title="all" data-i18n-label="all"><span data-icon="blocks-all"></span></button>
         </span>
-        <!-- building with commands (commandbar.js), from a plugin: in the title row, after the filter -->
-        <div id="command-bar" class="command-bar" role="group" aria-label="Commands" data-i18n-label="Commands" hidden>
-          <span id="command-tools" class="command-tools"></span>
-          <button type="button" id="voice-gallery-open" class="pane-switch" data-i18n-title="What can I say?" aria-label="What can I say?" data-i18n-label="What can I say?">📖<span class="voice-book-mic" aria-hidden="true">🎤</span></button>
-          <!-- answers said aloud too, or only written (commandbar.js) -->
-          <button type="button" id="voice-answers" class="pane-switch" aria-pressed="true">📢</button>
-          <span id="command-answer" aria-live="polite"></span>
-        </div>
         <span class="pane-icons pane-tools">
           <button type="button" class="pane-bug bug-button" data-debug="blocks" aria-pressed="false">🐞</button>
           <button type="button" id="undo-blocks" class="pane-switch" data-i18n-title="Undo the last change to the blocks" aria-label="Undo the last change to the blocks" data-i18n-label="Undo the last change to the blocks" disabled>↩️</button>

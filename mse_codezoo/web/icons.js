@@ -6,6 +6,8 @@
 //   icon("speaker")   read it aloud (🔊)    icon("speaker-off") quiet (🔇)
 //   icon("guide")     the guide's voice (🗣️), a head speaking
 //   icon("animal-voice") hear the chosen animal (a paw print calling out)
+//   icon("mic")       voice commands (🎤)   icon("megaphone")   answers said aloud (📢)
+//   icon("search")    what was heard (🔎)   icon("rest")        taking a break (💤)
 //   icon("blocks-solution"), icon("blocks-needed"), icon("blocks-so-far"), icon("blocks-all")  the Blocks bar's filter
 //
 // The shapes are drawn here (no icon font or files), on a 24 x 24 grid.
@@ -19,6 +21,11 @@ const SHAPES = {
   // a head seen from the side, filled (a thin outline is hard to read this small), and its
   // voice as two waves in front of the mouth
   guide: `<path d="M3.5 21v-2.6a7.2 7.2 0 0 1-1.5-4.6C2 9.5 5.3 6 9.3 6c3.9 0 6.9 3 6.9 6.6l1.6 2.6-1.6.7v2a1.6 1.6 0 0 1-1.6 1.6h-2.4V21z" fill="currentColor"/><path d="M19.2 8.6a3.6 3.6 0 0 1 0 4.8M21.4 6.4a6.8 6.8 0 0 1 0 9.2"/>`,
+  // the voice commands' menu (the mse-voicekit plugin)
+  mic: `<rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7"/>`,
+  megaphone: `<path d="M3 9.5h3.5L16 4.5v14l-9.5-5H3z" fill="currentColor"/><path d="M6.5 14l1.6 6h2.6l-1.3-4.6M19.5 8.5a4.5 4.5 0 0 1 0 6"/>`,
+  search: `<circle cx="10.5" cy="10.5" r="6.8"/><path d="M15.6 15.6l5.4 5.4" stroke-width="3"/>`,
+  rest: `<path d="M4 9.5h7.5L4 19h7.5M14.5 3.5h5.5l-5.5 7h5.5"/>`,
   // the stage view (look.js setupStageButton): a flat board of squares seen from above for
   // 2D, a cube with its top lit for 3D
   flat: `<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 3.5v17M3.5 12h17"/><rect x="5.5" y="5.5" width="4.5" height="4.5" rx="1" fill="currentColor" stroke="none"/>`,

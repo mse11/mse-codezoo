@@ -17,7 +17,7 @@ import { Gallery } from "./gallery.js";
 import { fillIcons, icon } from "./icons.js";
 import { deviceLang, fillLangSelect, initialLang, lang, setLang, t, translatePage, urlLang } from "./i18n.js";
 import { openList } from "./listpicker.js";
-import { createNumbers } from "./numbers.js";
+import { createNumbers, nativeListOpen } from "./numbers.js";
 import { setupPaneToggles, setupSplitters } from "./layout.js";
 import { lockLook, openLook, reducedMotion, setupStageButton, setupThemeButton } from "./look.js";
 import { Pilot } from "./pilot.js";
@@ -1369,29 +1369,85 @@ function placeStack() {
   box.style.top = `${rect.bottom - area.top - pane.clientTop + pane.scrollTop - 8 - box.offsetHeight}px`;
   box.style.left = `${rect.left - area.left - pane.clientLeft + pane.scrollLeft + 8}px`;
 }
-// a plugin's note (plugins.js stageNote) hangs from the drawing's top left corner, the other end
-// from the stack; the choices of a "Which number?" (commandbar.js) stand in the middle of its
-// bottom. They take no room, so nothing moves when they come, go or get longer
+// the choices of a "Which number?" (commandbar.js) stand in the middle of its
+// bottom. They take no room, so nothing moves when they come or go
 function placeNote() {
-  const [note, choices] = [$("stage-note"), $("stage-choices")];
-  const pane = note.offsetParent || choices.offsetParent;
-  if (!pane) return;
+  const choices = $("stage-choices");
+  const pane = document.querySelector(".stage-pane");
+  if (!pane.offsetParent) return;
   const area = pane.getBoundingClientRect();
   const rect = ($("stage").firstElementChild || $("stage")).getBoundingClientRect();
   const top = rect.top - area.top - pane.clientTop + pane.scrollTop;
   const left = rect.left - area.left - pane.clientLeft + pane.scrollLeft;
-  for (const box of [note, choices]) box.style.maxWidth = `${Math.max(0, rect.width - 16)}px`;
-  note.style.top = `${top + 8}px`;
-  note.style.left = `${left + 8}px`;
+  choices.style.maxWidth = `${Math.max(0, rect.width - 16)}px`;
   choices.style.top = `${top + Math.max(8, rect.height - choices.offsetHeight - 8)}px`;
   choices.style.left = `${left + (rect.width - choices.offsetWidth) / 2}px`;
 }
+// What the voice does and says (commandbar.js) lies in the world's top left corner, where it takes
+// no room, and never on the board: over it, or in a narrower box to its left. Only when a board
+// leaves room for neither, it is a line of its own over the drawing. On a narrow screen the
+// panes are tabs: with the stage out of sight, it is beside the blocks.
+let lineFor = ""; // the level and size it has a line of its own for (with it the drawing is lower:
+// asking again would make it jump in and out)
+const BESIDE = 104; // px, how tall it may get beside a board
+let placedFor = ""; // what it was placed for: the page isn't touched again for the same
+function placeCommandBar() {
+  const bar = $("command-bar");
+  const pane = document.querySelector(".stage-pane");
+  const home = pane.offsetParent ? pane : document.querySelector(".blocks-pane .pane-title");
+  if (bar.parentElement !== home) (home === pane ? $("stage") : home.querySelector(".pane-tools")).before(bar);
+  if (home !== pane || bar.hidden) {
+    placedFor = "";
+    bar.classList.remove("in-world");
+    bar.removeAttribute("style");
+    return;
+  }
+  // (offset sizes: a scrollbar that comes or goes is no other size)
+  const key = [state.level?.id, pane.offsetWidth, pane.offsetHeight, $("stage-note").hidden, stage === stage2d].join(" ");
+  if (key === lineFor) return;
+  const rect = $("stage").getBoundingClientRect();
+  const board = stage.boardBox?.();
+  const spots = [rect.left, rect.top, rect.width, board?.top, board?.back.x, board?.back.y, board?.front.x, board?.front.y];
+  const asked = `${key} ${pane.scrollTop} ${pane.scrollLeft} ${spots.map(Math.round).join(" ")} ${bar.offsetHeight}`;
+  if (asked === placedFor) return;
+  lineFor = "";
+  bar.classList.add("in-world");
+  // from where it would be at 0, 0 (beside the goal the pane is a grid, which counts from the column)
+  bar.style.top = bar.style.left = "0px";
+  const zero = bar.getBoundingClientRect();
+  bar.style.top = `${rect.top - zero.top + 8}px`;
+  bar.style.left = `${rect.left - zero.left + 8}px`;
+  bar.style.maxWidth = `${Math.max(0, rect.width - 16)}px`;
+  bar.style.maxHeight = "";
+  bar.classList.remove("beside");
+  const placed = () => (placedFor = `${asked.slice(0, asked.lastIndexOf(" "))} ${bar.offsetHeight}`);
+  if (!board || rect.top + 8 + bar.offsetHeight <= board.top) return placed();
+  // beside the board, in more lines: as wide as the board's edge leaves at the lowest of them
+  const low = rect.top + 8 + BESIDE;
+  const part = Math.max(0, Math.min(1, (low - board.back.y) / Math.max(1, board.front.y - board.back.y)));
+  const room = board.back.x + (board.front.x - board.back.x) * part - rect.left - 16;
+  if (room >= 140) {
+    bar.style.maxWidth = `${room}px`;
+    bar.style.maxHeight = `${BESIDE}px`;
+    bar.classList.add("beside");
+    return placed();
+  }
+  bar.classList.remove("in-world");
+  bar.removeAttribute("style");
+  lineFor = key;
+  placedFor = "";
+}
+setInterval(() => {
+  if (!$("command-bar").hidden && !nativeListOpen()) placeCommandBar(); // another level, or the camera moved
+}, 300);
+new MutationObserver(placeCommandBar).observe($("command-bar"), { attributes: true, attributeFilter: ["hidden"] });
 const placer = new ResizeObserver(() => {
   placeStack();
   placeNote();
+  placeCommandBar();
 });
 placer.observe($("stage"));
-for (const id of ["stage-note", "stage-choices"]) placer.observe($(id)); // shown, or another text
+placer.observe($("stage-choices")); // shown, or another text
 
 function renderStack(change) {
   const box = $("callstack");

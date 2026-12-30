@@ -22,11 +22,12 @@ const TEXTS = {
   voice: { en: "Voice commands", sk: "Hlasové príkazy" },
   off: { en: "Off", sk: "Vypnuté" },
   offHint: { en: "the microphone is off", sk: "mikrofón je vypnutý" },
+  answers: { en: "Spoken answers", sk: "Hovorené odpovede" },
+  answersOn: { en: "the game says aloud what it did", sk: "hra povie nahlas, čo urobila" },
+  answersOff: { en: "the game only writes what it did", sk: "hra iba napíše, čo urobila" },
   guide: { en: "What can I say?", sk: "Čo môžem povedať?" },
   alwaysName: { en: "Keep listening", sk: "Počúvaj stále" },
   alwaysHint: { en: "the microphone stays on: say a sentence, then pause", sk: "mikrofón počúva stále: povedz vetu a urob pauzu" },
-  sizeWords: { en: "The first time, about 215 MB are loaded.", sk: "Prvýkrát sa načíta asi 215 MB." },
-  sizeSentences: { en: "Whole sentences. The first time, about 80 MB are loaded.", sk: "Celé vety. Prvýkrát sa načíta asi 80 MB." },
   sentences: { en: "Say a whole sentence, like “on line 2 change to 4” or “step 3”.", sk: "Povedz celú vetu, napríklad „na riadku 2 zmeň na 4“ alebo „krok 3“." },
   heard: { en: "“{text}”: {answer}", sk: "„{text}“: {answer}" },
   sure: { en: "Did you say “{text}”? Say it once more.", sk: "Povedal si „{text}“? Povedz to ešte raz." },
@@ -72,6 +73,7 @@ const TEXTS = {
   heardRest: { en: "taking a break: nothing done", sk: "oddychujem: nič som neurobil" },
   heardOver: { en: "said while the game was talking: nothing done", sk: "povedané, kým hovorila hra: nič som neurobil" },
   debug: { en: "Show the prediction", sk: "Ukáž predikciu" },
+  debugHint: { en: "under the answer: what I heard, and what else it could be", sk: "pod odpoveďou: čo som počul a čo iné to mohlo byť" },
   prediction: { en: "Prediction", sk: "Predikcia" },
   none: { en: "Nothing was done.", sk: "Nič som neurobil." },
   // the debug row: what was heard, what came of it, what else it could have been
@@ -197,26 +199,39 @@ export async function setup(codezoo) {
   let mode = "off";
   const mic = Object.assign(document.createElement("button"), { type: "button", hidden: true });
   mic.className = "look-button sound-button";
-  const micIcon = Object.assign(document.createElement("span"), { textContent: "🎤" });
-  const micBadge = document.createElement("span");
-  micBadge.setAttribute("aria-hidden", "true");
-  mic.append(micIcon, micBadge);
+  const micIcon = codezoo.icon("mic");
+  const micBadge = codezoo.icon("rest");
+  // as the sound button does: a picture for each setting that is on
+  const micAnswers = codezoo.icon("megaphone");
+  mic.append(micIcon, micBadge, micAnswers);
   codezoo.addToBar(mic);
   const panel = Object.assign(document.createElement("div"), { className: "voice-panel sound-panel" });
   panel.setAttribute("popover", "auto");
   panel.setAttribute("role", "dialog");
-  // one switch, as in the sound menu: on, the microphone keeps listening
+  // switches, as in the sound menu
   const el = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
-  const toggle = el("button", "snd-toggle");
-  toggle.type = "button";
-  toggle.setAttribute("role", "switch");
-  const toggleName = el("span", "snd-toggle-name");
-  const toggleHint = el("span", "snd-toggle-hint");
-  const toggleText = el("span", "snd-toggle-text");
-  toggleText.append(toggleName, toggleHint);
-  toggle.append(el("span", "snd-toggle-icon", "🎤"), toggleText, el("span", "snd-toggle-knob"));
-  toggle.addEventListener("click", () => choose(mode === "off" ? "always" : "off"));
-  const size = el("p", "hint");
+  function makeSwitch(icon, press) {
+    const toggle = el("button", "snd-toggle");
+    toggle.type = "button";
+    toggle.setAttribute("role", "switch");
+    const name = el("span", "snd-toggle-name");
+    const hint = el("span", "snd-toggle-hint");
+    const text = el("span", "snd-toggle-text");
+    text.append(name, hint);
+    const picture = el("span", "snd-toggle-icon");
+    picture.append(codezoo.icon(icon));
+    toggle.append(picture, text, el("span", "snd-toggle-knob"));
+    toggle.addEventListener("click", press);
+    return { toggle, name, hint };
+  }
+  // on, the microphone keeps listening
+  const { toggle, name: toggleName, hint: toggleHint } = makeSwitch("mic", () => choose(mode === "off" ? "always" : "off"));
+  // on, the game also says what it did (an older CodeZoo has no such choice)
+  const answers = makeSwitch("megaphone", () => {
+    commands.answers.set(!commands.answers.aloud());
+    show();
+  });
+  answers.toggle.hidden = !commands.answers;
   // the gallery of what can be said (CodeZoo's voice-gallery.js)
   const guide = el("button", "small");
   guide.type = "button";
@@ -224,41 +239,37 @@ export async function setup(codezoo) {
     panel.hidePopover();
     commands.guide?.();
   });
-  // the prediction: over the stage's corner (not in the bar, where it pushed the buttons around),
-  // after each sound: the sentence heard, what came of it,
-  // and the next guesses with how far behind they were. To see whether a mistake is in the
+  // the prediction: the small line under the answer, after each sound: the sentence heard, what
+  // came of it (unless the answer says both already), and the next guesses with how far behind they were. To see whether a mistake is in the
   // sound or in the scoring; nothing of it is kept.
-  const debugLabel = el("label", "check voice-debug-switch");
-  const debugBox = Object.assign(document.createElement("input"), { type: "checkbox" });
-  debugBox.checked = localStorage.getItem(DEBUG) === "on";
-  debugBox.addEventListener("change", () => {
-    if (debugBox.checked) localStorage.setItem(DEBUG, "on");
+  let predicting = localStorage.getItem(DEBUG) === "on";
+  const debug = makeSwitch("search", () => {
+    predicting = !predicting;
+    if (predicting) localStorage.setItem(DEBUG, "on");
     else localStorage.removeItem(DEBUG);
-    heard.hidden = true;
+    show();
   });
-  const debugName = el("span", "");
-  debugLabel.append(debugBox, " ", debugName);
   const heard = commands.stageNote ?? el("div", "");
   heard.classList.add("voice-heard");
   heard.hidden = true;
   // came: what came of it ("Noise", "Unclear", "Asked", "Elsewhere", "Done", "Failed")
-  function showHeard(got, came) {
+  // told: the answer over it is „heard“: what was done
+  function showHeard(got, came, { told = false } = {}) {
     console.debug("mse-voicekit heard", { came, ...got });
-    if (!debugBox.checked || !got.top?.length) return;
+    if (!predicting || !got.top?.length) return;
     const guess = (one, i) => `„${one.text}“${i ? ` (${one.behind.toFixed(1)})` : ""}`;
     const ignored = came === "Noise" || came === "Unclear";
+    const took = `${(got.ms / 1000).toFixed(1)} s`;
     const others = got.top.slice(ignored ? 0 : 1).map((one, i) => guess(one, ignored ? i : i + 1)).join(", ");
     heard.replaceChildren(
       `${t("prediction")}: `,
-      ...(ignored ? [] : [el("strong", "", guess(got.top[0], 0)), " → "]),
-      t(`heard${came}`),
-      ` · ${(got.ms / 1000).toFixed(1)} s`,
-      ...(others ? [el("div", "muted", t(ignored ? "heardNearest" : "heardOthers", { list: others }))] : []),
+      ...(told ? [took] : [...(ignored ? [] : [el("strong", "", guess(got.top[0], 0)), " → "]), t(`heard${came}`), ` · ${took}`]),
+      ...(others ? [` · ${t(ignored ? "heardNearest" : "heardOthers", { list: others })}`] : []),
     );
     heard.title = `${heard.textContent}\n${t("heardHelp", { fit: got.fit.toFixed(1), quiet: got.quiet.toFixed(1), threads: got.threads ?? "?" })}`;
     heard.hidden = false;
   }
-  panel.append(toggle, size, guide, debugLabel);
+  panel.append(toggle, answers.toggle, debug.toggle, guide);
   document.body.append(panel);
   mic.popoverTargetElement = panel;
   panel.addEventListener("toggle", (event) => mic.classList.toggle("menu-open", event.newState === "open"));
@@ -348,7 +359,7 @@ export async function setup(codezoo) {
     const mine = sentences;
     const got = await mine.dictate(profileOf(codezoo.player()).pace === "normal" ? sound : closeGaps(sound), { cancel: NO_TEXT[langNow()] });
     if (mine !== sentences || !commands.writing()) return; // typed meanwhile
-    showHeard({ ...got, top: [{ text: got.text, behind: 0 }] }, got.heard === "noise" ? "Noise" : "Done");
+    showHeard({ ...got, top: [{ text: got.text, behind: 0 }] }, got.heard === "noise" ? "Noise" : "Done", { told: got.heard === "speech" });
     if (got.heard === "noise") return miss("missed");
     const answer = await commands.write(got.heard === "cancel" ? null : got.text);
     if (answer && got.heard === "speech") commands.tell({ ok: answer.ok, text: t("heard", { text: got.text, answer: answer.text }), quiet: true });
@@ -413,7 +424,7 @@ export async function setup(codezoo) {
         miss("missed");
         return showHeard(got, "Unclear");
       }
-      showHeard(got, "Done");
+      showHeard(got, "Done", { told: got.meaning !== "none" });
       if (got.meaning !== "none") return pick(now.choices[Number(got.meaning.slice(5))]);
       offered = null;
       return commands.tell({ ok: true, text: t("none") });
@@ -429,7 +440,7 @@ export async function setup(codezoo) {
       commands.elsewhere(ids, { quiet: handsFree });
     } else {
       const answer = await commands.saySentence(ids);
-      showHeard(got, answer?.ok ? "Done" : "Failed");
+      showHeard(got, answer?.ok ? "Done" : "Failed", { told: Boolean(answer) });
       if (answer) commands.tell({ ok: answer.ok, text: t("heard", { text: got.text, answer: answer.text }), quiet: true });
     }
   }
@@ -493,9 +504,13 @@ export async function setup(codezoo) {
 
   function show() {
     mic.hidden = !voice;
-    micIcon.style.opacity = mode === "off" ? "0.5" : "";
-    micBadge.textContent = mode === "off" ? "" : resting ? "💤" : "👂";
-    const label = `${t("voice")}: ${trouble || t(mode === "off" ? "off" : resting ? "stateRest" : "alwaysName")}`;
+    mic.classList.toggle("is-off", mode === "off"); // crossed out, as the sound button
+    micBadge.hidden = mode === "off" || !resting;
+    const aloud = Boolean(commands.answers?.aloud());
+    // with the microphone off there are no answers
+    micAnswers.hidden = !aloud || mode === "off";
+    const state = `${t("voice")}: ${trouble || t(mode === "off" ? "off" : resting ? "stateRest" : "alwaysName")}`;
+    const label = micAnswers.hidden ? state : `${state} · ${t("answers")}`;
     mic.title = label;
     mic.setAttribute("aria-label", label);
     mic.setAttribute("aria-pressed", String(mode !== "off"));
@@ -504,15 +519,22 @@ export async function setup(codezoo) {
     toggleName.textContent = t("voice");
     toggleHint.textContent = trouble || (mode !== "off" && resting ? t("restHint", { word: wakeWord() }) : t(mode === "off" ? "offHint" : "alwaysHint"));
     toggleHint.style.color = trouble ? "var(--err)" : "";
-    size.textContent = t(sentences ? "sizeSentences" : "sizeWords");
+    answers.toggle.setAttribute("aria-checked", String(aloud));
+    answers.name.textContent = t("answers");
+    answers.hint.textContent = t(aloud ? "answersOn" : "answersOff");
     // the voice gallery's picture: the block gallery's book with a microphone on it
     const book = Object.assign(document.createElement("span"), { className: "voice-book", textContent: "📖" });
     book.setAttribute("aria-hidden", "true");
     book.append(Object.assign(document.createElement("span"), { className: "voice-book-mic", textContent: "🎤" }));
     guide.replaceChildren(book, ` ${t("guide")}`);
     guide.hidden = !commands.guide;
-    debugName.textContent = t("debug");
-    debugLabel.hidden = !sentences;
+    debug.toggle.setAttribute("aria-checked", String(predicting));
+    debug.name.textContent = t("debug");
+    debug.hint.textContent = t("debugHint");
+    debug.toggle.hidden = !sentences;
+    // there from the start, empty: the first prediction moves nothing
+    heard.hidden = !predicting || !sentences || mode === "off";
+    if (!heard.textContent) heard.textContent = `${t("prediction")}: –`;
     showSign();
   }
   // the player's way of speaking, also while the microphone is on (it starts again with it)

@@ -9,6 +9,7 @@
 //     codezoo.onPlayerRemoved(call)  call(id): what is kept about this player has to go
 //     codezoo.addToBar(button)  a button in the top bar, beside the sounds button (styled like it:
 //                             class "look-button sound-button", a panel of class "voice-panel")
+//     codezoo.icon(name)      a picture in the text's own colour, as the other buttons have (icons.js)
 //     codezoo.addForGrownUps({title, text, player})
 //                             a part in the Grown-ups area (behind the gate). title and text
 //                             are {en: "…", sk: "…"}; player(row, {id, name}) fills a row for
@@ -16,8 +17,7 @@
 //     codezoo.commands        building with commands (commands.js, commandbar.js):
 //       show(on)              the bar, the numbers and the mark, for this plugin
 //       tools                 the place in the bar for the plugin's own buttons
-//       stageNote             a small box over the stage's top left corner (hidden at first): what is
-//                             shown there moves nothing on the page
+//       stageNote             a small line under the answer, over the stage (hidden at first)
 //       allowed()             the ids of the commands that make sense now
 //       say([id, …])          do them; a promise of {ok, text}
 //       sentences()           whole sentences that make sense now: [{text, ids}], in the page's language
@@ -31,6 +31,7 @@
 //                             one; onDrop() when the program is run instead
 //       quietFor()            milliseconds since the game itself last spoke
 //       saying()              what it says aloud now, or said last
+//       answers               {aloud(), set(on)}: whether the game says aloud what it did
 //       hush()                stop talking, and a walking animal ("stop" said over the game's voice)
 //       dictates(cancel)      the plugin can write down a said text: cancel() gives the sentence
 //                             for "never mind", or null when it can't now. writing(): "zmeň text"
@@ -39,6 +40,7 @@
 //                             set(true) and "počúvaj" set(false); offered only while can() is true
 //       wordFor(id)           how a command is said, in the page's language
 
+import { icon } from "./icons.js";
 import { lang, t } from "./i18n.js";
 import { displayName } from "./players.js";
 
@@ -66,9 +68,10 @@ export async function loadPlugins(page) {
 const pick = (text) => (typeof text === "string" ? text : text?.[lang()] ?? text?.en ?? "");
 
 function toolsFor(name, { commands, player }) {
-  const { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor, dictates, writing, write } = commands;
+  const { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor, dictates, writing, write, answers } = commands;
   return {
     lang,
+    icon,
     player: () => player()?.id ?? "guest",
     onChange(call) {
       for (const event of ["codezoo-player", "codezoo-lang"]) window.addEventListener(event, () => call());
@@ -78,7 +81,7 @@ function toolsFor(name, { commands, player }) {
       button.dataset.plugin = name;
       $("sounds").after(button);
     },
-    commands: { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor, dictates, writing, write },
+    commands: { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor, dictates, writing, write, answers },
     addForGrownUps({ title, text, player: fill }) {
       const section = document.createElement("section");
       section.dataset.plugin = name;

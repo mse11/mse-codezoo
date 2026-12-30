@@ -282,6 +282,7 @@ out.risk = Object.fromEntries(
   out.lines.question = [sentence(`riadok ${last - 1}`)?.[0], ["zmeň otázku na tu", "zmeň otázku na nie tu", "zmeň text"].map((text) => texts().includes(text)), sentence("zmeň otázku na nie tu")?.[2]];
   out.lines.text = [sentence(`riadok ${last}`)?.[0], sentence("zmeň text")?.[2], log.at(-1)];
   out.lines.wrapIf = [sentence(`riadok 1`)?.[0], sentence("obal do ak tu")?.[2]];
+  out.lines.spoken = [commands.say("select"), commands.say("2")].at(-1).spoken;
   out.lines.english = ["lines one to two", "wrap in repeat 3", "through 3"].map((text) => commands.sentences("en").some((one) => one.text === text));
 }
 {

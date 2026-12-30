@@ -198,9 +198,9 @@ For children who can't or don't want to drag blocks: they can say what to do, wi
 
 A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for what is missing. Only blocks the level has are added; the other blocks (variables, functions and the rest) still need the palette.
 
-**Spoken answers.** CodeZoo also says aloud what it did (“step 3”). 📢 beside the answers turns that off for this browser; Sounds off silences it too. The microphone waits while CodeZoo speaks.
+**Spoken answers.** CodeZoo also says aloud what it did (“step 3”). “Spoken answers” in the 🎤 menu turns that off for this browser; Sounds off silences it too. The microphone waits while CodeZoo speaks.
 
-**What the microphone is doing** stands beside the answers: 👂 Listening, 🗣️ I hear you, 💭 Thinking, ❓ Say it again, 💤 Taking a break. A tap on it starts or ends a break. What is said while an earlier sentence is still being worked out waits its turn (up to three). While the game itself is talking, only `stop` counts: it silences the game, and stops a walking animal.
+**What the microphone is doing** stands with the answers in the corner of the playground, off the board (on a narrow screen without the playground, beside the blocks); what can be said is in 📖🎤 beside the blocks' 📖. The sign: 👂 Listening, 🗣️ I hear you, 💭 Thinking, ❓ Say it again, 💤 Taking a break. A tap on it starts or ends a break. What is said while an earlier sentence is still being worked out waits its turn (up to three). While the game itself is talking, only `stop` counts: it silences the game, and stops a walking animal.
 
 **How a child speaks** can be set per player in the Grown-ups area, once voice commands are on there: slowly, with pauses inside a sentence (it then also takes longer until a finished sentence is done); a soft voice or a noisy room; and how often to ask “Which number?” when not sure. It stays in this browser and goes with the player. The numbers behind it (`profile.js` in mse-voicekit) are starting values, not yet tried with children.
 

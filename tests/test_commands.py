@@ -272,6 +272,8 @@ def test_several_lines_and_the_rest_of_the_language(result):
     lines = result["lines"]
     assert lines["range"][:2] == [["selectRange", "2", "4"], "lines"]
     assert lines["picked"] == [[2, 4], ["after b4", "pick b2-b4"]]
+    # said aloud: only the line, not the list of what can be done with it
+    assert lines["spoken"].startswith("Line 2: ") and "Say what" not in lines["spoken"]
     # several lines: delete, move, wrap, copy, cancel; no number, no other block, no "až"
     assert lines["short"] == [True, True, True, True, True, False, False, False]
     wrapped = "for_range 3 [turn_left, turn_right, step]"

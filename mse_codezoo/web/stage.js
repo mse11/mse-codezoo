@@ -232,6 +232,15 @@ export class Stage {
     this.bubble.setAttribute("visibility", "hidden");
   }
 
+  // the board on the screen (app.js placeCommandBar)
+  boardBox() {
+    const drawing = this.container.querySelector(".stage-svg");
+    if (!drawing) return null;
+    const box = drawing.getBoundingClientRect();
+    const top = box.top + (box.height * TOP) / drawing.viewBox.baseVal.height;
+    return { top, back: { x: box.left, y: top }, front: { x: box.left, y: box.bottom } };
+  }
+
   // where the animal is on the screen (for "+1" texts and confetti, fun.js)
   animalPoint() {
     const box = this.face?.getBoundingClientRect();

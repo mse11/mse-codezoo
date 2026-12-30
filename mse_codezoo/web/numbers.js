@@ -30,6 +30,11 @@ function opened() {
   return [...document.querySelectorAll("dialog[open]")].at(-1) || null;
 }
 
+// A drop-down list opened with the mouse: the browser draws it, and puts it in its place again
+// whenever the page changes, so it would tremble
+const LIST_OPEN = globalThis.CSS?.supports?.("selector(:open)") ? "select:open" : null;
+export const nativeListOpen = () => Boolean(LIST_OPEN && document.querySelector(LIST_OPEN));
+
 // roots(): the parts of the page that get numbers (default: all of it)
 // openList(select): opens a drop-down list's choices as buttons
 export function createNumbers({ roots = () => [document.body], openList = () => {} } = {}) {
@@ -37,6 +42,7 @@ export function createNumbers({ roots = () => [document.body], openList = () => 
   let small = false; // there by themselves, in the menu mode
   let targets = [];
   let timer = 0;
+  let drawn = ""; // where the numbers are: the same ones aren't drawn again
   const layer = document.createElement("div");
   layer.className = "voice-numbers";
   layer.setAttribute("aria-hidden", "true");
@@ -45,12 +51,18 @@ export function createNumbers({ roots = () => [document.body], openList = () => 
     const place = opened();
     // a menu or dialog sits in the top layer: the numbers go into it, or they would be under it
     const host = place || document.body;
-    if (layer.parentNode !== host) host.append(layer);
+    if (layer.parentNode !== host) {
+      host.append(layer);
+      drawn = "";
+    }
     const found = (place ? [place] : roots()).flatMap((root) => [...root.querySelectorAll(PRESSABLE)]);
     targets = [...new Set(found)].filter(visible).slice(0, MOST);
+    const boxes = targets.map((node) => node.getBoundingClientRect());
+    const places = boxes.map((box) => `${Math.round(box.left)},${Math.round(box.top)}`).join(" ");
+    if (places === drawn) return;
+    drawn = places;
     layer.replaceChildren(
-      ...targets.map((node, i) => {
-        const box = node.getBoundingClientRect();
+      ...boxes.map((box, i) => {
         const tag = document.createElement("span");
         tag.className = "voice-number";
         tag.textContent = String(i + 1);
@@ -67,7 +79,7 @@ export function createNumbers({ roots = () => [document.body], openList = () => 
     clearInterval(timer);
     if (on || small) {
       draw();
-      timer = setInterval(draw, 700);
+      timer = setInterval(() => nativeListOpen() || draw(), 700);
     } else {
       layer.remove();
       targets = [];
