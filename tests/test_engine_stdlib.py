@@ -1,6 +1,7 @@
 """The engine must import only the standard library (so it can run in Pyodide).
 
-``cli.py`` is the only module allowed to import click, and ``plugins.py`` pluggy.
+``cli.py`` is the only module allowed to import click, ``plugins.py`` pluggy
+and ``media.py`` mse_mediakit.
 ``tutorial.py`` uses an optional extra and never runs in Pyodide.
 """
 
@@ -13,6 +14,7 @@ import pytest
 PACKAGE = Path(__file__).parents[1] / "mse_codezoo"
 ALLOWED_THIRD_PARTY = {
     "cli.py": {"click"},
+    "media.py": {"mse_mediakit"},  # imported when its web files are asked for
     "plugins.py": {"pluggy"},  # imported when plugins are loaded, by the command line
     "tutorial.py": {"playwright", "imageio_ffmpeg"},  # imported when the command runs
 }

@@ -10,10 +10,14 @@
 //     codezoo.addToBar(button)  a button in the top bar, beside the sounds button (styled like it:
 //                             class "look-button sound-button", a panel of class "voice-panel")
 //     codezoo.icon(name)      a picture in the text's own colour, as the other buttons have (icons.js)
+//     codezoo.addToSettings(build)  a part in the Settings: build() gives its element each time
+//                             they open, or null
 //     codezoo.addForGrownUps({title, text, player})
 //                             a part in the Grown-ups area (behind the gate). title and text
 //                             are {en: "…", sk: "…"}; player(row, {id, name}) fills a row for
 //                             each player and the guest
+//   Only on the Learn page: addForGrownUps and commands. The Games page loads the plugins that
+//   ask for it (register_web, games=True), without those two.
 //     codezoo.commands        building with commands (commands.js, commandbar.js):
 //       show(on)              the bar, the numbers and the mark, for this plugin
 //       tools                 the place in the bar for the plugin's own buttons
@@ -42,11 +46,12 @@
 
 import { icon } from "./icons.js";
 import { lang, t } from "./i18n.js";
+import { addSettingsPart } from "./look.js";
 import { displayName } from "./players.js";
 
 const $ = (id) => document.getElementById(id);
 
-// page: {commands, player()} from app.js
+// page: {commands, player()} from app.js; {player(), games: true} from game.js
 export async function loadPlugins(page) {
   let list = [];
   try {
@@ -55,7 +60,8 @@ export async function loadPlugins(page) {
   } catch {
     return; // offline before the list was kept: no plugins this time
   }
-  for (const { name, module } of list) {
+  for (const { name, module, games } of list) {
+    if (page.games && !games) continue;
     try {
       const plugin = await import(new URL(module, document.baseURI).href);
       await plugin.setup?.(toolsFor(name, page));
@@ -68,8 +74,7 @@ export async function loadPlugins(page) {
 const pick = (text) => (typeof text === "string" ? text : text?.[lang()] ?? text?.en ?? "");
 
 function toolsFor(name, { commands, player }) {
-  const { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor, dictates, writing, write, answers } = commands;
-  return {
+  const tools = {
     lang,
     icon,
     player: () => player()?.id ?? "guest",
@@ -81,6 +86,14 @@ function toolsFor(name, { commands, player }) {
       button.dataset.plugin = name;
       $("sounds").after(button);
     },
+    addToSettings: (build) => addSettingsPart(() => build()),
+  };
+  return commands ? { ...tools, ...learnTools(name, commands) } : tools;
+}
+
+function learnTools(name, commands) {
+  const { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor, dictates, writing, write, answers } = commands;
+  return {
     commands: { show, tools, stageNote, allowed, say, sentences, saySentence, tell, quietFor, guide, mode, elsewhere, risk, offer, saying, hush, breaks, wordFor, dictates, writing, write, answers },
     addForGrownUps({ title, text, player: fill }) {
       const section = document.createElement("section");

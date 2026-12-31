@@ -1,0 +1,22 @@
+[project]
+name = "mse-mediakit"
+version = "0.1.0"
+description = "A web page's picture and sound, for any app: record it as a video, or show copies of it to somebody else"
+keywords = ["screen recording", "screencast", "video", "browser", "privacy"]
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+dependencies = []
+
+# found by CodeZoo when both are installed, ignored by everyone else
+[project.entry-points.codezoo]
+screen-recording = "mse_mediakit.codezoo_plugin"
+
+[build-system]
+requires = ["uv_build>=0.11.14,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "mse_mediakit"
+module-root = ""

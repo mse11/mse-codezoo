@@ -8,6 +8,7 @@ license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = [
     "click>=8.5.1",
+    "mse-mediakit",  # packages/mse-mediakit: the teacher's "Look" (media.py), screen recording
     "pluggy>=1.6",  # plugins.py
 ]
 
@@ -38,6 +39,7 @@ voice = [
 members = ["packages/*"]
 
 [tool.uv.sources]
+mse-mediakit = { workspace = true }
 mse-voicekit = { workspace = true }
 
 [build-system]
@@ -49,8 +51,9 @@ module-name = "mse_codezoo"
 module-root = ""
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "packages/mse-voicekit/tests"]
-pythonpath = ["packages/mse-voicekit"]  # its tests run without installing it
+testpaths = ["tests", "packages/mse-voicekit/tests", "packages/mse-mediakit/tests"]
+# their tests run without installing them
+pythonpath = ["packages/mse-voicekit", "packages/mse-mediakit"]
 addopts = "-ra"
 
 [tool.ruff]

@@ -189,11 +189,9 @@
   <dialog id="t-watch-dialog" class="dialog wide t-watch" aria-labelledby="t-watch-name">
     <h2 id="t-watch-name"></h2>
     <p id="t-screen-note" class="note"></p>
-    <!-- the child's screen: still copies of their page, in frames that run no scripts -->
-    <div id="t-screen" class="t-screen" hidden>
-      <iframe class="t-screen-frame" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
-      <iframe class="t-screen-frame" sandbox="allow-same-origin" tabindex="-1" aria-hidden="true"></iframe>
-    </div>
+    <!-- the child's screen: still copies of their page, in frames that run no scripts
+         (mse-mediakit's viewer.js) -->
+    <div id="t-screen" class="t-screen" hidden></div>
     <div class="t-watch-columns">
       <div>
         <h3 data-i18n>Program</h3>

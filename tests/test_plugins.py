@@ -84,6 +84,15 @@ def test_a_plugin_adds_commands_and_pages(install, web):
     assert loaded.errors == []
 
 
+def test_a_plugin_can_ask_for_the_games_page_too(install, web):
+    def register_web(register):
+        register("hello", {"": web}, module="main.js", games=True)
+
+    install(hello=plugin(register_web=register_web))
+    parts = Plugins().load().web_parts()
+    assert listing(parts) == [{"name": "hello", "module": "plugins/hello/main.js", "games": True}]
+
+
 def test_a_broken_plugin_does_not_stop_the_others(install, web):
     def broken(register):
         raise RuntimeError("oops")

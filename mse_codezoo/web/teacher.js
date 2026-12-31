@@ -13,6 +13,7 @@ import { displayName, FACES } from "./players.js";
 import { encodeShare } from "./share.js";
 import { animalOptions } from "./stage.js";
 import { messageBody, scrollToNewest } from "./classroom.js";
+import { createViewer } from "./media/viewer.js"; // mse-mediakit, served by the hub (media.py)
 
 // a shared game opens on the game page of this computer, ready for the projector
 const gameLink = (payload) => `game.html#play=${encodeShare(payload)}`;
@@ -620,7 +621,7 @@ async function openWatch(player) {
   chatShown = "";
   screenShown = 0;
   screenLoading = 0;
-  $("t-screen").hidden = true;
+  viewer.clear();
   $("t-screen-note").textContent = t("Waiting for this child's screen…");
   $("t-watch-name").textContent = `${face(player.picture)} ${displayName(player)}`;
   $("t-watch-body").replaceChildren(el("p", { class: "note" }, "…"));
@@ -686,8 +687,8 @@ function renderWatch(screen) {
 }
 
 // The child's screen: their page sends a copy of itself every few seconds while this
-// dialog is open (classroom.js, snapshot.js). A new copy loads in the hidden frame and
-// takes the shown one's place once it is drawn, so the picture doesn't flash.
+// dialog is open (classroom.js); mse-mediakit makes and shows the copies.
+const viewer = createViewer($("t-screen"));
 async function showScreen(player, latest) {
   if (!latest) {
     $("t-screen-note").textContent = $("t-screen").hidden
@@ -701,48 +702,8 @@ async function showScreen(player, latest) {
   screenLoading = latest.id;
   const { snapshot } = await api.teacher("player/snapshot", { profile: player.id });
   if (!snapshot || watching !== player || screenLoading !== latest.id) return;
-  const frames = [...document.querySelectorAll(".t-screen-frame")];
-  const shown = frames.find((frame) => frame.classList.contains("shown")) || frames[1];
-  const spare = frames.find((frame) => frame !== shown);
-  spare.onload = () => {
-    if (watching !== player || screenLoading !== snapshot.id) return;
-    restoreScroll(spare.contentDocument);
-    fitScreen(spare, snapshot);
-    spare.classList.add("shown");
-    shown.classList.remove("shown");
-    screenShown = snapshot.id;
-    $("t-screen").hidden = false;
-  };
-  spare.srcdoc = snapshot.html;
-}
-
-// The copy at the child's own window size, scaled down to fit the room the dialog leaves
-// for it (both ways), in the middle
-let screenSize = null;
-function fitScreen(frame, size = screenSize) {
-  if (!frame || !size) return;
-  screenSize = size;
-  const box = $("t-screen");
-  const w = size.width || 1024;
-  const h = size.height || 768;
-  frame.style.width = `${w}px`;
-  frame.style.height = `${h}px`;
-  box.hidden = false;
-  const scale = Math.min(1, box.clientWidth / w, box.clientHeight / h);
-  frame.style.transform = `translate(${Math.max(0, (box.clientWidth - w * scale) / 2)}px, 0) scale(${scale})`;
-}
-// the teacher's window changed size: the screen fits it again
-new ResizeObserver(() => {
-  if (!$("t-screen").hidden) fitScreen(document.querySelector(".t-screen-frame.shown"));
-}).observe($("t-screen"));
-
-// panes the child had scrolled (snapshot.js marks them)
-function restoreScroll(doc) {
-  for (const node of doc?.querySelectorAll("[data-snap-scroll]") || []) {
-    const [top, left] = node.dataset.snapScroll.split(",").map(Number);
-    node.scrollTop = top;
-    node.scrollLeft = left;
-  }
+  screenLoading = snapshot.id; // it may be newer than the one asked for
+  if ((await viewer.show(snapshot)) && watching === player) screenShown = snapshot.id;
 }
 
 function renderChat(messages) {
@@ -905,11 +866,7 @@ $("t-watch-dialog").addEventListener("close", () => {
   clearTimeout(watchTimer);
   if (recorder) recorder.stop(); // a voice message being recorded is still sent
   watching = null;
-  for (const frame of document.querySelectorAll(".t-screen-frame")) {
-    frame.onload = null;
-    frame.removeAttribute("srcdoc"); // the copies can be big: let them go
-    frame.classList.remove("shown");
-  }
+  viewer.clear(); // the copies can be big: let them go
   refresh(); // the unread badge on the row goes away
 });
 

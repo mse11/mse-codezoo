@@ -109,6 +109,7 @@ from mse_codezoo import (
     gamemode,
     gamerooms,
     ir,
+    media,
     pilot,
     versions,
     voice,
@@ -1018,6 +1019,13 @@ class Handler(BaseHTTPRequestHandler):
             relative = relative.removeprefix("animal-art/")
             if Path(relative).suffix.lower() not in ART_SUFFIXES:
                 raise ApiError(HTTPStatus.NOT_FOUND, "not found")
+        if relative.startswith("media/"):
+            # mse-mediakit's web files, for the teacher's "Look"
+            root = media.folder()
+            if root is None:
+                raise ApiError(HTTPStatus.NOT_FOUND, "not found")
+            root = root.resolve()
+            relative = relative.removeprefix("media/")
         if relative in extras.PAGES and not extras.on():
             self.send_response(HTTPStatus.FOUND)
             self.send_header("Location", f"/{extras.HOME}")

@@ -307,7 +307,7 @@ const players = new Players({ onChoose: playerChosen, onSettingsChanged: checkTo
 // on a classroom hub (`codezoo class serve`); stays unused at home
 const classroom = new Classroom({
   players,
-  // the teacher's "Look" copies the page (snapshot.js); the 3D stage gives a frame of its own
+  // the teacher's "Look" copies the page (classroom.js); the 3D stage gives a frame of its own
   snapshotFrames: async () =>
     stage3d && stage === stage3d ? new Map([[stage3d.renderer.domElement, await stage3d.frame()]]) : new Map(),
   onLevelsChanged: refreshLevels,

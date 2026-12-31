@@ -1,12 +1,11 @@
-// A still copy of this page for the teacher's "Look" (classroom.js): what the child sees,
-// without asking to share the screen (a browser asks every time, only on https, and tablets
-// can't share at all). The page's elements are copied as they are now: typed values, picked
-// options, open dialogs, scroll positions; each <canvas> becomes a picture of itself (the 3D
-// stage gives a frame of its own, see Stage3D.frame). Scripts are left out, and so is what
-// isn't on screen (closed dialogs, hidden parts, the options of a closed menu), to keep it
-// small. The teacher page shows the copy in a frame that runs no scripts (teacher.js).
-// The copy's stylesheets and pictures are the hub's own files, so they load on the teacher's
-// screen from the same server.
+// A still copy of this page, to show it to somebody else (viewer.js) without asking to share
+// the screen: a browser asks every time, only on a safe address, and tablets can't share at
+// all. The page's elements are copied as they are now: typed values (never passwords), picked
+// options, open dialogs, scroll positions; each <canvas> becomes a picture of itself. Scripts
+// are left out, and so is what isn't on screen (closed dialogs, hidden parts, the options of a
+// closed menu), to keep it small.
+// The copy's stylesheets and pictures are links as on this page, so whoever looks at it needs
+// the same server. Sending the copy, and who may see it, is up to the app.
 
 const DROP = new Set(["SCRIPT", "NOSCRIPT", "TEMPLATE", "IFRAME", "OBJECT", "EMBED", "AUDIO", "VIDEO"]);
 

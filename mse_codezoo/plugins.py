@@ -52,6 +52,8 @@ class WebPart:
     module: str = ""
     # extra headers for its files, such as a Content-Security-Policy
     headers: Mapping[str, str] = field(default_factory=dict)
+    # the Games page loads the module too
+    games: bool = False
 
     def file(self, relative: str) -> Path | None:
         """The file for an address under this plugin's, or None; never outside its folders."""
@@ -65,9 +67,15 @@ class WebPart:
         return target if target.is_relative_to(root) and target.is_file() else None
 
 
-def listing(parts: list[WebPart]) -> list[dict[str, str]]:
-    """``/plugins/index.json``: the modules the main page loads."""
-    return [{"name": p.name, "module": f"plugins/{p.name}/{p.module}"} for p in parts if p.module]
+def listing(parts: list[WebPart]) -> list[dict[str, Any]]:
+    """``/plugins/index.json``: the modules the main page loads; the Games page only
+    those with "games"."""
+    return [
+        {"name": p.name, "module": f"plugins/{p.name}/{p.module}"}
+        | ({"games": True} if p.games else {})
+        for p in parts
+        if p.module
+    ]
 
 
 class Plugins:
@@ -99,7 +107,8 @@ class Plugins:
 
             @spec
             def register_web(self, register: Any) -> None:
-                """Call ``register(name, folders, module="", headers={})`` (WebPart)."""
+                """Call ``register(name, folders, module="", headers={}, games=False)``
+                (WebPart)."""
 
         self._manager = pluggy.PluginManager(GROUP)
         self._manager.add_hookspecs(Hooks)
@@ -141,12 +150,13 @@ class Plugins:
             folders: Mapping[str, Path],
             module: str = "",
             headers: Mapping[str, str] | None = None,
+            games: bool = False,
         ) -> None:
             if not NAME.match(name):
                 raise ValueError(f"{name!r} can't be a part of an address (a-z, 0-9 and -)")
             if name in parts:
                 raise ValueError(f"the name {name!r} is taken")
-            parts[name] = WebPart(name, dict(folders), module, dict(headers or {}))
+            parts[name] = WebPart(name, dict(folders), module, dict(headers or {}), games)
 
         self._each("register_web", register=register)
         return list(parts.values())

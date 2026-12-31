@@ -7,7 +7,6 @@ import { api, getClassCode, setClassCode } from "./api.js";
 import { displayName, FACES, showPictureTiles } from "./players.js";
 import { t } from "./i18n.js";
 import { encodeShare } from "./share.js";
-import { pageSnapshot } from "./snapshot.js";
 
 const $ = (id) => document.getElementById(id);
 const POLL_MS = 4000;
@@ -404,12 +403,14 @@ export class Classroom {
   }
 
   // While the teacher's "Look" is open for this child (the hub says so with each poll): a
-  // still copy of the whole page every few seconds (snapshot.js), so the teacher sees what
+  // still copy of the whole page every few seconds (mse-mediakit's snapshot.js), so the teacher sees what
   // the child sees. Nothing is sent when nobody looks.
   async sendSnapshots() {
     if (this.snapshotting) return;
     this.snapshotting = true;
     try {
+      // from the hub, only when a teacher looks: the offline site has no hub and no media/
+      const { pageSnapshot } = await import(new URL("media/snapshot.js", document.baseURI).href);
       while (this.state?.snapshot && this.players.current) {
         const player = this.players.current;
         const frames = (await this.snapshotFrames?.()) || new Map();

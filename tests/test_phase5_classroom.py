@@ -266,6 +266,17 @@ def test_the_teacher_looks_at_what_a_child_has_open(hub_server):
     assert hub.screens == {}
 
 
+def test_the_hub_serves_what_copies_and_shows_a_page(hub_server):
+    """mse-mediakit's files, which classroom.js and teacher.js import; nothing beside them."""
+    base = hub_server[0]
+    for name, makes in (("snapshot.js", "pageSnapshot"), ("viewer.js", "createViewer")):
+        with urllib.request.urlopen(f"{base}/media/{name}") as answer:
+            assert f"export function {makes}(" in answer.read().decode("utf-8")
+    for path in ("media/../__init__.py", "media/..%2f__init__.py", "media/"):
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(f"{base}/{path}")
+
+
 def test_a_child_sends_copies_of_their_page_only_while_the_teacher_looks(hub_server):
     base, hub, _ = hub_server
     _, me = call(base, "/api/class/me", {"picture": "fox"}, code=hub.code)

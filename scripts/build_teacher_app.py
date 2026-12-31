@@ -23,6 +23,8 @@ subprocess.run(
         "CodeZoo-Teacher",
         "--collect-data",
         "mse_codezoo",  # levels, animals, translations and the web client
+        "--collect-data",
+        "mse_mediakit",  # the copy of a child's page ("Look")
         "--collect-submodules",
         "mse_codezoo",
         "--noconfirm",

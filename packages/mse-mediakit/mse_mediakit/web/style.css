@@ -1,0 +1,18 @@
+/* The recording menu (menu.js), bottom right. It is in the video too, so while recording it
+   is only the time and two signs. Colours come from the app's --panel, --text, --border and
+   --muted when it has them. */
+.mse-rec {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 50;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  max-width: calc(100vw - 2rem); box-sizing: border-box; padding: 0.3rem 0.4rem;
+  border: 1px solid var(--border, #ccc); border-radius: 1.6rem;
+  background: var(--panel, #fff); color: var(--text, #222);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 30%);
+}
+.mse-rec[hidden] { display: none; }
+.mse-rec-time { padding-left: 0.4rem; font-variant-numeric: tabular-nums; }
+.mse-rec-buttons { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+.mse-rec-message { padding-right: 0.4rem; color: var(--muted, #666); }
+.mse-rec-time:empty, .mse-rec-message:empty { display: none; }
+.mse-rec.is-recording .mse-rec-time { color: #e5484d; font-weight: 800; }
+.mse-rec.is-recording button { background: #e5484d; color: #fff; }

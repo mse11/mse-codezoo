@@ -243,6 +243,12 @@ function voiceNote() {
   return el("p", { class: "hint" }, test, " ", el("span", { class: "voice-name" }, voiceLabel()));
 }
 
+// parts that plugins add to the Settings (plugins.js): each call gives an element, or null
+const pluginParts = [];
+export function addSettingsPart(build) {
+  pluginParts.push(build);
+}
+
 // The dialog is built here, so every page gets the same one from a single button.
 // `advanced`: what the "🔒 Advanced" button at the end opens (the grown-ups' area, behind its
 // grown-up check); left out where there is none (the teacher's screen, a classroom hub).
@@ -305,6 +311,7 @@ export function openLook({ advanced = null, extra = [] } = {}) {
       " ",
       t("(Ctrl + mouse wheel zooms the part under the mouse)"),
     ),
+    ...pluginParts.map((build) => build()),
     animationExportPanel(), // Export: record the 3D animal's motion as JSON (anim-export.js)
     el("p", { class: "hint" }, t("These settings are kept in this browser only.")),
     el(

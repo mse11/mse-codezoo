@@ -232,6 +232,8 @@ uv run --group voice codezoo voice-commands download
 uv run --group voice codezoo serve --open
 ```
 
+The second is **[mse-mediakit](packages/mse-mediakit/README.md)**, which always comes with CodeZoo: it records the whole page with its sounds as a video, saved on this computer (Chrome and Edge on a computer). Turn it on in Settings → Screen recording. The teacher's "Look" at a child's screen on the classroom hub uses it too.
+
 A plugin can do two things (`mse_codezoo/plugins.py` says how): add commands with `register_commands(cli)`, and add web files with `register_web(register)`, which are served under `/plugins/<name>/` and copied into the offline browser version. A plugin that fails is left out with a message. Plugins can run any code: install only those you trust. `CODEZOO_LOAD_PLUGINS=""` starts without any, `CODEZOO_LOAD_PLUGINS=name` loads only that one. The classroom hub loads none.
 
 ## Pilots and accessibility

@@ -1456,6 +1456,7 @@ function wire() {
 
 fillLangs();
 wire();
+import("./plugins.js").then((m) => m.loadPlugins({ player: () => ({ id: playerId() }), games: true })).catch(() => {}); // what plugins add
 setView(savedView() || "3d")
   .then(start)
   .catch((error) => report(error.message, "err"));

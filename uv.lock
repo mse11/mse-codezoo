@@ -11,6 +11,7 @@ resolution-markers = [
 [manifest]
 members = [
     "mse-codezoo",
+    "mse-mediakit",
     "mse-voicekit",
 ]
 
@@ -240,6 +241,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
+    { name = "mse-mediakit" },
     { name = "pluggy" },
 ]
 
@@ -264,6 +266,7 @@ voice = [
 requires-dist = [
     { name = "click", specifier = ">=8.5.1" },
     { name = "imageio-ffmpeg", marker = "extra == 'tutorial'", specifier = ">=0.8.2" },
+    { name = "mse-mediakit", editable = "packages/mse-mediakit" },
     { name = "playwright", marker = "extra == 'tutorial'", specifier = ">=1.66.0" },
     { name = "pluggy", specifier = ">=1.6" },
 ]
@@ -277,6 +280,11 @@ dev = [
     { name = "ruff", specifier = ">=0.17.5" },
 ]
 voice = [{ name = "mse-voicekit", extras = ["sentences"], editable = "packages/mse-voicekit" }]
+
+[[package]]
+name = "mse-mediakit"
+version = "0.1.0"
+source = { editable = "packages/mse-mediakit" }
 
 [[package]]
 name = "mse-voicekit"

@@ -2632,7 +2632,7 @@ export class Stage3D {
     requestAnimationFrame(this.loop);
   }
 
-  // The next frame as a picture (a WebP data URL), for the teacher's "Look" (snapshot.js)
+  // The next frame as a picture (a WebP data URL), for the teacher's "Look" (classroom.js)
   frame() {
     return new Promise((resolve) => {
       this.frameWanted = resolve;
