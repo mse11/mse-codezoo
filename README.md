@@ -204,6 +204,8 @@ A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for 
 
 **How a child speaks** can be set per player in the Grown-ups area, once voice commands are on there: slowly, with pauses inside a sentence (it then also takes longer until a finished sentence is done); a soft voice or a noisy room; and how often to ask “Which number?” when not sure. It stays in this browser and goes with the player. The numbers behind it (`profile.js` in mse-voicekit) are starting values, not yet tried with children.
 
+**When a command is misunderstood**, [How to report a voice problem](docs/report-voice-problem.md) ([slovensky](docs/report-voice-problem.sk.md)) shows how to make a video of it without the child's voice or name.
+
 ### Other words and aliases
 
 Every voice action with its command and its aliases, in English and Slovak, can be written to a file, changed and read back:

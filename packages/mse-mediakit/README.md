@@ -13,9 +13,9 @@ It was made for [CodeZoo](../../README.md), but only `web/codezoo.js` and `codez
 
 CodeZoo needs it, so it is always there. On a classroom hub, the teacher's "Look" shows copies of a child's page. Everywhere else, it can record:
 
-1. Turn on **Settings → Screen recording**. A small menu appears bottom right, on the Learn page, and on the Games page where that is switched on.
-2. Press **● Record the page**. The browser asks what to share: pick this tab and leave its sound on. A page can't skip this question.
-3. While it records, the menu shows the time, **⏸** (then **▶** to continue) and **■** to stop. The browser's own "Stop sharing" also stops it; the video is kept.
+1. Turn on **Settings → Screen recording**. A small tab, **● REC**, appears at the top in the middle, on the Learn page, and on the Games page where that is switched on.
+2. Point at the tab (or tap it) to open the menu, and press **● Record the page**. The browser asks what to share: pick this tab and leave its sound on. A page can't skip this question.
+3. While it records, the tab is red and shows the time. Open it for **⏸** (then **▶** to continue) and **■** to stop. The browser's own "Stop sharing" also stops it; the video is kept.
 4. Press **💾 Save the video** and choose where. Without a Save dialog the video goes to the Downloads folder.
 
 A classroom hub loads no plugins, so there is no recording there.
@@ -51,7 +51,7 @@ Sending the copies, and deciding who may see them, is your app's job: a copy sho
 ## Good to know about recording
 
 - **Browsers:** Chrome and Edge on a computer. Firefox and Safari record without the sound. On phones, tablets and pages over plain HTTP from another computer, `canRecordScreen()` is false.
-- **Sounds:** what the tab plays is in the video. The computer's own speech voice plays outside the tab and usually isn't. The microphone is never recorded. The menu says "🔇 no sound" when the tab's sound wasn't shared.
+- **Sounds:** what the tab plays is in the video. The computer's own speech voice plays outside the tab and usually isn't. The microphone is never recorded. The menu shows 🔇 when the tab's sound wasn't shared.
 - **Length:** a recording stops by itself after 15 minutes (`maxSeconds`). It is kept in memory until it is saved, roughly 20-40 MB a minute at most.
 - **Leaving the page** ends the recording; the browser asks first.
 - **An open dialog** (`showModal`) covers the menu, as it covers the rest of the page. Close it to pause or stop.

@@ -18,7 +18,7 @@ def result():
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node.js is not installed")
-    run = subprocess.run([node, str(SCRIPT)], capture_output=True, text=True, timeout=60)
+    run = subprocess.run([node, str(SCRIPT)], capture_output=True, encoding="utf-8", timeout=60)
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
 

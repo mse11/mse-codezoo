@@ -1,5 +1,6 @@
-// The recording menu: a small pill in the corner that starts, pauses, stops and saves a
-// ScreenRecorder's video (recorder.js). It brings its own style (style.css) and its words in
+// The recording menu: a small tab at the top of the page that starts, pauses, stops and saves a
+// ScreenRecorder's video (recorder.js). It opens under the mouse, with a tap or a key press, and
+// closes again by itself; it stays open while a video waits to be saved. It brings its own style (style.css) and its words in
 // English and Slovak.
 
 import { clock } from "./recorder.js";
@@ -22,6 +23,9 @@ const TEXTS = {
   longest: { en: "(the longest video)", sk: "(najdlhšie video)" },
 };
 
+const LEAVE_MS = 500; // the mouse may slip off for a moment
+const TELL_MS = 6000; // a message is read, then the menu closes
+
 function addStyle() {
   const href = new URL("./style.css", import.meta.url).href;
   if ([...document.styleSheets].some((sheet) => sheet.href === href)) return;
@@ -40,11 +44,54 @@ export function createMenu(recorder, { lang = () => document.documentElement.lan
   const part = (tag, className) => Object.assign(document.createElement(tag), { className });
   const menu = part("div", "mse-rec");
   menu.setAttribute("role", "group");
-  const time = part("span", "mse-rec-time");
+  const tab = part("button", "mse-rec-tab"); // always there: the time, or what the menu is
+  tab.type = "button";
   const buttons = part("span", "mse-rec-buttons");
   const message = part("span", "mse-rec-message");
   message.setAttribute("role", "status");
-  menu.append(time, buttons, message);
+  const body = part("span", "mse-rec-body");
+  body.append(buttons, message);
+  menu.append(tab, body);
+
+  // --- open or closed ---
+  let hover = false;
+  let pinned = false; // opened with a tap, a key or by voice
+  let telling = null; // the timer of a message, or of the menu's first moments
+  let leaving = null;
+  const showOpen = () => {
+    const waits = recorder.status === "asking" || (recorder.status === "ready" && !recorder.saved);
+    const keys = Boolean(body.querySelector(":focus-visible"));
+    const open = hover || pinned || waits || keys || telling !== null;
+    menu.classList.toggle("is-open", open);
+    tab.setAttribute("aria-expanded", String(open));
+  };
+  const tell = (text) => {
+    clearTimeout(telling);
+    message.textContent = text;
+    telling = setTimeout(() => {
+      telling = null;
+      message.textContent = "";
+      showOpen();
+    }, TELL_MS);
+    showOpen();
+  };
+  menu.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "touch") return; // a tap pins it instead
+    clearTimeout(leaving);
+    hover = true;
+    showOpen();
+  });
+  menu.addEventListener("pointerleave", () => {
+    leaving = setTimeout(() => {
+      hover = false;
+      showOpen();
+    }, LEAVE_MS);
+  });
+  menu.addEventListener("focusout", () => setTimeout(showOpen));
+  tab.addEventListener("click", () => {
+    pinned = !pinned;
+    showOpen();
+  });
 
   const button = (sign, name, onClick, { short = false } = {}) => {
     const node = document.createElement("button");
@@ -60,23 +107,28 @@ export function createMenu(recorder, { lang = () => document.documentElement.lan
   const mayThrowAway = () => !recorder.unsaved || window.confirm(t("sure"));
   const start = async () => {
     if (!mayThrowAway()) return;
-    message.textContent = "";
-    if (!(await recorder.start())) message.textContent = t("notStarted");
+    if (!(await recorder.start())) tell(t("notStarted"));
   };
   const save = async (event) => {
     const pressed = event.currentTarget;
     pressed.disabled = true; // one Save dialog at a time
     const how = await recorder.save();
     pressed.disabled = false;
-    if (how !== "cancelled") message.textContent = t(how);
+    showTime();
+    if (how !== "cancelled") tell(t(how));
   };
   const showTime = () => {
-    const sign = { recording: "●", paused: "⏸", ready: "🎬" }[recorder.status];
-    time.textContent = sign ? `${sign} ${clock(recorder.seconds)}` : "";
+    const { status } = recorder;
+    const sign = { recording: "●", paused: "⏸", ready: recorder.saved ? "✓" : "🎬" }[status];
+    const mute = recorder.active && !recorder.hasSound ? " 🔇" : "";
+    tab.textContent = sign ? `${sign} ${clock(recorder.seconds)}${mute}` : "● REC";
   };
   const update = () => {
     const { status } = recorder;
-    menu.hidden = status === "idle" && !wanted();
+    const hidden = status === "idle" && !wanted();
+    if (menu.hidden && !hidden) tell(""); // just turned on: open for a moment, to be noticed
+    menu.hidden = hidden;
+    tab.title = t("menu");
     menu.setAttribute("aria-label", t("menu"));
     menu.classList.toggle("is-recording", status === "recording");
     const focused = buttons.contains(document.activeElement);
@@ -98,18 +150,23 @@ export function createMenu(recorder, { lang = () => document.documentElement.lan
     }
     if (focused) buttons.querySelector("button")?.focus(); // the keyboard stays in the menu
     showTime();
+    showOpen();
   };
   recorder.onChange((status) => {
+    clearTimeout(telling);
+    telling = null;
     message.textContent = "";
-    if (status === "recording" && !recorder.hasSound) message.textContent = `🔇 ${t("noSound")}`;
-    if (status === "ready" && recorder.stoppedAtLimit) message.textContent = t("longest");
+    pinned = false;
     update();
+    if (status === "recording" && !recorder.hasSound) tell(`🔇 ${t("noSound")}`);
+    if (status === "ready" && recorder.stoppedAtLimit) tell(t("longest"));
   });
   setInterval(() => recorder.status === "recording" && showTime(), 500);
   // another page or a reload ends the recording and loses it: the browser asks first
   window.addEventListener("beforeunload", (event) => {
     if (recorder.unsaved) event.preventDefault();
   });
+  menu.hidden = true;
   update();
   document.body.append(menu);
   return { element: menu, update };

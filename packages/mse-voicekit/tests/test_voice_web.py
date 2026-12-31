@@ -18,7 +18,7 @@ def result():
     if node is None:
         pytest.skip("Node.js is not installed")
     script = Path(__file__).parent / "compare.mjs"
-    done = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=60)
+    done = subprocess.run([node, str(script)], capture_output=True, encoding="utf-8", timeout=60)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 

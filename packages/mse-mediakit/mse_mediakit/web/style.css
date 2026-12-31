@@ -1,18 +1,27 @@
-/* The recording menu (menu.js), bottom right. It is in the video too, so while recording it
-   is only the time and two signs. Colours come from the app's --panel, --text, --border and
-   --muted when it has them. */
+/* The recording menu (menu.js): a small tab at the middle of the top edge, which opens. Its
+   colours are the app's turned round (--text behind, --panel for the words), so it stands out
+   from the page in light and dark. It is in the video too, so the closed tab is tiny. */
 .mse-rec {
-  position: fixed; right: 1rem; bottom: 1rem; z-index: 50;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
-  max-width: calc(100vw - 2rem); box-sizing: border-box; padding: 0.3rem 0.4rem;
-  border: 1px solid var(--border, #ccc); border-radius: 1.6rem;
-  background: var(--panel, #fff); color: var(--text, #222);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 30%);
+  --mse-rec-back: var(--text, #222); --mse-rec-words: var(--panel, #fff);
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 8000;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem;
+  max-width: calc(100vw - 1rem); box-sizing: border-box;
+  border: 2px solid var(--mse-rec-words); border-top: 0; border-radius: 0 0 0.9rem 0.9rem;
+  background: var(--mse-rec-back); color: var(--mse-rec-words);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 45%);
 }
 .mse-rec[hidden] { display: none; }
-.mse-rec-time { padding-left: 0.4rem; font-variant-numeric: tabular-nums; }
-.mse-rec-buttons { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
-.mse-rec-message { padding-right: 0.4rem; color: var(--muted, #666); }
-.mse-rec-time:empty, .mse-rec-message:empty { display: none; }
-.mse-rec.is-recording .mse-rec-time { color: #e5484d; font-weight: 800; }
-.mse-rec.is-recording button { background: #e5484d; color: #fff; }
+.mse-rec.is-open { padding: 0.35rem 0.5rem; }
+.mse-rec .mse-rec-tab {
+  min-width: 0; min-height: 0; padding: 0.05rem 0.7rem; border: 0; background: none; box-shadow: none;
+  color: inherit; font-size: 0.8rem; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums;
+}
+.mse-rec.is-open .mse-rec-tab { font-size: 1rem; }
+.mse-rec-body { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem; }
+.mse-rec.is-open .mse-rec-body { display: inline-flex; }
+.mse-rec-buttons { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; }
+.mse-rec-buttons button { border: 1px solid var(--mse-rec-back); background: var(--mse-rec-words); color: var(--mse-rec-back); }
+.mse-rec button:focus-visible { outline: 3px solid #f5a623; outline-offset: 1px; }
+.mse-rec-message { padding-right: 0.4rem; }
+.mse-rec-message:empty { display: none; }
+.mse-rec.is-recording { background: #c62a2f; color: #fff; border-color: #fff; }
