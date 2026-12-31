@@ -22,7 +22,8 @@ function save(sizes) {
 // room its pane has left after the goal, the tools and the call stack, so nothing needs
 // scrolling. Elsewhere the drawing keeps its own height.
 const FITTED = "(min-width: 801px) and (min-height: 520px)";
-const MIN_STAGE = 160;
+const MIN_STAGE = 90; // the drawing
+const MIN_PANE = 230; // its pane, with the tools above the drawing
 
 export function fitStage(panes) {
   const pane = panes.querySelector(".stage-pane");
@@ -34,7 +35,6 @@ export function fitStage(panes) {
   }
   // Only the stage's own column counts: beside the stage, a long goal or result scrolls in
   // its own column and must not make the drawing smaller.
-  const zoom = parseFloat(window.getComputedStyle(stage).getPropertyValue("--stage-zoom")) || 1;
   const bottomLine = () => {
     const box = pane.getBoundingClientRect();
     return box.top + pane.clientTop + pane.clientHeight - parseFloat(window.getComputedStyle(pane).paddingBottom);
@@ -53,9 +53,8 @@ export function fitStage(panes) {
   for (let round = 0; round < 2; round++) {
     const slack = bottomLine() - columnBottom() - 1;
     if (Math.abs(slack) < 1) break;
-    // at a zoom of z the drawing is fit * z tall; the fit is its height at the zoom of 1
     const drawn = stage.getBoundingClientRect().height;
-    const fit = Math.max(MIN_STAGE, Math.floor(drawn + slack - (zoom - 1) * (drawn / zoom)));
+    const fit = Math.max(MIN_STAGE, Math.floor(drawn + slack));
     pane.style.setProperty("--stage-fit", `${fit}px`);
   }
 }
@@ -82,7 +81,7 @@ export function setupSplitters({ panes, stageSplit, paneSplit, headSplit, consol
     if (sizes.stage) {
       // in the window-tall layout the panes below keep their 180px (the page never scrolls)
       const room = window.matchMedia(FITTED).matches ? panes.clientHeight - 12 - 28 - 180 : Infinity;
-      panes.style.setProperty("--stage-h", `${Math.max(MIN_STAGE, Math.min(sizes.stage, room))}px`);
+      panes.style.setProperty("--stage-h", `${Math.max(MIN_PANE, Math.min(sizes.stage, room))}px`);
     }
     else panes.style.removeProperty("--stage-h");
     // the goal column beside the stage ("beside the stage" layout): its width
@@ -135,7 +134,7 @@ export function setupSplitters({ panes, stageSplit, paneSplit, headSplit, consol
   }
   drag(stageSplit, (e) => {
     const box = panes.getBoundingClientRect();
-    sizes.stage = Math.round(clamp(e.clientY - box.top - 12, 160, window.innerHeight * 0.8));
+    sizes.stage = Math.round(clamp(e.clientY - box.top - 12, MIN_PANE, window.innerHeight * 0.8));
   });
 
   // keyboard: arrows move the splitter, Home resets it
@@ -157,7 +156,7 @@ export function setupSplitters({ panes, stageSplit, paneSplit, headSplit, consol
         sizes.head = clamp(current + (e.key === "ArrowLeft" ? step : -step), 220, pane.clientWidth - 300);
       } else if (axis === "stage" && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         const current = sizes.stage || panes.querySelector(".stage-pane").getBoundingClientRect().height;
-        sizes.stage = clamp(current + (e.key === "ArrowUp" ? -step : step), 160, window.innerHeight * 0.8);
+        sizes.stage = clamp(current + (e.key === "ArrowUp" ? -step : step), MIN_PANE, window.innerHeight * 0.8);
       } else {
         return;
       }

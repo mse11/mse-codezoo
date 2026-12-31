@@ -515,7 +515,7 @@ html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.number
 .stage-svg {
   width: 100%;
   max-width: calc(35rem * var(--stage-zoom, 1));
-  max-height: calc(var(--stage-fit, 46vh) * var(--stage-zoom, 1));
+  max-height: calc(var(--stage-fit, 46vh) * min(var(--stage-zoom, 1), 1)); /* bigger only as far as the pane goes */
   overflow: visible;
 }
 
@@ -579,7 +579,7 @@ html[data-motion="reduce"] .page-loading-ring > span { animation-name: page-load
   position: relative;
   display: block;
   width: 100%;
-  height: calc(var(--stage-fit, clamp(220px, 46vh, 520px)) * var(--stage-zoom, 1));
+  height: var(--stage-fit, clamp(220px, 46vh, 520px)); /* zoomed inside the world (stage3d.js zoomView) */
   border-radius: 0.6rem;
   overflow: hidden;
   background: linear-gradient(#bfe3f5, #e8f5e9);

@@ -2380,9 +2380,35 @@ export class Stage3D {
     this.tiles.set(key, tile);
   }
 
+  // The zoom of the stage (− and +, the wheel; zoom.js) happens inside the picture, whose size stays:
+  // a part of the whole view is shown bigger, with the animal in its middle as far as the view goes.
+  // Under 1, more of the world is seen round the board.
+  zoomView() {
+    const set = parseFloat(this.container.closest(".stage-pane")?.style.getPropertyValue("--stage-zoom")) || 1;
+    const wanted = Math.max(0.75, set); // further away there is no more world to see
+    const { clientWidth: wide, clientHeight: tall } = this.container;
+    if (!wide || !tall || !this.monkey) return;
+    const now = (this.zoomed ??= { by: wanted, x: 0.5, y: 0.5 });
+    const { camera } = this;
+    if (wanted === 1 && now.by === 1) return void (camera.view?.enabled && camera.clearViewOffset());
+    const glide = reducedMotion.matches ? 1 : 0.18;
+    now.by = Math.abs(wanted - now.by) < 0.004 ? wanted : now.by + (wanted - now.by) * glide;
+    // where the animal is in the whole view, in parts of it
+    if (camera.view?.enabled) camera.clearViewOffset();
+    const at = this.monkey.getWorldPosition(new THREE.Vector3());
+    at.y += 0.45;
+    at.project(camera);
+    const half = 0.5 / now.by;
+    const inside = (place) => (half >= 0.5 ? 0.5 : Math.max(half, Math.min(1 - half, place)));
+    now.x = inside(now.x + ((at.x + 1) / 2 - now.x) * glide);
+    now.y = inside(now.y + ((1 - at.y) / 2 - now.y) * glide);
+    camera.setViewOffset(wide, tall, (now.x - half) * wide, (now.y - half) * tall, wide / now.by, tall / now.by);
+  }
+
   // Fit the whole board in view for the current window shape, seen from above at an angle.
   placeCamera() {
     if (!this.width) return;
+    if (this.camera.view?.enabled) this.camera.clearViewOffset(); // zoomView() sets it again
     const cx = (this.width - 1) / 2;
     const cz = (this.height - 1) / 2;
     const aspect = this.camera.aspect || 1.6;
@@ -2608,6 +2634,7 @@ export class Stage3D {
         tween.done();
       }
     }
+    this.zoomView();
     // another look picked (breeds.js), other clothes or paint (looks.js): put on once the animal
     // stands still
     if (this.monkey && this.tweens.size === 0 && (breedOf(this.level.pack.id) !== this.breed || looksVersion() !== this.looks)) this.restyle();
@@ -2710,11 +2737,17 @@ export class Stage3D {
   boardBox() {
     if (!this.width) return null;
     const box = this.container.getBoundingClientRect();
+    // in the whole view: what stands beside the board doesn't move about while it is zoomed
+    const { camera } = this;
+    const zoomed = camera.view?.enabled ? { ...camera.view } : null;
+    if (zoomed) camera.clearViewOffset();
     const at = (x, y, z) => {
       const point = new THREE.Vector3(x, y, z).project(this.camera);
       return { x: box.left + ((point.x + 1) / 2) * box.width, y: box.top + ((1 - point.y) / 2) * box.height };
     };
-    return { top: Math.min(at(0, 1, 0).y, at(0, 0, -0.85).y), back: at(-0.85, 0, -0.85), front: at(-0.85, 0, this.height - 0.15) };
+    const found = { top: Math.min(at(0, 1, 0).y, at(0, 0, -0.85).y), back: at(-0.85, 0, -0.85), front: at(-0.85, 0, this.height - 0.15) };
+    if (zoomed) camera.setViewOffset(zoomed.fullWidth, zoomed.fullHeight, zoomed.offsetX, zoomed.offsetY, zoomed.width, zoomed.height);
+    return found;
   }
 
   // the world square under a tap or click ([x, y]), or null off the board: a ray from the

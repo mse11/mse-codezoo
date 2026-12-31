@@ -296,6 +296,9 @@ setupZoom({
   name: "stage",
   variable: "--stage-zoom",
   label: "Zoom the stage",
+  min: 0.75,
+  // over the 3D world the wheel alone zooms, unless it is needed to scroll the page (a phone, a low window)
+  plain: (event) => Boolean(event.target.closest?.(".stage-3d")) && document.documentElement.scrollHeight <= window.innerHeight + 1,
 });
 setupZoom({
   area: document.querySelector(".stage-head"),

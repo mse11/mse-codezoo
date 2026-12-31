@@ -6,7 +6,9 @@
 //   Python, Console  the text (--zoom on the pane)
 //   Pane titles      Ctrl + wheel over any title: all the titles together (--title-zoom), so
 //                    Blocks, Python and Console always match
-//   Stage            the 2D board or the 3D view (--stage-zoom), anywhere in the stage pane
+//   Stage            the 2D board or the 3D view (--stage-zoom), anywhere in the stage pane. The
+//                    picture never gets taller than its pane: 3D zooms inside the world, there
+//                    with the wheel alone too
 //   Goal and result  the column or row with the goal (--head-zoom)
 //
 // The page's base size already grows with the window (style.css); zoom is on top of that.
@@ -73,11 +75,11 @@ function addButtons(place, { zoomOut, zoomIn, fit, fitLabel, label = "Zoom" }) {
 // Parts inside other parts (the goal inside the stage pane) listen while the event bubbles
 // and stop it, so the outer part zooms only where the inner one isn't. Blockly handles the
 // wheel itself, so the Blocks pane listens before it does (`capture`).
-function onCtrlWheel(area, zoom, { capture = false, skip = null } = {}) {
+function onCtrlWheel(area, zoom, { capture = false, skip = null, plain = () => false } = {}) {
   area.addEventListener(
     "wheel",
     (event) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (!event.ctrlKey && !event.metaKey && !plain(event)) return;
       if (skip && event.target.closest?.(skip)) return; // a part inside has its own zoom
       event.preventDefault(); // not the browser's own page zoom
       event.stopPropagation();
@@ -102,7 +104,7 @@ export function keepPageZoom() {
 // A part whose size is a CSS variable (`variable`) on `target`; the buttons go into `place`
 // (none without a place).
 // `area` may be several elements (every pane title).
-export function setupZoom({ area, target = area, place, name, variable = "--zoom", label, onChange = () => {} }) {
+export function setupZoom({ area, target = area, place, name, variable = "--zoom", label, onChange = () => {}, min = MIN, plain }) {
   let sizes = load();
   const apply = () => {
     target.style.setProperty(variable, String(sizes[name] || 1));
@@ -113,7 +115,7 @@ export function setupZoom({ area, target = area, place, name, variable = "--zoom
     const now = sizes[name] || 1;
     let next = Math.round((direction > 0 ? now * STEP : now / STEP) * 100) / 100;
     if (Math.abs(next - 1) < 0.05) next = 1; // the normal size is always one of the steps
-    sizes[name] = Math.min(MAX, Math.max(MIN, next));
+    sizes[name] = Math.min(MAX, Math.max(min, next));
     if (sizes[name] === 1) delete sizes[name];
     save(sizes);
     apply();
@@ -132,7 +134,7 @@ export function setupZoom({ area, target = area, place, name, variable = "--zoom
       label,
     });
   }
-  for (const one of area instanceof Element ? [area] : area) onCtrlWheel(one, zoom);
+  for (const one of area instanceof Element ? [area] : area) onCtrlWheel(one, zoom, { plain });
   window.addEventListener(RESET, () => {
     sizes = {};
     apply();
