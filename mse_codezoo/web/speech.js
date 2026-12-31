@@ -122,10 +122,11 @@ function sentence(words) {
 //   data-animal-voice: natural | higher | squeaky, how the animals' say() sounds.
 // A browser can't raise a sound's pitch without also speeding it up, so "higher" is a
 // gentle 1.08x (about 1.3 semitones) and "squeaky" the old 1.3x; "natural" is the voice as it is.
+// far enough apart to be heard: a sentence of 2 s takes about 2.6 s slow and 1.5 s quick
 const SPEED = {
-  slow: { pace: 1.2, rate: 0.85 }, // Piper's length_scale (more = slower), the device's rate
+  slow: { pace: 1.5, rate: 0.7 }, // Piper's length_scale (more = slower), the device's rate
   normal: { pace: 1.05, rate: 0.95 },
-  quick: { pace: 0.92, rate: 1.1 },
+  quick: { pace: 0.72, rate: 1.3 },
 };
 const ANIMAL = {
   natural: { playback: 1, pitch: 1.15 }, // Piper's playback rate, the device voice's pitch

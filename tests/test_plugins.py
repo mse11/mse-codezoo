@@ -6,6 +6,7 @@ import threading
 import types
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import click
 import pytest
@@ -165,3 +166,16 @@ def test_the_offline_build_carries_the_plugins(web, tmp_path, monkeypatch):
     assert webbuild.copy_plugins(tmp_path) == ["hello"]
     assert (tmp_path / "plugins" / "hello" / "main.js").is_file()
     assert "main.js" in (tmp_path / "plugins" / "index.json").read_text("utf-8")
+
+
+def test_voice_and_recording_share_a_menu_but_not_each_other():
+    """Both put their switches into CodeZoo's media-menu.js; neither knows the other one."""
+    packages = Path(__file__).parents[1] / "packages"
+    parts = {
+        "voicekit": packages / "mse-voicekit" / "mse_voicekit" / "web" / "codezoo.js",
+        "mediakit": packages / "mse-mediakit" / "mse_mediakit" / "web" / "codezoo.js",
+    }
+    for name, path in parts.items():
+        script = path.read_text(encoding="utf-8")
+        assert "codezoo.addToMediaMenu(" in script and "codezoo.mediaSwitch(" in script
+        assert all(other not in script for other in parts if other != name)

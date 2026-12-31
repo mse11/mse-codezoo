@@ -21,6 +21,8 @@
 .mse-rec.is-open .mse-rec-body { display: inline-flex; }
 .mse-rec-buttons { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; }
 .mse-rec-buttons button { border: 1px solid var(--mse-rec-back); background: var(--mse-rec-words); color: var(--mse-rec-back); }
+.mse-rec-buttons .mse-rec-voice[aria-pressed="false"] { opacity: 0.75; }
+.mse-rec-buttons .mse-rec-voice[aria-pressed="true"] { background: #c62a2f; color: #fff; }
 .mse-rec button:focus-visible { outline: 3px solid #f5a623; outline-offset: 1px; }
 .mse-rec-message { padding-right: 0.4rem; }
 .mse-rec-message:empty { display: none; }

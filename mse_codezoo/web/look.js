@@ -243,12 +243,6 @@ function voiceNote() {
   return el("p", { class: "hint" }, test, " ", el("span", { class: "voice-name" }, voiceLabel()));
 }
 
-// parts that plugins add to the Settings (plugins.js): each call gives an element, or null
-const pluginParts = [];
-export function addSettingsPart(build) {
-  pluginParts.push(build);
-}
-
 // The dialog is built here, so every page gets the same one from a single button.
 // `advanced`: what the "🔒 Advanced" button at the end opens (the grown-ups' area, behind its
 // grown-up check); left out where there is none (the teacher's screen, a classroom hub).
@@ -311,7 +305,6 @@ export function openLook({ advanced = null, extra = [] } = {}) {
       " ",
       t("(Ctrl + mouse wheel zooms the part under the mouse)"),
     ),
-    ...pluginParts.map((build) => build()),
     animationExportPanel(), // Export: record the 3D animal's motion as JSON (anim-export.js)
     el("p", { class: "hint" }, t("These settings are kept in this browser only.")),
     el(
@@ -465,8 +458,8 @@ export function setupGraphicsSwitch(holder, { name = true } = {}) {
 // the sound button in a page's top bar: one button for everything you hear. Its picture
 // shows what is on: 🎵 sounds (crossed out when everything is quiet), a little "say" bubble
 // when the animals speak their say() lines, 🗣️ when the guide reads goals and hints aloud.
-// A click opens a panel with those three switches and the voice settings (which voice,
-// speaking speed, the animal's voice) and a button to hear them.
+// A click opens a panel with those three switches, and under each voice's switch its setting
+// (the animal's voice, the speaking speed) with a 🔊 beside it to hear it.
 const VOICE_CHOICES = {
   voiceSpeed: [["slow", "🐢", "slow"], ["normal", "▶", "normal pace"], ["quick", "🐇", "quick"]],
   animalVoice: [["natural", "♪", "natural"], ["higher", "♪♪", "a bit higher"], ["squeaky", "♪♪♪", "squeaky"]],
@@ -538,11 +531,25 @@ export function setupSoundButton(button, { onSoundsOn = null, music = null } = {
   const name = el("p", { class: "voice-name" });
   const speedLabel = el("span");
   const animalLabel = el("span");
-  const tryIt = el("button", { type: "button", class: "small" });
-  // the natural voice may still be loading on this device: wait for it, so the try is real
-  tryIt.addEventListener("click", () => prepareNaturalVoice().finally(() => animalSay(t("Hello! I am your animal. Listen to me."))));
-  const voices = el("div", { class: "snd-voices" }, name, el("div", { class: "voice-row" }, speedLabel, speed), el("div", { class: "voice-row" }, animalLabel, animal), tryIt);
-  panel.append(sounds.row, ...(tune ? [tune.row] : []), sayVoice.row, guide.row, locked, voices);
+  // 🔊 beside a setting: hear it as it is picked now. The natural voice may still be loading on
+  // this device: wait for it, so the try is real.
+  const tryButton = (say) => {
+    const node = el("button", { type: "button", class: "small voice-try" }, "🔊");
+    node.addEventListener("click", () => prepareNaturalVoice().finally(say));
+    return node;
+  };
+  const trySpeed = tryButton(() => speak(t("Hello! I will read the goals to you."), { force: true }));
+  const tryAnimal = tryButton(() => animalSay(t("Hello! I am your animal. Listen to me.")));
+  const row = (label, group, tryIt) => el("div", { class: "voice-row" }, label, el("div", { class: "voice-pick" }, group, tryIt));
+  // the sounds and which voice speaks, then each voice's switch with its setting under it
+  const animalRow = row(animalLabel, animal, tryAnimal);
+  const speedRow = row(speedLabel, speed, trySpeed);
+  const part = (...rows) => el("div", { class: "snd-part" }, ...rows);
+  panel.append(
+    part(sounds.row, ...(tune ? [tune.row] : []), locked, name),
+    part(sayVoice.row, animalRow),
+    part(guide.row, speedRow),
+  );
 
   const show = () => {
     const on = Boolean(look().sounds);
@@ -576,13 +583,17 @@ export function setupSoundButton(button, { onSoundsOn = null, music = null } = {
     set(guide, guideOn(), t("Guide voice"), t("reads goals, hints and results"), !on);
     locked.textContent = isLocked("sounds") ? t("Sounds are set by the teacher.") : "";
     locked.hidden = !locked.textContent;
-    voices.hidden = !(say || reads);
+    name.hidden = !(say || reads);
+    animalRow.hidden = !say;
+    speedRow.hidden = !(say || reads); // the animal speaks at this speed too
     name.textContent = voiceLabel();
     speedLabel.textContent = t("Speaking speed");
     animalLabel.textContent = t("The animal's voice in say()");
-    tryIt.textContent = `▶ ${t("Try the voice")}`;
-    for (const [key, group] of [["voiceSpeed", speed], ["animalVoice", animal]]) {
-      group.setAttribute("aria-label", key === "voiceSpeed" ? t("Speaking speed") : t("The animal's voice in say()"));
+    for (const [key, group, tryIt] of [["voiceSpeed", speed, trySpeed], ["animalVoice", animal, tryAnimal]]) {
+      const label = key === "voiceSpeed" ? t("Speaking speed") : t("The animal's voice in say()");
+      group.setAttribute("aria-label", label);
+      tryIt.title = `${t("Try the voice")}: ${label}`;
+      tryIt.setAttribute("aria-label", tryIt.title);
       for (const option of group.children) {
         const word = t(option.dataset.word);
         option.title = word;

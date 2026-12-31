@@ -142,7 +142,7 @@ const blocks = createWorkspace($("blockly"), () => {
 });
 // a menu's button in the top bar, when it can be seen and pressed
 function menuButton(key) {
-  const selector = { sounds: "#sounds", voice: 'button[data-plugin="voice-commands"]', stage: "#stage-view", settings: "#look", player: "#player" }[key];
+  const selector = { sounds: "#sounds", voice: "#media-menu", stage: "#stage-view", settings: "#look", player: "#player" }[key];
   const button = selector && document.querySelector(selector);
   return button && !button.hidden && !button.disabled && button.offsetParent !== null ? button : null;
 }

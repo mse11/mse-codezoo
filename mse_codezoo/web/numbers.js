@@ -30,6 +30,18 @@ function opened() {
   return [...document.querySelectorAll("dialog[open]")].at(-1) || null;
 }
 
+// Where the rows of a dialog begin (inside its padding)
+const rowStart = (dialog) => dialog.getBoundingClientRect().left + dialog.clientLeft + parseFloat(getComputedStyle(dialog).paddingLeft);
+
+// The number stands left of it, level with its middle, not on its corner. A check box is as small
+// as the number: under it, nobody sees whether it is ticked. In a dialog, whatever begins a row
+// has its number there too, so they make one column; a tall picture keeps it on the corner.
+const TALL = 80;
+function besideIt(node, box, start) {
+  if (node.matches('input[type="checkbox"], input[type="radio"]')) return true;
+  return start !== null && Math.abs(box.left - start) < 4 && box.height < TALL;
+}
+
 // A drop-down list opened with the mouse: the browser draws it, and puts it in its place again
 // whenever the page changes, so it would tremble
 const LIST_OPEN = globalThis.CSS?.supports?.("selector(:open)") ? "select:open" : null;
@@ -61,13 +73,20 @@ export function createNumbers({ roots = () => [document.body], openList = () => 
     const places = boxes.map((box) => `${Math.round(box.left)},${Math.round(box.top)}`).join(" ");
     if (places === drawn) return;
     drawn = places;
+    const start = place?.tagName === "DIALOG" ? rowStart(place) : null;
     layer.replaceChildren(
       ...boxes.map((box, i) => {
         const tag = document.createElement("span");
         tag.className = "voice-number";
         tag.textContent = String(i + 1);
-        tag.style.left = `${Math.max(0, box.left - 6)}px`;
-        tag.style.top = `${Math.max(0, box.top - 6)}px`;
+        if (besideIt(targets[i], box, start)) {
+          tag.classList.add("beside");
+          tag.style.left = `${box.left - 3}px`;
+          tag.style.top = `${box.top + box.height / 2}px`;
+        } else {
+          tag.style.left = `${Math.max(0, box.left - 6)}px`;
+          tag.style.top = `${Math.max(0, box.top - 6)}px`;
+        }
         return tag;
       }),
     );

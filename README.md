@@ -204,7 +204,7 @@ A command can also come word by word ("move" … "2" … "5"); CodeZoo asks for 
 
 **How a child speaks** can be set per player in the Grown-ups area, once voice commands are on there: slowly, with pauses inside a sentence (it then also takes longer until a finished sentence is done); a soft voice or a noisy room; and how often to ask “Which number?” when not sure. It stays in this browser and goes with the player. The numbers behind it (`profile.js` in mse-voicekit) are starting values, not yet tried with children.
 
-**When a command is misunderstood**, [How to report a voice problem](docs/report-voice-problem.md) ([slovensky](docs/report-voice-problem.sk.md)) shows how to make a video of it without the child's voice or name.
+**When a command is misunderstood**, [How to report a voice problem](docs/report-voice-commands-problem.md) ([slovensky](docs/report-voice-commands-problem.sk.md)) shows how to make a video of it without the child's voice or name.
 
 ### Other words and aliases
 
@@ -234,7 +234,7 @@ uv run --group voice codezoo voice-commands download
 uv run --group voice codezoo serve --open
 ```
 
-The second is **[mse-mediakit](packages/mse-mediakit/README.md)**, which always comes with CodeZoo: it records the whole page with its sounds as a video, saved on this computer (Chrome and Edge on a computer). Turn it on in Settings → Screen recording. The teacher's "Look" at a child's screen on the classroom hub uses it too.
+The second is **[mse-mediakit](packages/mse-mediakit/README.md)**, which always comes with CodeZoo: it records the whole page with its sounds as a video, saved on this computer (Chrome and Edge on a computer). Turn it on in the voice and recording menu, beside the sounds button. The teacher's "Look" at a child's screen on the classroom hub uses it too.
 
 A plugin can do two things (`mse_codezoo/plugins.py` says how): add commands with `register_commands(cli)`, and add web files with `register_web(register)`, which are served under `/plugins/<name>/` and copied into the offline browser version. A plugin that fails is left out with a message. Plugins can run any code: install only those you trust. `CODEZOO_LOAD_PLUGINS=""` starts without any, `CODEZOO_LOAD_PLUGINS=name` loads only that one. The classroom hub loads none.
 

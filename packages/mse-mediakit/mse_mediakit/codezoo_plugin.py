@@ -1,4 +1,5 @@
-"""The CodeZoo plugin: a switch in the Settings and the recording menu (web/codezoo.js).
+"""The CodeZoo plugin: a switch in the voice and recording menu, and the recording tab
+(web/codezoo.js).
 
 CodeZoo finds it through the entry point in pyproject.toml. It brings pluggy; mse-mediakit by
 itself needs neither of the two.

@@ -10,8 +10,9 @@
 //     codezoo.addToBar(button)  a button in the top bar, beside the sounds button (styled like it:
 //                             class "look-button sound-button", a panel of class "voice-panel")
 //     codezoo.icon(name)      a picture in the text's own colour, as the other buttons have (icons.js)
-//     codezoo.addToSettings(build)  a part in the Settings: build() gives its element each time
-//                             they open, or null
+//     codezoo.addToMediaMenu({order, icons, opening})  a part in the voice and recording menu,
+//                             beside the sounds button (media-menu.js)
+//     codezoo.mediaSwitch(picture, onPress)  a switch for it: {row, set(checked, name, hint)}
 //     codezoo.addForGrownUps({title, text, player})
 //                             a part in the Grown-ups area (behind the gate). title and text
 //                             are {en: "…", sk: "…"}; player(row, {id, name}) fills a row for
@@ -46,7 +47,7 @@
 
 import { icon } from "./icons.js";
 import { lang, t } from "./i18n.js";
-import { addSettingsPart } from "./look.js";
+import { addToMediaMenu, mediaSwitch } from "./media-menu.js";
 import { displayName } from "./players.js";
 
 const $ = (id) => document.getElementById(id);
@@ -86,7 +87,8 @@ function toolsFor(name, { commands, player }) {
       button.dataset.plugin = name;
       $("sounds").after(button);
     },
-    addToSettings: (build) => addSettingsPart(() => build()),
+    addToMediaMenu,
+    mediaSwitch,
   };
   return commands ? { ...tools, ...learnTools(name, commands) } : tools;
 }

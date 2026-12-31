@@ -195,55 +195,34 @@ export async function setup(codezoo) {
     forgetPerson(id).catch(console.error);
   });
 
-  // --- the microphone button in the top bar, beside the sounds, and its menu ---
+  // --- its part of the voice and recording menu in the top bar ---
   let mode = "off";
-  const mic = Object.assign(document.createElement("button"), { type: "button", hidden: true });
-  mic.className = "look-button sound-button";
   const micIcon = codezoo.icon("mic");
   const micBadge = codezoo.icon("rest");
-  // as the sound button does: a picture for each setting that is on
-  const micAnswers = codezoo.icon("megaphone");
-  mic.append(micIcon, micBadge, micAnswers);
-  codezoo.addToBar(mic);
-  const panel = Object.assign(document.createElement("div"), { className: "voice-panel sound-panel" });
-  panel.setAttribute("popover", "auto");
-  panel.setAttribute("role", "dialog");
-  // switches, as in the sound menu
+  // one microphone on the button: with an echo when the answers are said aloud too
+  const micAnswers = codezoo.icon("mic-echo");
+  const menu = codezoo.addToMediaMenu({ order: 1, icons: [micIcon, micAnswers, micBadge], opening: () => show() });
   const el = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
-  function makeSwitch(icon, press) {
-    const toggle = el("button", "snd-toggle");
-    toggle.type = "button";
-    toggle.setAttribute("role", "switch");
-    const name = el("span", "snd-toggle-name");
-    const hint = el("span", "snd-toggle-hint");
-    const text = el("span", "snd-toggle-text");
-    text.append(name, hint);
-    const picture = el("span", "snd-toggle-icon");
-    picture.append(codezoo.icon(icon));
-    toggle.append(picture, text, el("span", "snd-toggle-knob"));
-    toggle.addEventListener("click", press);
-    return { toggle, name, hint };
-  }
   // on, the microphone keeps listening
-  const { toggle, name: toggleName, hint: toggleHint } = makeSwitch("mic", () => choose(mode === "off" ? "always" : "off"));
+  const listening = codezoo.mediaSwitch(codezoo.icon("mic"), () => choose(mode === "off" ? "always" : "off"));
   // on, the game also says what it did (an older CodeZoo has no such choice)
-  const answers = makeSwitch("megaphone", () => {
+  const answers = codezoo.mediaSwitch(codezoo.icon("mic-echo"), () => {
     commands.answers.set(!commands.answers.aloud());
     show();
   });
-  answers.toggle.hidden = !commands.answers;
+  answers.row.hidden = !commands.answers;
   // the gallery of what can be said (CodeZoo's voice-gallery.js)
-  const guide = el("button", "small");
+  const guide = el("button", "small voice-guide");
   guide.type = "button";
   guide.addEventListener("click", () => {
-    panel.hidePopover();
+    menu.close();
     commands.guide?.();
   });
   // the prediction: the small line under the answer, after each sound: the sentence heard, what
   // came of it (unless the answer says both already), and the next guesses with how far behind they were. To see whether a mistake is in the
   // sound or in the scoring; nothing of it is kept.
   let predicting = localStorage.getItem(DEBUG) === "on";
-  const debug = makeSwitch("search", () => {
+  const debug = codezoo.mediaSwitch(codezoo.icon("search"), () => {
     predicting = !predicting;
     if (predicting) localStorage.setItem(DEBUG, "on");
     else localStorage.removeItem(DEBUG);
@@ -269,21 +248,7 @@ export async function setup(codezoo) {
     heard.title = `${heard.textContent}\n${t("heardHelp", { fit: got.fit.toFixed(1), quiet: got.quiet.toFixed(1), threads: got.threads ?? "?" })}`;
     heard.hidden = false;
   }
-  panel.append(toggle, answers.toggle, debug.toggle, guide);
-  document.body.append(panel);
-  mic.popoverTargetElement = panel;
-  panel.addEventListener("toggle", (event) => mic.classList.toggle("menu-open", event.newState === "open"));
-  panel.addEventListener("beforetoggle", (event) => {
-    if (event.newState !== "open") return;
-    show();
-    const box = mic.getBoundingClientRect();
-    panel.style.top = `${box.bottom + 6}px`;
-    panel.style.left = `${box.left}px`;
-    requestAnimationFrame(() => {
-      panel.style.left = `${Math.max(8, Math.min(box.left, innerWidth - panel.offsetWidth - 8))}px`;
-    });
-  });
-
+  menu.rows.append(listening.row, guide, answers.row, debug.row);
 
   // What the microphone is doing, in the command bar, always in sight: a child who isn't
   // understood sees whether it was heard at all. A tap takes a break from listening, or ends it.
@@ -307,7 +272,7 @@ export async function setup(codezoo) {
     sign.disabled = !canRest();
     sign.title = canRest() ? t(resting ? "endBreak" : "takeBreak") : "";
     sign.setAttribute("aria-label", sign.title || t("voice"));
-    mic.style.outline = listener.on && speaking && !resting ? "3px solid #2e9d4a" : "";
+    menu.button.style.outline = listener.on && speaking && !resting ? "3px solid #2e9d4a" : "";
   }
   function miss(why) {
     if (resting) return;
@@ -503,35 +468,29 @@ export async function setup(codezoo) {
   });
 
   function show() {
-    mic.hidden = !voice;
-    mic.classList.toggle("is-off", mode === "off"); // crossed out, as the sound button
     micBadge.hidden = mode === "off" || !resting;
     const aloud = Boolean(commands.answers?.aloud());
     // with the microphone off there are no answers
     micAnswers.hidden = !aloud || mode === "off";
+    micIcon.hidden = !micAnswers.hidden;
     const state = `${t("voice")}: ${trouble || t(mode === "off" ? "off" : resting ? "stateRest" : "alwaysName")}`;
     const label = micAnswers.hidden ? state : `${state} · ${t("answers")}`;
-    mic.title = label;
-    mic.setAttribute("aria-label", label);
-    mic.setAttribute("aria-pressed", String(mode !== "off"));
-    panel.setAttribute("aria-label", t("voice"));
-    toggle.setAttribute("aria-checked", String(mode !== "off"));
-    toggleName.textContent = t("voice");
-    toggleHint.textContent = trouble || (mode !== "off" && resting ? t("restHint", { word: wakeWord() }) : t(mode === "off" ? "offHint" : "alwaysHint"));
-    toggleHint.style.color = trouble ? "var(--err)" : "";
-    answers.toggle.setAttribute("aria-checked", String(aloud));
-    answers.name.textContent = t("answers");
-    answers.hint.textContent = t(aloud ? "answersOn" : "answersOff");
+    menu.set({ visible: Boolean(voice), on: mode !== "off", label });
+    listening.set(mode !== "off", t("voice"), trouble || (mode !== "off" && resting ? t("restHint", { word: wakeWord() }) : t(mode === "off" ? "offHint" : "alwaysHint")));
+    listening.row.querySelector(".snd-toggle-hint").style.color = trouble ? "var(--err)" : "";
+    // without the microphone the other switches do nothing: off and grey, and as they were chosen
+    // once it is on again. What can be said can be read any time.
+    const listens = mode !== "off";
+    answers.set(listens && aloud, t("answers"), t(aloud ? "answersOn" : "answersOff"));
+    answers.row.disabled = debug.row.disabled = !listens;
     // the voice gallery's picture: the block gallery's book with a microphone on it
     const book = Object.assign(document.createElement("span"), { className: "voice-book", textContent: "📖" });
     book.setAttribute("aria-hidden", "true");
     book.append(Object.assign(document.createElement("span"), { className: "voice-book-mic", textContent: "🎤" }));
     guide.replaceChildren(book, ` ${t("guide")}`);
     guide.hidden = !commands.guide;
-    debug.toggle.setAttribute("aria-checked", String(predicting));
-    debug.name.textContent = t("debug");
-    debug.hint.textContent = t("debugHint");
-    debug.toggle.hidden = !sentences;
+    debug.set(listens && predicting, t("debug"), t("debugHint"));
+    debug.row.hidden = !sentences;
     // there from the start, empty: the first prediction moves nothing
     heard.hidden = !predicting || !sentences || mode === "off";
     if (!heard.textContent) heard.textContent = `${t("prediction")}: –`;

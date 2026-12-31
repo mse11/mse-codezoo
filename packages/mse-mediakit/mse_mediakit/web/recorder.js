@@ -3,11 +3,13 @@
 //
 // The browser asks each time what to share: a page can't record itself unasked. Nothing is
 // sent anywhere: the video is in this tab's memory until it is saved or thrown away. The
-// microphone is never recorded.
+// microphone is recorded only when the app asks for it: start({ microphone: true }).
 
 const MAX_SECONDS = 15 * 60; // the video is in memory until saved: about 20-40 MB a minute
 const VIDEO_BITS = 4_000_000; // text stays sharp at this rate
 const PIECE_MS = 1000; // the recorder hands over a piece this often
+
+const READY_MS = 8000; // the longest wait for the encoder
 
 // the first one this browser can write. MP4 plays everywhere; "avc3" may change its size
 // halfway (the window is made bigger), which "avc1" can't.
@@ -37,7 +39,7 @@ export class ScreenRecorder {
     this.maxSeconds = maxSeconds;
     this.now = now;
     this.listeners = new Set();
-    this.status = "idle"; // "asking" (the browser's question is open), "recording", "paused", "ready"
+    this.status = "idle"; // "asking" (the browser's question is open), "preparing", "recording", "paused", "ready"
     this.clear();
   }
 
@@ -46,7 +48,8 @@ export class ScreenRecorder {
     this.video = null; // the finished Blob
     this.name = "";
     this.saved = false;
-    this.hasSound = false;
+    this.hasSound = false; // the tab's own sound
+    this.hasVoice = false; // the microphone
     this.stoppedAtLimit = false;
     this.before = 0; // milliseconds recorded before the last pause
     this.since = null; // when the running part began
@@ -77,8 +80,10 @@ export class ScreenRecorder {
   }
 
   // Asks the browser, then records. False when the person said no or it can't be done.
-  async start() {
-    if (this.status === "asking" || this.active) return false;
+  // `microphone`: the voice too, mixed with the tab's sound. Without one (none there, or not
+  // allowed) the page is recorded all the same, and hasVoice is false.
+  async start({ microphone = false } = {}) {
+    if (this.status === "asking" || this.status === "preparing" || this.active) return false;
     const old = this.status;
     this.set("asking");
     let stream;
@@ -93,26 +98,49 @@ export class ScreenRecorder {
       this.set(old); // a finished video from before is still there
       return false;
     }
+    const hasSound = stream.getAudioTracks().length > 0;
+    const voice = microphone ? await openMicrophone() : null;
+    let mixer = null;
+    const release = () => {
+      for (const track of [...stream.getTracks(), ...(voice?.getTracks() || [])]) track.stop();
+      mixer?.close();
+    };
     try {
+      let recorded = stream;
+      if (voice) {
+        // a video has room for one sound: both go into it
+        mixer = new AudioContext();
+        mixer.resume?.();
+        const both = mixer.createMediaStreamDestination();
+        for (const sound of hasSound ? [stream, voice] : [voice]) mixer.createMediaStreamSource(sound).connect(both);
+        recorded = new MediaStream([...stream.getVideoTracks(), ...both.stream.getAudioTracks()]);
+      }
       const mimeType = TYPES.find((type) => MediaRecorder.isTypeSupported(type));
-      const recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: VIDEO_BITS });
+      const options = { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: VIDEO_BITS };
+      this.set("preparing");
+      await warmUp(recorded, options);
+      // "Stop sharing" was pressed before it began
+      if (stream.getVideoTracks()[0]?.readyState === "ended") throw new Error("not shared any more");
+      const recorder = new MediaRecorder(recorded, options);
       const pieces = [];
       recorder.addEventListener("dataavailable", (event) => {
         if (event.data?.size) pieces.push(event.data);
       });
       // also after an error, and when the browser's own "Stop sharing" was pressed
-      recorder.addEventListener("stop", () => this.finish(recorder, stream));
+      recorder.addEventListener("stop", () => this.finish(recorder, release));
       for (const track of stream.getVideoTracks()) track.addEventListener("ended", () => this.stop());
       recorder.start(PIECE_MS);
       this.clear();
       this.pieces = pieces;
       this.recorder = recorder;
     } catch {
-      for (const track of stream.getTracks()) track.stop();
+      release();
       this.set(old);
       return false;
     }
-    this.hasSound = stream.getAudioTracks().length > 0;
+    this.hasSound = hasSound;
+    this.hasVoice = Boolean(voice);
+    this.voice = voice;
     this.since = this.now();
     this.timer = setInterval(() => this.checkLimit(), 500);
     this.set("recording");
@@ -144,15 +172,23 @@ export class ScreenRecorder {
     this.set("recording");
   }
 
+  // the microphone off for the rest of this video (somebody else plays now); what was said stays
+  stopVoice() {
+    for (const track of this.voice?.getTracks() || []) track.stop();
+    this.voice = null;
+    if (this.active) this.set(this.status);
+  }
+
   stop() {
     if (this.active && this.recorder.state !== "inactive") this.recorder.stop(); // finish() comes with its "stop"
   }
 
-  finish(recorder, stream) {
+  finish(recorder, release) {
     if (recorder !== this.recorder) return;
     clearInterval(this.timer);
     this.hold();
-    for (const track of stream.getTracks()) track.stop(); // the browser's "sharing" sign goes away
+    release(); // the browser's "sharing" and microphone signs go away
+    this.voice = null;
     this.recorder = null;
     const type = (recorder.mimeType || "video/webm").split(";")[0];
     this.video = new Blob(this.pieces, { type });
@@ -205,6 +241,35 @@ export class ScreenRecorder {
     if (this.status !== "ready") return;
     this.clear();
     this.set("idle");
+  }
+}
+
+// The first recording after the page opens starts slowly: the browser's encoder takes some 3 seconds
+// to begin, and the picture of that time is lost. So a first recorder runs until it gives
+// something, and is thrown away; the real one after it has everything from its start.
+function warmUp(stream, options) {
+  return new Promise((resolve) => {
+    const first = new MediaRecorder(stream, options);
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => (first.state === "inactive" ? done() : first.stop()), READY_MS);
+    first.addEventListener("dataavailable", (event) => {
+      if (event.data?.size && first.state !== "inactive") first.stop();
+    });
+    first.addEventListener("stop", done);
+    first.start(100);
+  });
+}
+
+// Null without a microphone, or when it isn't allowed. The browser takes the loudspeakers' sound
+// out of it, so the game isn't in the video twice.
+async function openMicrophone() {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch {
+    return null;
   }
 }
 

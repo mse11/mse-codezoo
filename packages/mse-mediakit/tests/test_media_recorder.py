@@ -29,8 +29,9 @@ def test_only_a_safe_address_can_record(result):
 
 def test_pauses_are_left_out_of_the_time(result):
     pause = result["pause"]
-    assert pause["statuses"] == ["asking", "recording", "paused", "recording", "ready"]
+    assert pause["statuses"] == ["asking", "preparing", "recording", "paused", "recording", "ready"]
     assert pause["seconds"] == 5 and pause["hasSound"] is True
+    # only the real recording is in it, not what the encoder was warmed up with
     assert pause["size"] == 4 and pause["released"] is True and pause["unsaved"] is True
     assert re.fullmatch(r"zoo-\d{4}(-\d\d){5}\.webm", pause["name"])
 
@@ -51,6 +52,17 @@ def test_the_browsers_stop_sharing_keeps_the_video(result):
 
 def test_a_recording_stops_at_the_longest_length(result):
     assert result["limit"] == {"before": "recording", "after": "ready", "stoppedAtLimit": True}
+
+
+def test_the_microphone_is_recorded_only_when_asked_for(result):
+    voice = result["voice"]
+    assert voice["unasked"] is True
+    assert voice["during"] == {"hasVoice": True, "mixed": 2, "last": "mix"}
+    assert voice["released"] is True
+    # somebody else plays: it goes off, the recording goes on
+    off = {"off": True, "status": "recording", "inside": True, "on": False}
+    assert voice["switched"] == off
+    assert voice["without"] == [True, False, True]  # no microphone: the page all the same
 
 
 def test_the_clock(result):

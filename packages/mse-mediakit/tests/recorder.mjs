@@ -19,11 +19,18 @@ class Track extends EventTarget {
 let sound = true;
 let refuse = false;
 let video;
+let microphone = null; // the last one opened
+let noMicrophone = false;
 Object.defineProperty(globalThis, "navigator", {
   configurable: true,
   value: {
     language: "en",
     mediaDevices: {
+      async getUserMedia() {
+        if (noMicrophone) throw new DOMException("no", "NotFoundError");
+        microphone = new Track();
+        return { getTracks: () => [microphone] };
+      },
       async getDisplayMedia() {
         if (refuse) throw new DOMException("no", "NotAllowedError");
         video = new Track();
@@ -33,15 +40,30 @@ Object.defineProperty(globalThis, "navigator", {
     },
   },
 });
+let mixed = 0; // sounds that went into the mix
+let recordedStream = null;
+globalThis.AudioContext = class {
+  createMediaStreamDestination = () => ({ stream: { getAudioTracks: () => ["mix"] } });
+  createMediaStreamSource = () => ({ connect: () => (mixed += 1) });
+  close() {}
+};
+globalThis.MediaStream = class {
+  constructor(tracks) {
+    this.tracks = tracks;
+  }
+};
 globalThis.MediaRecorder = class extends EventTarget {
   static isTypeSupported = (type) => type.startsWith("video/webm");
   state = "inactive";
   constructor(stream, options) {
     super();
     this.mimeType = options.mimeType;
+    recordedStream = stream;
   }
-  start() {
+  start(piece) {
     this.state = "recording";
+    // the recorder that only warms the encoder up asks for small pieces: what it gives is thrown away
+    if (piece < 1000) setTimeout(() => this.dispatchEvent(Object.assign(new Event("dataavailable"), { data: new Blob(["thrown away"]) })));
   }
   pause() {
     this.state = "paused";
@@ -127,6 +149,29 @@ const before = long.status;
 time += 1000;
 long.checkLimit();
 out.limit = { before, after: long.status, stoppedAtLimit: long.stoppedAtLimit };
+
+// the microphone: only when asked for, mixed with the tab's sound, let go at the end
+sound = true;
+microphone = null;
+const quiet = make();
+await quiet.start();
+const unasked = microphone === null && !quiet.hasVoice;
+quiet.stop();
+const spoken = make();
+await spoken.start({ microphone: true });
+const during = { hasVoice: spoken.hasVoice, mixed, last: recordedStream.tracks.at(-1) };
+spoken.stop();
+const released = microphone.stopped;
+const other = make();
+await other.start({ microphone: true });
+other.stopVoice();
+const switched = { off: microphone.stopped, status: other.status, inside: other.hasVoice, on: Boolean(other.voice) };
+other.stop();
+noMicrophone = true;
+const without = make();
+const started = await without.start({ microphone: true });
+out.voice = { unasked, during, released, switched, without: [started, without.hasVoice, without.hasSound] };
+without.stop(); // its timer would keep Node running
 
 out.clock = [clock(0), clock(75.9), clock(900)];
 console.log(JSON.stringify(out));

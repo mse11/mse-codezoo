@@ -6,7 +6,8 @@
 //   icon("speaker")   read it aloud (🔊)    icon("speaker-off") quiet (🔇)
 //   icon("guide")     the guide's voice (🗣️), a head speaking
 //   icon("animal-voice") hear the chosen animal (a paw print calling out)
-//   icon("mic")       voice commands (🎤)   icon("megaphone")   answers said aloud (📢)
+//   icon("mic")       voice commands (🎤)   icon("mic-echo")   the answers to them, said aloud
+//   icon("record")    screen recording, a screen with a dot
 //   icon("search")    what was heard (🔎)   icon("rest")        taking a break (💤)
 //   icon("blocks-solution"), icon("blocks-needed"), icon("blocks-so-far"), icon("blocks-all")  the Blocks bar's filter
 //
@@ -23,7 +24,10 @@ const SHAPES = {
   guide: `<path d="M3.5 21v-2.6a7.2 7.2 0 0 1-1.5-4.6C2 9.5 5.3 6 9.3 6c3.9 0 6.9 3 6.9 6.6l1.6 2.6-1.6.7v2a1.6 1.6 0 0 1-1.6 1.6h-2.4V21z" fill="currentColor"/><path d="M19.2 8.6a3.6 3.6 0 0 1 0 4.8M21.4 6.4a6.8 6.8 0 0 1 0 9.2"/>`,
   // the voice commands' menu (the mse-voicekit plugin)
   mic: `<rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7"/>`,
-  megaphone: `<path d="M3 9.5h3.5L16 4.5v14l-9.5-5H3z" fill="currentColor"/><path d="M6.5 14l1.6 6h2.6l-1.3-4.6M19.5 8.5a4.5 4.5 0 0 1 0 6"/>`,
+  // the same microphone with an echo: what was said comes back as a spoken answer
+  "mic-echo": `<rect x="4.8" y="2.5" width="6.4" height="11" rx="3.2" fill="currentColor"/><path d="M2 10.8a6 6 0 0 0 12 0M8 17v4.5M5 21.5h6M16.6 6.2a5.6 5.6 0 0 1 0 7M20 3.6a10 10 0 0 1 0 12.2"/>`,
+  // a screen with a record dot; a video camera would look like the webcam
+  record: `<rect x="2.5" y="3.5" width="19" height="13.5" rx="2"/><path d="M12 17v3.5M8 20.5h8"/><circle cx="12" cy="10.2" r="3.4" fill="currentColor" stroke="none"/>`,
   search: `<circle cx="10.5" cy="10.5" r="6.8"/><path d="M15.6 15.6l5.4 5.4" stroke-width="3"/>`,
   rest: `<path d="M4 9.5h7.5L4 19h7.5M14.5 3.5h5.5l-5.5 7h5.5"/>`,
   // the stage view (look.js setupStageButton): a flat board of squares seen from above for

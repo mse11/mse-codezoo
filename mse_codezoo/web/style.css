@@ -1090,6 +1090,8 @@ button.menu-open {
 .voice-panel .voice-row > span:first-child { color: var(--muted); }
 .voice-panel .detail-switch { display: inline-flex; } /* shown here even in Cub mode */
 .voice-panel > button.small { margin-top: 0.4rem; }
+.voice-panel .voice-pick { display: flex; align-items: center; gap: 0.5rem; }
+.voice-panel .voice-try { padding: 0.3rem 0.6rem; }
 /* which panes are shown under the stage (layout.js setupPaneToggles): one pill per pane, lit when shown */
 .pane-toggles { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); }
 .pane-toggles button {
@@ -1254,6 +1256,7 @@ html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, 
   position: absolute; min-width: 1.4em; padding: 0 0.3em; border-radius: 999px; box-sizing: border-box;
   background: #ffd43b; color: #1b1b1b; border: 2px solid #1b1b1b; font: 700 0.8rem/1.3 system-ui, sans-serif; text-align: center;
 }
+.voice-number.beside { transform: translate(-100%, -50%); }
 /* the ones the menu mode has by itself */
 .voice-numbers.small .voice-number { min-width: 1.3em; padding: 0 0.2em; border-width: 1px; font-size: 0.68rem; }
 /* its picture: the block gallery's 📖 with a small 🎤 on its corner */
@@ -1283,6 +1286,21 @@ html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, 
 .dialog h3 { margin: 1rem 0 0.5rem; font-size: 1.05rem; }
 .dialog label { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.5rem 0; }
 .dialog label.check { flex-direction: row; align-items: center; gap: 0.5rem; }
+/* check boxes with a clear edge and a big tick: the browser's own nearly vanish in the dark */
+.dialog input[type="checkbox"] {
+  appearance: none; flex: none; display: inline-grid; place-content: center; box-sizing: border-box;
+  width: 1.3rem; height: 1.3rem; margin: 0; cursor: pointer;
+  border: 2px solid color-mix(in srgb, var(--text) 70%, var(--panel)); border-radius: 0.35rem; background: var(--panel);
+}
+.dialog input[type="checkbox"]::before {
+  content: ""; width: 0.8rem; height: 0.8rem; transform: scale(0); background: var(--accent-text);
+  clip-path: polygon(14% 44%, 0 62%, 42% 100%, 100% 18%, 82% 4%, 40% 68%);
+}
+.dialog input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+.dialog input[type="checkbox"]:checked::before { transform: scale(1); }
+.dialog input[type="checkbox"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.dialog input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
+@media (forced-colors: active) { .dialog input[type="checkbox"] { appearance: auto; } .dialog input[type="checkbox"]::before { content: none; } }
 .dialog input:not([type="checkbox"]), .dialog select {
   font: inherit; padding: 0.45rem 0.6rem; border-radius: 0.5rem;
   border: 1px solid var(--border); background: var(--bg); color: var(--text); min-height: 2.6rem;
@@ -1770,9 +1788,10 @@ html[data-motion="reduce"] .cz-wiggle .blocklyPath { filter: drop-shadow(0 0 4px
    quiet; a little "say" bubble when the animals speak; 🗣️ when the guide reads aloud */
 .sound-button { display: inline-flex; align-items: center; gap: 0.2rem; }
 .sound-button[hidden], .sound-button [hidden] { display: none; }
-.sound-button > .icon:first-child { position: relative; }
-.sound-button.is-off > .icon:first-child { opacity: 0.55; }
-.sound-button.is-off > .icon:first-child::after {
+.media-part { display: inline-flex; align-items: center; gap: 0.2rem; } /* one plugin's pictures (media-menu.js) */
+:is(.sound-button, .media-part) > .icon:first-child { position: relative; }
+:is(.sound-button, .media-part).is-off > .icon:first-child { opacity: 0.55; }
+:is(.sound-button, .media-part).is-off > .icon:first-child::after {
   content: "";
   position: absolute;
   left: -0.15em;
@@ -1859,7 +1878,12 @@ html[data-motion="reduce"] .cz-wiggle .blocklyPath { filter: drop-shadow(0 0 4px
 .snd-toggle[aria-checked="true"] .snd-toggle-knob { background: var(--accent); }
 .snd-toggle[aria-checked="true"] .snd-toggle-knob::after { transform: translate(0.95rem, -50%); }
 html[data-motion="reduce"] .snd-toggle-knob, html[data-motion="reduce"] .snd-toggle-knob::after { transition: none; }
-.snd-voices { margin-top: 0.4rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+/* a voice with its setting under it, apart from the next one */
+.snd-part[hidden] { display: none; }
+.snd-part .voice-guide { margin: 0.1rem 0 0.4rem 2.85rem; } /* under its switch's words */
+.snd-part:not([hidden]) ~ .snd-part { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid color-mix(in srgb, var(--text) 35%, var(--panel)); }
+.snd-part .voice-row, .snd-part .voice-name { margin: 0.3rem 0 0.4rem 0.45rem; }
+.snd-part .voice-row[hidden] { display: none; }
 /* Settings: Export (anim-export.js): record the 3D animal's motion as a JSON clip */
 .export-panel { margin: 0.8rem 0; padding-top: 0.6rem; border-top: 1px solid var(--border); }
 .export-panel h3 { margin: 0 0 0.3rem; font-size: 1rem; }
