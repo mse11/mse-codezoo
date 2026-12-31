@@ -89,6 +89,7 @@ export function reducedMotion() {
 // lowers it by a step when frames come slowly (lowerGraphics), for the rest of the visit.
 const GRAPHICS = ["low", "medium", "high"];
 let slowSteps = 0;
+let light = false; // the least detail for now (drawLight)
 function guessGraphics() {
   const cores = navigator.hardwareConcurrency || 4;
   const memory = navigator.deviceMemory || 4; // gigabytes, only some browsers say
@@ -99,6 +100,7 @@ function guessGraphics() {
 export function graphics() {
   const chosen = look().graphics;
   if (GRAPHICS.includes(chosen)) return chosen;
+  if (light) return "low";
   return GRAPHICS[Math.max(0, GRAPHICS.indexOf(guessGraphics()) - slowSteps)];
 }
 // true when it went down a step (only in "auto", and not below "low")
@@ -107,6 +109,14 @@ export function lowerGraphics() {
   slowSteps += 1;
   applyLook();
   return true;
+}
+
+// The least 3D detail for a while, whatever refreshes the look meanwhile: "My zoo" opened from the
+// flat playground, maybe on a slow computer. A detail picked in the settings stays.
+export function drawLight(on) {
+  if (light === on) return;
+  light = on;
+  applyLook();
 }
 
 export function applyLook() {
@@ -120,7 +130,8 @@ export function applyLook() {
   root.dataset.sounds = String(look().sounds); // Sounds off: everything quiet, voices too (speech.js)
   root.dataset.layout = layout(); // style.css places the goal and result
   root.dataset.graphics = graphics(); // stage3d.js picks its detail
-  root.dataset.art = ["cartoon", "movie"].includes(settings.art) ? settings.art : "cartoon";
+  const plain = light && !GRAPHICS.includes(look().graphics);
+  root.dataset.art = !plain && ["cartoon", "movie"].includes(settings.art) ? settings.art : "cartoon";
   root.dataset.blocks = ["quiet", "outline", "words"].includes(settings.blocks) ? settings.blocks : "bright"; // style.css
   root.dataset.voiceSpeed = settings.voiceSpeed; // speech.js reads both voice settings
   root.dataset.animalVoice = settings.animalVoice;

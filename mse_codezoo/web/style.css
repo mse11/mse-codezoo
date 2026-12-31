@@ -1440,18 +1440,142 @@ html[data-motion="reduce"] .callstack .frame { transition: none; animation: none
 
 .habitat { position: relative; height: 260px; border-radius: 16px; overflow: hidden; touch-action: none;
   background: linear-gradient(#bfe6ff 0 55%, #9bd17a 55% 100%); }
-.habitat .placed { position: absolute; font-size: 34px; transform: translate(-50%, -50%); cursor: grab; user-select: none; }
-.habitat .home-animal { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); font-size: 64px; }
-.habitat .home-animal .outfit { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); font-size: 36px; }
+.habitat .placed { position: absolute; font-size: 34px; line-height: 1.2; transform: translate(-50%, -50%); cursor: grab; user-select: none;
+  min-width: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; touch-action: none; }
+/* a sticker dragged out of it: let go now, it comes out */
+.habitat.letting-go { overflow: visible; outline: 3px dashed var(--accent); outline-offset: 2px; }
+.habitat.letting-go .placed:active { opacity: 0.6; }
+/* in 3D (zoo3d.js): a taller picture; the badges are drawn, their buttons lie over them unseen */
+.habitat.in-3d { background: linear-gradient(#a9dcff, #e6f6ff); }
+/* turning the animal: a small cross of buttons */
+.habitat .zoo-3d { cursor: grab; }
+.habitat .zoo-3d:active { cursor: grabbing; }
+.habitat .turning { display: grid; gap: 3px; grid-template-areas: "further up closer" "left home right" ". down ."; }
+.habitat .turning[hidden] { display: none; }
+.habitat .turning button { min-width: 0; min-height: 0; width: 2.1rem; height: 2.1rem; padding: 0; font-size: 1rem; line-height: 1; opacity: 0.85; }
+.turn-up { grid-area: up; } .turn-left { grid-area: left; } .turn-home { grid-area: home; } .turn-right { grid-area: right; } .turn-down { grid-area: down; } .turn-closer { grid-area: closer; } .turn-further { grid-area: further; }
+.habitat .zoo-3d { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.habitat.in-3d .placed { width: 3rem; height: 3rem; border-radius: 0.8rem; }
+.habitat.tooled .placed { pointer-events: none; }
+.habitat.in-3d .placed span { opacity: 0; }
+.habitat.in-3d.letting-go .placed:active span { opacity: 1; }
+.habitat .home-animal { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); font-size: clamp(64px, 26vh, 260px); line-height: 1; }
+.habitat .home-animal img { display: block; height: clamp(110px, 46vh, 460px); }
+.zoo-editor .habitat:not(.in-3d) .placed { font-size: clamp(34px, 9vh, 90px); }
+.habitat .home-animal .outfit { position: absolute; left: 50%; top: -0.75em; transform: translateX(-50%); font-size: 0.5em; }
 .sticker-tray { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .sticker-tray button { font-size: 26px; padding: 2px 8px; }
-.outfits { display: flex; gap: 6px; flex-wrap: wrap; }
+.sticker-tray button { position: relative; min-width: 0; }
+.sticker-tray button[aria-pressed="true"] { outline: 3px solid #f2b84b; }
+.sticker-tray .ahead { filter: grayscale(0.9); }
+.sticker-tray .needs { position: absolute; right: 1px; bottom: 0; font-size: 0.65rem; }
+.zoo-strip .sticker-tray { max-width: 56rem; padding: 3px; }
+.outfit-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 0.5rem; }
+.outfit-place { flex: 0 0 100%; color: var(--muted); font-size: 0.85rem; }
+/* "My zoo": the picture fills the window, round buttons float over it, one strip at the bottom */
+.dialog.zoo-editor { width: 100vw; max-width: none; height: 100dvh; max-height: none; box-sizing: border-box; border: 0; border-radius: 0; padding: 0; overflow: hidden; }
+.zoo-editor .habitat { position: absolute; inset: 0; height: auto; border-radius: 0; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.zoo-editor .round {
+  position: relative; display: inline-grid; place-items: center; width: 3.7rem; height: 3.7rem; min-width: 0; min-height: 0; padding: 0;
+  border: 3px solid color-mix(in srgb, var(--text) 30%, var(--panel)); border-radius: 50%; background: var(--panel); color: var(--text);
+  font-size: 1.7rem; line-height: 1; box-shadow: 0 4px 14px rgb(0 0 0 / 35%); transition: transform 0.12s;
+}
+.zoo-editor .round:hover:not(:disabled) { transform: scale(1.07); }
+.zoo-editor .round:disabled { opacity: 0.55; }
+.zoo-editor .round[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.zoo-editor #zoo-close { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.zoo-editor .zoo-flat { font-size: 1.15rem; font-weight: 800; }
+.zoo-editor #zoo-face { font-size: 2.1rem; }
+/* medals (medals.js): bronze, silver, gold, and an empty place */
+.medal { position: relative; display: inline-grid; place-items: center; flex: none; width: 2.7rem; height: 2.7rem; border: 3px solid var(--rim); border-radius: 50%; background: radial-gradient(circle at 35% 28%, var(--shine), var(--coin) 62%); color: var(--ink); font-weight: 800; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--rim) 45%, transparent), 0 2px 5px rgb(0 0 0 / 35%); }
+.medal-0 { border: 2px dashed color-mix(in srgb, var(--text) 45%, transparent); background: none; color: var(--muted); box-shadow: none; font-weight: 500; }
+.medal-1 { --coin: #c77b41; --shine: #f0b98a; --rim: #8f5226; --ink: #3a1d08; }
+.medal-2 { --coin: #b4bcc6; --shine: #f4f7fa; --rim: #7e8894; --ink: #232a33; }
+.medal-3 { --coin: #f3b51f; --shine: #fff0b0; --rim: #b97b06; --ink: #4a3000; }
+.medal-face { font-size: 0.95rem; line-height: 1; }
+.medal-stars { position: absolute; left: 50%; bottom: -0.55rem; transform: translateX(-50%); padding: 0 0.2rem; border-radius: 0.5rem; background: var(--rim); color: #fff; font-size: 0.55rem; line-height: 1.35; letter-spacing: 0.02em; white-space: nowrap; }
+.medal-stars:empty { display: none; }
+.medal-won { display: flex; align-items: center; gap: 0.6rem; margin: 0.5rem 0 0.9rem; font-weight: 700; }
+html:not([data-motion="reduce"]) .medal-won .medal { animation: medal-in 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes medal-in { from { transform: scale(0) rotate(-120deg); } to { transform: none; } }
+.shelf { position: absolute; left: 50%; top: 5.6rem; bottom: 1rem; transform: translateX(-50%); display: flex; flex-direction: column; gap: 0.6rem; box-sizing: border-box; width: min(62rem, 100vw - 11.5rem); padding: 0.8rem 1rem; border-radius: 1.3rem; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: 0 6px 22px rgb(0 0 0 / 40%); }
+.shelf[hidden] { display: none; }
+.shelf-head, .shelf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.dialog .shelf-head h3 { margin: 0; }
+.shelf-sum { display: inline-flex; align-items: center; gap: 0.4rem; }
+.shelf-sum .medal { width: 1.7rem; height: 1.7rem; border-width: 2px; }
+.shelf-sum .medal-stars { bottom: -0.45rem; font-size: 0.42rem; }
+.shelf-boards { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 0.2rem 0.4rem; }
+.shelf-board h4 { margin: 0.5rem 0 0.4rem; font-size: 0.95rem; }
+/* the board the medals stand on */
+.shelf-row { display: flex; flex-wrap: wrap; gap: 0.75rem 0.45rem; padding: 0 0.4rem 0.75rem; border-bottom: 7px solid #9a6b3f; border-radius: 0 0 4px 4px; }
+.shelf .shelf-place { min-width: 0; min-height: 0; padding: 2px; border: 0; border-radius: 50%; background: none; }
+.shelf .shelf-place[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.shelf-foot { min-height: 3.2rem; padding-top: 0.5rem; border-top: 1px solid color-mix(in srgb, var(--text) 30%, var(--panel)); }
+.shelf-words { display: flex; flex-direction: column; flex: 1; min-width: 10rem; }
+/* the colour a tap paints with */
+.zoo-editor #zoo-tab-draw::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 1.2rem; height: 1.2rem; border: 2px solid var(--panel); border-radius: 50%; background: var(--brush, #e53935); }
+.sheet { position: absolute; left: 50%; top: calc(50% - 4rem); transform: translate(-50%, -50%); width: min(70vh, 100vw - 12rem); aspect-ratio: 1; touch-action: none; cursor: crosshair; filter: drop-shadow(0 8px 18px rgb(0 0 0 / 45%)); }
+.sheet[hidden] { display: none; }
+.zoo-strip .zoo-line .outfit-row { padding: 0; }
+#sheets button { position: relative; font-size: 1.35rem; }
+#sheets button[aria-pressed="true"], #crayon-sizes button[aria-checked="true"] { outline: 3px solid #f2b84b; }
+#crayon-sizes button { display: inline-grid; place-items: center; min-width: 0; width: 2.5rem; padding: 0; }
+.dot { border-radius: 50%; background: currentColor; }
+.dot-1 { width: 5px; height: 5px; } .dot-2 { width: 11px; height: 11px; } .dot-3 { width: 19px; height: 19px; }
+#draw-tools button { display: inline-grid; place-items: center; min-width: 0; width: 2.7rem; padding: 0; font-size: 1.35rem; }
+#draw-tools button[aria-checked="true"] { outline: 3px solid #f2b84b; }
+.zoo-corner { position: absolute; top: 1rem; display: flex; gap: 0.7rem; }
+.zoo-first { left: 1rem; } .zoo-last { right: 1rem; }
+.zoo-rail { position: absolute; left: 1rem; top: 50%; transform: translateY(-62%); display: grid; gap: 0.7rem; }
+.dialog .zoo-hint { position: absolute; top: 1.3rem; left: 50%; transform: translateX(-50%); margin: 0; max-width: calc(100vw - 27rem); padding: 0.45rem 0.9rem; border-radius: 1.2rem; background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--text); text-align: center; pointer-events: none; }
+.dialog .zoo-hint.error { top: 5.6rem; color: var(--err); }
+.zoo-hint.error:empty { display: none; }
+.zoo-strip { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 11.5rem); max-height: 38vh; overflow: auto; scrollbar-width: thin; padding: 0.6rem 0.9rem; border-radius: 1.3rem; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 6px 22px rgb(0 0 0 / 40%); }
+.zoo-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+.zoo-strip .outfits { display: flex; padding: 0 4px 4px; gap: 1.1rem; align-items: flex-start; }
+.zoo-strip .outfit-row { flex-wrap: nowrap; position: relative; margin: 0; padding-top: 1.35rem; }
+.zoo-strip .outfit-place { position: absolute; top: 0; left: 0; white-space: nowrap; }
+.zoo-strip .outfits button { flex: none; min-width: 0; padding: 0.35rem 0.55rem; }
+.zoo-strip .card-code { margin-top: 0.5rem; }
+.dialog .zoo-strip label { margin: 0; }
+.zoo-strip .card-code input { width: 11rem; }
+.zoo-animals { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 56rem; padding: 3px; }
+.zoo-animals button { min-width: 0; padding: 0.2rem 0.45rem; font-size: 1.6rem; line-height: 1.2; }
+.zoo-animals button[aria-pressed="true"] { outline: 3px solid #f2b84b; }
+.dialog .zoo-strip select { width: auto; }
+.zoo-choice { justify-content: center; }
+.zoo-choice:has(> :not([hidden])) { margin-bottom: 0.6rem; }
+.zoo-turn { position: absolute; right: 1rem; bottom: 1rem; display: grid; justify-items: end; gap: 0.5rem; }
+@media (max-width: 800px) {
+  .zoo-editor .round { width: 3rem; height: 3rem; font-size: 1.4rem; }
+  .zoo-editor #zoo-face { font-size: 1.7rem; }
+  .zoo-corner { top: 0.6rem; gap: 0.45rem; } .zoo-first { left: 0.6rem; } .zoo-last { right: 0.6rem; }
+  .zoo-rail { left: 0.6rem; transform: translateY(-85%); }
+  .dialog .zoo-hint { top: 4.2rem; max-width: calc(100vw - 2rem); width: max-content; font-size: 0.85rem; }
+  .dialog .zoo-hint.error { top: 7.5rem; }
+  .shelf { top: 4.2rem; left: 4.2rem; right: 0.6rem; bottom: 0.6rem; width: auto; transform: none; }
+  .sheet { width: min(calc(100vw - 1.5rem), 52vh); top: 40%; }
+  .zoo-strip { bottom: 0.6rem; max-width: calc(100vw - 1.2rem); max-height: 32vh; }
+  .zoo-turn { right: 0.6rem; bottom: calc(32vh + 1.2rem); }
+}
 .outfits button[aria-pressed="true"] { outline: 3px solid #f2b84b; }
+.outfits button { position: relative; font-size: 1.35rem; }
+.outfits button[data-id="none"] { font-size: 1rem; }
+.outfits .needs { position: absolute; right: 2px; bottom: 0; font-size: 0.62rem; font-weight: 700; }
+/* paint: round colours to pick, square ones for the animal's parts */
+.paints { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.paints button { width: 2.3rem; min-width: 0; height: 2.3rem; min-height: 0; padding: 0; border: 2px solid color-mix(in srgb, var(--text) 45%, transparent); border-radius: 50%; }
+.paints button[aria-checked="true"] { outline: 3px solid #f2b84b; outline-offset: 2px; }
+.paint-parts { align-items: center; }
+.zoo-strip .paint-parts .outfit-place { position: static; flex: none; }
+.paint-parts button { border-radius: 0.5rem; }
+.paint-parts button.pointed { outline: 3px solid #f2b84b; outline-offset: 2px; transform: scale(1.12); }
 .card-code { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .card-code input { text-transform: uppercase; }
 .scan-video { width: 100%; max-height: 220px; border-radius: 12px; background: #000; }
 .animal-select { font-size: 20px; }
-.outfit3d { position: absolute; transform: translate(-50%, -100%); font-size: 30px; pointer-events: none; }
 
 /* phase 4: the octopus's arms, and the lanes under the stage */
 .stage-svg .arm { stroke: #c2185b; stroke-width: 9; stroke-linecap: round; opacity: 0.8;

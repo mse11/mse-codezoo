@@ -154,19 +154,7 @@ export class Stage {
     this.facingGroup = svg("g", { class: "facing" });
     this.facingGroup.append(svg("polygon", { points: "52,24 62,32 52,40", class: "arrow" }));
     this.body.append(this.facingGroup);
-    const art = pack.art ? { url: pack.art, facing: pack.artFacing } : ART.get(pack.id);
-    if (art) {
-      // a painted animal: a bit bigger than its square, standing on the square's bottom
-      const size = CELL * 1.35;
-      this.face = svg("image", {
-        href: art.url, x: (CELL - size) / 2, y: CELL - size + 2, width: size, height: size,
-        preserveAspectRatio: "xMidYMax meet", class: "animal-face animal-art",
-      });
-      this.artFacing = art.facing === "right" ? "right" : "left";
-    } else {
-      this.face = svg("text", { x: CELL / 2, y: CELL / 2, class: "emoji animal-face" }, pack.emoji || EMOJI[pack.animal] || "🐾");
-      this.artFacing = null;
-    }
+    this.face = this.makeFace(pack);
     this.body.append(this.face);
     this.outfitText = svg("text", { x: CELL / 2, y: 6, class: "emoji outfit" }, this.outfit || "");
     this.body.append(this.outfitText);
@@ -195,6 +183,39 @@ export class Stage {
     root.insertBefore(group, firstItem || null);
   }
 
+  // the animal's picture: a painting, its portrait from "My zoo", or its emoji
+  makeFace(pack) {
+    const art = pack.art ? { url: pack.art, facing: pack.artFacing } : ART.get(pack.id) || (this.portrait?.id === pack.id ? { url: this.portrait.right, facing: "right" } : null);
+    this.sides = art && art.url === this.portrait?.right ? this.portrait : null;
+    if (art) {
+      // a painting: a bit bigger than its square, standing on the square's bottom; the animal's own
+      // picture ends right where the animal does, so it fits in the square with everything it wears
+      const size = this.sides ? CELL - 6 : CELL * 1.35;
+      const bottom = this.sides ? CELL - 3 : CELL + 2;
+      const face = svg("image", {
+        href: art.url, x: (CELL - size) / 2, y: bottom - size, width: size, height: size,
+        preserveAspectRatio: "xMidYMax meet", class: "animal-face animal-art",
+      });
+      this.artFacing = art.facing === "right" ? "right" : "left";
+      return face;
+    }
+    this.artFacing = null;
+    return svg("text", { x: CELL / 2, y: CELL / 2, class: "emoji animal-face" }, pack.emoji || EMOJI[pack.animal] || "🐾");
+  }
+
+  // The animal as it was dressed and painted (portrait.js), {id, left, right}: its picture looking to
+  // each side; null: its emoji
+  setPortrait(portrait) {
+    const same = (part) => portrait?.[part] === this.portrait?.[part];
+    if (same("id") && same("left") && same("right")) return;
+    this.portrait = portrait;
+    if (!this.face || !this.level) return;
+    const face = this.makeFace(this.level.pack);
+    this.face.replaceWith(face);
+    this.face = face;
+    this.lookTowards(this.side || "east");
+  }
+
   // What the animal wears (from the habitat): an emoji above its head.
   setOutfit(emoji) {
     this.outfit = emoji || "";
@@ -216,6 +237,11 @@ export class Stage {
   lookTowards(direction) {
     if (!this.face || (!this.artFacing && FRONT_FACING.has(this.level?.pack.id))) return;
     if (direction !== "east" && direction !== "west") return;
+    this.side = direction;
+    if (this.sides) {
+      this.face.setAttribute("href", this.sides[direction === "east" ? "right" : "left"]);
+      return;
+    }
     // emoji and most paintings look left; a painting can say it looks right instead
     this.face.classList.toggle("mirrored", (direction === "east") !== (this.artFacing === "right"));
   }

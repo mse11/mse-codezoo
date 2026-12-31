@@ -876,6 +876,21 @@ The levels named their ideas with free tags, and by now 235 levels used 130 of t
 - [ ] Not built: concept cards in the hint ladder (a hint that opens the gallery card for the level's main idea), a map of the ideas for the child ("My zoo" enclosures that fill in as ideas are mastered), "mastered" that fades when an idea isn't practised for a while; the Slovak names need the same native-speaker review as the rest
 - [ ] Gate: in a pilot, grown-ups and teachers read the report as a list of ideas they recognise, and the practice suggestion is taken up at least as often as before
 
+**My zoo editor (built Dec 31, 2026)**
+
+"My zoo" fills the window: the child dresses, paints and draws on any animal, plays with 3D things earned for finished modules, and sees a medal for every solved level. README has the details.
+
+*Decision: painting is only in 3D.* The 2D view shows the painted animal but can't change it.
+
+*The catch.* Children on slow computers are the ones who play in 2D, and painting needs 3D. So they either paint in the lighter 3D editor or, where even that is too slow, only dress the animal. A device without WebGL can't show the painted animal either: it keeps the emoji.
+
+- [x] The editor opens in 3D also when the playground is 2D, then with the least detail (`drawLight` in `web/look.js`; a detail picked in the settings stays). A 2D button switches to a flat view, kept in this browser; there the brush opens the simple 3D world, ready to paint; a hint offers it when the pictures come slowly
+- [x] What was painted in 3D shows in 2D, in the editor and on the playground: a picture of the 3D animal (`web/portrait.js`)
+- [x] Measured on one computer with the processor slowed 6 times: 224 pictures a second with the least detail, 59 with full detail. The graphics card was not slowed, so this doesn't show how an old computer does
+- [ ] Not built: painting in 2D. Don't save a coloured emoji as an image: its colours couldn't go to the 3D animal, the bucket leaves spots on shaded emoji, clothes and undo would be stuck in the picture, and emoji differ between devices. If it is wanted later, make the still picture from `portrait.js` paintable: a tap finds the part of the 3D model under it, the same colours and lines are saved as in 3D, and one new picture is drawn after each change
+- [ ] Not checked: a really slow computer, a cheap tablet, touch
+- [ ] Gate: on the slowest computer in a pilot, a child paints an animal in the light 3D editor without giving up; if not, build painting in 2D
+
 ## Not yet covered
 
 Eleven topics still need a decision; none blocks phase 0, but each should be settled by the phase shown.

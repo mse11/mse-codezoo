@@ -15,6 +15,8 @@ import { makePony } from "./pony-models.js";
 import { blinkAmount, frames, idleMotion, motionOf, settle, stepPose } from "./motion.js";
 import { EMOJI as ITEM_EMOJI, missBubble } from "./stage.js";
 import { graphics, lowerGraphics } from "./look.js";
+import { lookOf, looksVersion } from "./looks.js";
+import { dress } from "./wardrobe.js";
 import { makeWorldFx, worldKind } from "./world-fx.js";
 
 // ground colours per world: [tile, other tile, edge]
@@ -98,7 +100,18 @@ function mesh(geometry, color, options) {
 
 // fur-like: matte with a soft sheen at the edges; `gloss` for noses and shiny bits
 // (high only: medium is plain smooth plastic, low the cheapest lighting there is)
-function soft(color, { gloss = false, ...options } = {}) {
+export function soft(color, options) {
+  const made = softMaterial(color, options);
+  // for paint (wardrobe.js): the colour it was made with, and how to give it another one
+  made.userData.colour = color;
+  made.userData.recolour = (next) => {
+    const fresh = softMaterial(next, options);
+    for (const name of ["color", "emissive", "sheenColor"]) if (made[name] && fresh[name]) made[name].copy(fresh[name]);
+    fresh.dispose();
+  };
+  return made;
+}
+function softMaterial(color, { gloss = false, ...options } = {}) {
   const level = quality();
   const art = artStyle();
   if (art === "movie" && level === "medium") {
@@ -319,7 +332,7 @@ function foldWings(animal, t) {
 // an animal model with how it moves (motion.js): heavy, agile, tall or small
 // `breed`: another look of the animal (breeds.js), "" for its own
 let animalCount = 0;
-function makeAnimal(kind, breed = "") {
+export function makeAnimal(kind, breed = "") {
   const pony = breed && !ART.has(kind) ? makePony(breed, { THREE, soft, seg, cartoon, cuteFace }) : null;
   const model = pony || buildAnimal(kind);
   model.userData.motion = motionOf(kind);
@@ -350,6 +363,11 @@ function buildAnimal(kind) {
   const more = makeMoreAnimal(kind, { THREE, blob, at, tube, soft, seg, limb, dome, cartoon, cuteFace, quadruped, finishQuadruped, roundEars, snout });
   if (more) return more;
   return makeMonkey();
+}
+
+// the player's animal, painted and dressed as in "My zoo" (looks.js); a look on trial wins
+export function makeDressed(kind, breed, look = lookOf(kind)) {
+  return dress(makeAnimal(kind, breed), kind, breed, look, { soft, seg });
 }
 
 // --- painted animals: a cardboard cut-out of the animal's painting ---------------------------
@@ -2128,10 +2146,7 @@ export class Stage3D {
     this.mood = document.createElement("div");
     this.mood.className = "mood3d";
     this.mood.hidden = true;
-    this.outfit = document.createElement("div");
-    this.outfit.className = "outfit3d";
-    this.outfit.hidden = true;
-    this.overlay.append(this.bubble, this.mood, this.outfit);
+    this.overlay.append(this.bubble, this.mood);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
@@ -2276,7 +2291,8 @@ export class Stage3D {
       board.add(flag);
     }
     this.breed = breedOf(pack.id);
-    this.monkey = makeAnimal(pack.id, this.breed);
+    this.looks = looksVersion();
+    this.monkey = makeDressed(pack.id, this.breed);
     board.add(this.monkey);
     this.scene.add(board);
     this.board = board;
@@ -2343,7 +2359,8 @@ export class Stage3D {
     const smiling = Boolean(this.grin) || Boolean(this.monkey.userData.happy);
     this.grin = null;
     this.breed = breedOf(this.level.pack.id);
-    this.monkey = swap(this.monkey, makeAnimal(this.level.pack.id, this.breed));
+    this.looks = looksVersion();
+    this.monkey = swap(this.monkey, makeDressed(this.level.pack.id, this.breed));
     if (this.turnedToUs) this.monkey.userData.head.rotation.x = -(this.lookUp || 0); // still looking up at us
     if (smiling) this.smile();
     for (const [key, item] of this.items) {
@@ -2361,13 +2378,6 @@ export class Stage3D {
     const old = this.tiles.get(key);
     if (old) this.board.remove(old);
     this.tiles.set(key, tile);
-  }
-
-  // What the animal wears (from the habitat): an emoji drawn above its head.
-  setOutfit(emoji) {
-    this.outfitText = emoji || "";
-    this.outfit.textContent = this.outfitText;
-    this.outfit.hidden = !this.outfitText;
   }
 
   // Fit the whole board in view for the current window shape, seen from above at an angle.
@@ -2575,8 +2585,16 @@ export class Stage3D {
     }
   }
 
+  // while something else is drawn over it ("My zoo"): the last picture stays, nothing is
+  // computed; a picture asked for by frame() is still drawn
+  pause(on) {
+    this.paused = on;
+    this.frameTimes = [];
+  }
+
   loop() {
     if (!this.running) return;
+    if (this.paused && !this.frameWanted) return void requestAnimationFrame(this.loop);
     // backup for a missed ResizeObserver report: a stale size stretches and shifts the picture
     const { clientWidth, clientHeight } = this.container;
     if (`${clientWidth}x${clientHeight}` !== this.size) this.resize();
@@ -2590,8 +2608,9 @@ export class Stage3D {
         tween.done();
       }
     }
-    // another look picked (breeds.js): put on once the animal stands still
-    if (this.monkey && this.tweens.size === 0 && breedOf(this.level.pack.id) !== this.breed) this.restyle();
+    // another look picked (breeds.js), other clothes or paint (looks.js): put on once the animal
+    // stands still
+    if (this.monkey && this.tweens.size === 0 && (breedOf(this.level.pack.id) !== this.breed || looksVersion() !== this.looks)) this.restyle();
     if (this.monkey && !reducedMotion.matches) {
       const t = this.clock.getElapsedTime();
       idleLife(this.monkey, t, this.tweens.size === 0);
@@ -2620,7 +2639,7 @@ export class Stage3D {
       this.renderer.render(this.scene, this.camera);
     }
     this.positionOverlay();
-    animationExporter.capture(this, now); // Settings: Export (returns at once unless recording)
+    if (this.forExport !== false) animationExporter.capture(this, now); // Settings: Export (returns at once unless recording)
     if (this.frameWanted) {
       // read now: once the frame is shown, a WebGL drawing can't be read any more
       const resolve = this.frameWanted;
@@ -2665,11 +2684,6 @@ export class Stage3D {
     // the words go above a face (🤔); with no room above it on a short stage, beside it
     const both = !this.bubble.hidden && !this.mood.hidden;
     this.bubble.classList.toggle("beside", both && y - this.mood.offsetHeight - this.bubble.offsetHeight < 4);
-    const top = this.monkey.position.clone();
-    top.y += 0.85 + tall;
-    top.project(this.camera);
-    this.outfit.style.left = `${((top.x + 1) / 2) * this.container.clientWidth}px`;
-    this.outfit.style.top = `${((1 - top.y) / 2) * this.container.clientHeight}px`;
   }
 
   say(text) {

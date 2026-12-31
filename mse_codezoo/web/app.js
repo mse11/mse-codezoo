@@ -9,7 +9,7 @@
 import { api, setPython } from "./api.js";
 import { COMES_WITH, END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock, galleryEntries, iconImage } from "./blocks.js";
 import { MODE_AREAS, setupCommandBar } from "./commandbar.js";
-import { setBreedPlayer, setupBreedSelect } from "./breeds.js";
+import { breedOf, setBreedPlayer, setupBreedSelect } from "./breeds.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
 import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
@@ -19,13 +19,19 @@ import { deviceLang, fillLangSelect, initialLang, lang, setLang, t, translatePag
 import { openList } from "./listpicker.js";
 import { createNumbers, nativeListOpen } from "./numbers.js";
 import { setupPaneToggles, setupSplitters } from "./layout.js";
-import { lockLook, openLook, reducedMotion, setupStageButton, setupThemeButton } from "./look.js";
+import { drawLight, lockLook, openLook, reducedMotion, setupStageButton, setupThemeButton } from "./look.js";
 import { Pilot } from "./pilot.js";
 import { Players } from "./players.js";
+import { roomOn } from "./bodypaint.js";
+import { DRAWN, TOOLS, drawSheet, pattern, roomFor } from "./drawing.js";
+import { lookOf, setLooks } from "./looks.js";
+import { sheetKey } from "./wardrobe.js";
+import { coin, drawShelf, medalName, medalOf } from "./medals.js";
+import { moduleReward, rewardOf } from "./rewards.js";
 import { decodeShare } from "./share.js";
 import { canSpeak, isMuted, onVoices, readAloudOn, setCub, setMuted, speak } from "./speech.js";
 import { describeGoal } from "./goals.js";
-import { Fun, setupAnimalVoiceButton, setupSoundButton, victoryDance } from "./fun.js";
+import { Fun, setupAnimalVoiceButton, setupSoundButton, sfx, victoryDance } from "./fun.js";
 import { setupRecordingPill } from "./anim-export.js";
 import { Stage, animalOptions } from "./stage.js";
 import { keepPageZoom, resetAllZoom, setupBlocksZoom, setupZoom } from "./zoom.js";
@@ -70,7 +76,6 @@ const state = {
   over: false, // daily limit reached
   animals: [], // every animal pack
   animal: null, // the animal chosen for core levels (null: the level's own)
-  outfit: "", // what the animal wears, from the player's habitat
   stack: [], // the call stack while a run plays: one burrow per function call
   cub: false, // Cub mode (ages 6-8, phase 7): the player's setting, from their progress
   cubForAll: false, // `codezoo serve --cub`: the guest plays Cub mode too (from /api/info)
@@ -79,6 +84,7 @@ const state = {
 };
 
 const stage2d = new Stage($("stage"));
+const zoo = { habitat: null, view: null, animal: null, undo: [], redo: [], strip: "wear", turning: false, target: "body", level: null }; // view: the 3D habitat (zoo3d.js) while it is shown
 let stage3d = null;
 let stage = stage2d;
 
@@ -308,8 +314,10 @@ const players = new Players({ onChoose: playerChosen, onSettingsChanged: checkTo
 const classroom = new Classroom({
   players,
   // the teacher's "Look" copies the page (classroom.js); the 3D stage gives a frame of its own
-  snapshotFrames: async () =>
-    stage3d && stage === stage3d ? new Map([[stage3d.renderer.domElement, await stage3d.frame()]]) : new Map(),
+  snapshotFrames: async () => {
+    const shown = [stage === stage3d ? stage3d : null, zoo.view?.stage].filter(Boolean);
+    return new Map(await Promise.all(shown.map(async (one) => [one.renderer.domElement, await one.frame()])));
+  },
   onLevelsChanged: refreshLevels,
   onPause: stopPlayback,
   onViews: applyViews,
@@ -348,6 +356,7 @@ const fun = new Fun({
 setupSoundButton($("sounds"));
 setupAnimalVoiceButton($("animal-voice"), $("animal-select"));
 const showBreeds = setupBreedSelect($("breed-select"), $("animal-select"));
+const showZooBreeds = setupBreedSelect($("zoo-breed"), $("zoo-animal"));
 setupRecordingPill(); // Settings: Export records the animal; the ● REC pill stops it
 let paneToggles = null; // set up with the splitters, at the end; the class may narrow it
 let classPanes = null; // the teacher's choice, if it came before the toggles were set up
@@ -671,7 +680,8 @@ async function playerChosen(profile) {
   if (animal && animal !== state.animal) switchAnimal(animal);
   state.progress = {};
   state.over = false;
-  state.outfit = "";
+  zoo.habitat = null; // also the clothes and the paint: they are the player's
+  setLooks({});
   if (!profile) {
     pilotUI.setProgress(null);
     await applyCub(state.cubForAll); // a guest plays the main course (or Cub mode: serve --cub)
@@ -684,13 +694,12 @@ async function playerChosen(profile) {
     await applyCub(progress.cub);
     if (state.level && !state.shared) pilotUI.opened(state.level);
     try {
-      const habitat = await api.habitat(profile.id);
-      state.outfit = habitat.outfits.find((o) => o.id === habitat.outfit)?.emoji || "";
+      useHabitat(await api.habitat(profile.id));
     } catch {
       // no habitat yet
     }
   }
-  stage.setOutfit?.(state.outfit);
+  showOutfit();
   $("zoo").hidden = !profile;
   renderLevelOptions();
   updateButtons();
@@ -1110,7 +1119,7 @@ async function showLevel(level) {
   if (!state.shared) renderLevelOptions(); // also the cub strip; marks the open level
   stage.load(level, currentWorld(), currentGoal());
   describeStage();
-  stage.setOutfit?.(state.outfit);
+  showOutfit();
   showDiagnostics([]);
   const typing = level.mode === "both_editable" || level.mode === "code_first";
   setTyping(typing);
@@ -1191,7 +1200,6 @@ async function useView(want3d, { save = true } = {}) {
       if (!module.webglAvailable()) throw new Error("no WebGL");
       stage3d ??= new module.Stage3D($("stage"));
       next = stage3d;
-      next.setOutfit?.(state.outfit);
     } catch {
       stageView.update({ can3d: false }); // this device can't draw 3D; the 2D stage works everywhere
       next = stage2d;
@@ -1200,7 +1208,7 @@ async function useView(want3d, { save = true } = {}) {
   if (next !== stage) stage.detach();
   stage = next;
   stageView.update({ view: stage === stage2d ? "2d" : "3d" });
-  stage.setOutfit?.(state.outfit);
+  showOutfit();
   stage.setSpeed(Number($("speed").value));
   if (save && !classViews) saveSetting(VIEW_KEY, stage === stage2d ? "2d" : "3d");
   if (state.level) {
@@ -1614,6 +1622,7 @@ async function ensureRun() {
   renderLanes(result);
   showDiagnostics(result.diagnostics || []);
   if (result.progress) {
+    state.medalBefore = medalOf(state.progress[state.level.id]);
     state.progress[state.level.id] = result.progress;
     renderLevelOptions();
   }
@@ -1815,6 +1824,14 @@ function showFeeling(feeling) {
   );
 }
 
+// the medal this run is worth, when it goes on the shelf: the first one, or a better one
+function medalWon(run, stars) {
+  if (!run.progress || !run.check.solved) return null;
+  const medal = medalOf({ solved: true, stars });
+  if (medal <= (state.medalBefore ?? 0)) return null;
+  return el("div", { class: "medal-won" }, coin(medal), el("span", {}, `${t("New on your shelf:")} ${medalName(medal)}`));
+}
+
 function showResult(run) {
   const parts = [];
   showFeeling(run.feeling);
@@ -1826,6 +1843,7 @@ function showResult(run) {
     parts.push(
       el("div", { class: "stars", "aria-label": t("{n} of 3 stars", { n: earned }) }, "★".repeat(earned) + "☆".repeat(3 - earned)),
       el("div", { class: `message ${run.check.solved ? "ok" : "err"}` }, prefix + run.check.message),
+      medalWon(run, earned),
       el("ul", {}, ...run.check.stars.map((s) => el("li", {}, `${s.earned ? "✓" : "✗"} ${s.label}`))),
     );
     let trace = run.error?.traceback || [];
@@ -1857,7 +1875,8 @@ function showResult(run) {
     }
   }
   for (const sticker of run.newStickers || []) {
-    parts.push(el("div", { class: "sticker-new" }, `${sticker.emoji} ${t("New sticker: {name}", sticker)}`));
+    const reward = rewardOf(sticker.id);
+    parts.push(el("div", { class: "sticker-new" }, reward ? `${reward.emoji} ${t("New in your zoo: {thing} ({name})", { thing: reward.name, name: sticker.name })}` : `${sticker.emoji} ${t("New sticker: {name}", sticker)}`));
   }
   if (run.suggestion) {
     const go = el("button", { type: "button", class: "small" }, t("Practise first"));
@@ -1928,11 +1947,48 @@ function download(name, text) {
 
 // --- the zoo: stickers in the habitat, outfits, card codes ------------------------------
 
-const zoo = { habitat: null, dragging: null };
+let zoo3d = null; // made once, the first time it is wanted
+
+// The editor is in 3D also when the playground is flat: an emoji can't be painted. Flat where 3D
+// fails, or where the child switched it to 2D (kept in this browser), for a slow computer.
+const ZOO_VIEW_KEY = "codezoo.zooView";
+
+async function zooView() {
+  zoo.slow = false;
+  if (readSetting(ZOO_VIEW_KEY) === "2d") return null;
+  drawLight(stage === stage2d || zoo.light); // who plays in 2D, here or on the playground, may have a slow computer
+  try {
+    if (!zoo3d) {
+      const { Zoo3D } = await import("./zoo3d.js");
+      zoo3d = new Zoo3D(el("div", { class: "zoo-3d", "aria-hidden": "true" }));
+      zoo3d.container.addEventListener("pointerdown", startTurning);
+      zoo3d.onSlow = () => {
+        zoo.slow = true;
+        renderZoo();
+      };
+      // the mouse over the animal: what a tap would paint
+      zoo3d.container.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "mouse" && !event.buttons && filling()) showPart(zoo3d.colourAt(event));
+      });
+      zoo3d.container.addEventListener("pointerdown", () => showPart(null));
+      zoo3d.container.addEventListener("pointerleave", () => showPart(null));
+      zoo3d.container.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        zoo.view?.zoom(-Math.sign(event.deltaY) * 0.12);
+      }, { passive: false });
+    }
+    zoo3d.open(state.level?.pack.id === zooAnimal() ? state.level.pack : { id: zooAnimal(), items: {} });
+    return zoo3d;
+  } catch (error) {
+    console.error("My zoo stays flat:", error);
+    zoo.no3d = true; // no brush either
+    return null;
+  }
+}
 
 async function openZoo() {
   if (!state.player) return players.choose();
-  zoo.habitat = await api.habitat(state.player.id);
+  useHabitat(await api.habitat(state.player.id));
   $("zoo-error").textContent = "";
   $("card-code").value = "";
   const cardAnimal = state.level?.pack.id || "monkey";
@@ -1940,87 +1996,666 @@ async function openZoo() {
     ? `cards-${cardAnimal}-${lang()}.html`
     : `cards.html?animal=${encodeURIComponent(cardAnimal)}&lang=${lang()}`;
   $("scan-card").hidden = !("BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia);
-  renderZoo();
-  $("zoo-dialog").showModal();
-}
-
-function renderZoo() {
-  const { stickers, placed, outfits, outfit } = zoo.habitat;
-  const area = $("habitat");
-  const wearing = outfits.find((o) => o.id === outfit)?.emoji || "";
-  const animal = el("div", { class: "home-animal", "aria-hidden": "true" }, state.level?.pack.emoji || "🐾");
-  if (wearing) animal.append(el("span", { class: "outfit" }, wearing));
-  const pieces = stickers
-    .filter((s) => placed[s.id])
-    .map((s) => {
-      const node = el("span", { class: "placed", title: s.name, "data-id": s.id }, s.emoji);
-      node.style.left = `${placed[s.id][0]}%`;
-      node.style.top = `${placed[s.id][1]}%`;
-      node.addEventListener("pointerdown", (event) => startDrag(event, s.id, node));
-      return node;
-    });
-  area.replaceChildren(animal, ...pieces);
-  const tray = stickers.filter((s) => !placed[s.id]);
-  $("sticker-tray").replaceChildren(
-    ...(tray.length
-      ? tray.map((s) => {
-          const button = el("button", { type: "button", title: s.name, "aria-label": s.name }, s.emoji);
-          button.addEventListener("click", () => place(s.id, [20 + Math.random() * 60, 20 + Math.random() * 60]));
-          return button;
-        })
-      : [el("span", { class: "note" }, stickers.length ? t("Every sticker is in the habitat.") : t("Solve levels to earn stickers!"))]),
-  );
-  $("outfits").replaceChildren(
-    ...outfits.map((o) => {
-      const button = el(
-        "button",
-        { type: "button", "aria-pressed": String(o.id === outfit), title: o.open ? "" : t("Needs {n} stickers", { n: o.needs }) },
-        o.emoji || t("nothing"),
-      );
-      button.disabled = !o.open;
-      button.addEventListener("click", () => saveHabitat({ outfit: o.id }));
+  $("zoo-animal").replaceChildren(...animalOptions(state.animals || []));
+  $("zoo-animals").replaceChildren(
+    ...[...$("zoo-animal").options].map((option) => {
+      const [face, ...name] = option.textContent.trim().split(" ");
+      const button = el("button", { type: "button", title: name.join(" "), "aria-label": name.join(" "), "data-id": option.value }, face);
+      button.addEventListener("click", () => showZooAnimal(option.value));
       return button;
     }),
   );
+  await showZooAnimal(state.level?.pack.id || "monkey");
+  $("zoo-dialog").showModal();
 }
 
-async function saveHabitat(body) {
-  try {
-    zoo.habitat = await api.setHabitat(state.player.id, body);
-    state.outfit = zoo.habitat.outfits.find((o) => o.id === zoo.habitat.outfit)?.emoji || "";
-    stage.setOutfit?.(state.outfit);
+// To the flat view, or by the brush to the simple 3D world, where an animal can be painted. What was
+// done can still be undone.
+async function switchZooView(to) {
+  if (zoo.switching) return;
+  zoo.switching = true;
+  saveSetting(ZOO_VIEW_KEY, to);
+  zoo.light = to === "3d";
+  if (zoo.view) zoo.side = zoo.view.side(); // the flat view shows the side that was seen
+  // the animal stays where it stands in the flat view
+  const stood = $("habitat").querySelector(".home-animal img")?.getBoundingClientRect();
+  const area = $("habitat").getBoundingClientRect();
+  zoo.view?.close();
+  zoo.view = await zooView();
+  if (stood?.height) {
+    zoo.view?.standAs({
+      side: zoo.side || "right",
+      x: (stood.left + stood.width / 2 - area.left - area.width / 2) / area.height,
+      bottom: (stood.bottom - area.top) / area.height,
+      size: stood.height / area.height,
+    });
+  }
+  zoo.switching = false;
+  if (!$("zoo-dialog").open) return leaveZoo(); // closed meanwhile
+  stage3d?.pause(Boolean(zoo.view));
+  zoo.strip = zoo.view ? "draw" : "wear";
+  renderZoo();
+  $("zoo-tab-draw").focus({ preventScroll: true });
+}
+
+// Any animal can be dressed here, not only the one that is playing now
+async function showZooAnimal(animal) {
+  zoo.animal = animal;
+  zoo.undo = [];
+  zoo.redo = [];
+  $("zoo-animal").value = animal;
+  showZooBreeds();
+  const chosen = $("zoo-animals").querySelector(`[data-id="${animal}"]`);
+  for (const button of $("zoo-animals").children) button.setAttribute("aria-pressed", String(button === chosen));
+  $("zoo-face").textContent = chosen?.textContent || "🐾";
+  zoo.view = await zooView();
+  stage3d?.pause(Boolean(zoo.view));
+  renderZoo();
+}
+
+// the game's own animal menu says who can play this level
+function playable(animal) {
+  const menu = $("animal-select");
+  return !menu.disabled && animal !== state.level?.pack.id && [...menu.options].some((option) => option.value === animal && !option.disabled);
+}
+
+function renderZoo() {
+  const { stickers, placed } = zoo.habitat;
+  const area = $("habitat");
+  const wearing = outfitEmoji();
+  const animal = el("div", { class: "home-animal", "aria-hidden": "true" }, state.animals?.find((a) => a.id === zooAnimal())?.emoji || state.level?.pack.emoji || "🐾");
+  if (wearing) animal.append(el("span", { class: "outfit" }, wearing));
+  // flat: its picture as it was dressed and painted, where there is 3D to take one; also with
+  // nothing on, so that it is the same animal when the brush opens the 3D world
+  if (!zoo.view) {
+    const id = zooAnimal();
+    const side = zoo.side || "right"; // as it stands at first on the playground, or as it was turned in 3D
+    pictureOf(id, { always: true, sides: [side] }).then((made) => made?.[0] && id === zooAnimal() && animal.replaceChildren(el("img", { src: made[0], alt: "" })));
+  }
+  // what a sticker is here: its thing's emoji and name, or its own
+  const face = (s) => rewardOf(s.id)?.emoji ?? s.emoji;
+  const called = (s) => rewardOf(s.id)?.name ?? s.name;
+  const pieces = stickers
+    .filter((s) => placed[s.id])
+    .map((s) => {
+      // a button, so that the keyboard and a voice number reach it too
+      const words = zoo.view ? t("Play with: {name}", { name: called(s) }) : t("Take out: {name}", { name: called(s) });
+      const node = el("button", { type: "button", class: "placed", title: words, "aria-label": words, "data-said": called(s), "data-id": s.id }, el("span", {}, face(s)));
+      node.style.left = `${placed[s.id][0]}%`;
+      node.style.top = `${placed[s.id][1]}%`;
+      node.addEventListener("pointerdown", (event) => startDrag(event, s.id, node));
+      // the keyboard or a voice number (detail 0); a tap was already handled by startDrag
+      node.addEventListener("click", (event) => event.detail === 0 && touch(s.id));
+      return node;
+    });
+  area.classList.toggle("in-3d", Boolean(zoo.view)); // the buttons are there, their pictures are the badges
+  const turning = zoo.view ? turnButtons() : null;
+  area.replaceChildren(...(zoo.view ? [zoo.view.container] : [animal]), ...pieces, ...(turning ? [turning] : []));
+  zoo.view?.show(stickers.filter((s) => placed[s.id]).map((s) => ({ id: s.id, emoji: s.emoji, at: placed[s.id], node: pieces.find((node) => node.dataset.id === s.id) })));
+  // the rewards still to be won: a module of this player's levels each
+  const modules = new Map(visibleLevels().map((level) => [level.module, level.moduleName]));
+  const ahead = [...modules].filter(([module]) => moduleReward(module) && !stickers.some((s) => s.id === `module:${module}`));
+  // only what can be done now, with the strip that is open
+  const hints = {
+    draw: [filling() ? t("Pick a colour, then tap a part of the animal. A part blinks when the mouse is on its colour.") : sheetItem() ? t("Draw with your finger or the mouse. Both sides are drawn at once.") : t("Draw right on the animal. Drag beside it to turn it.")],
+    stickers: [
+      !stickers.length ? t("Finish a module and something new stands in your zoo!") : zoo.view ? t("Tap a thing below to put it in or take it away. Tap it in the picture to play with it, or drag it.") : t("Tap a thing below to put it in or take it away. In the picture you can drag it."),
+    ],
+  }[zoo.strip] || [zoo.view ? t("Drag the picture to turn the animal.") : ""];
+  $("zoo-hint").textContent = zoo.slow && zoo.view ? t("Is it slow? The 2D button at the top makes it quicker.") : hints.filter(Boolean).join(" ");
+  $("zoo-hint").hidden = !$("zoo-hint").textContent;
+  $("sticker-tray").replaceChildren(
+    ...stickers.map((s) => {
+      const words = `${called(s)}: ${s.name}`;
+      const button = el("button", { type: "button", title: words, "aria-label": words, "aria-pressed": String(Boolean(placed[s.id])), "data-id": s.id }, face(s));
+      button.addEventListener("click", async () => {
+        if (placed[s.id]) return takeOut(s.id);
+        await place(s.id, freeSpot());
+        $("sticker-tray").querySelector(`[data-id="${CSS.escape(s.id)}"]`)?.focus({ preventScroll: true });
+        zoo.view?.play(s.id);
+      });
+      return button;
+    }),
+    ...ahead.map(([module, name]) => {
+      const reward = moduleReward(module);
+      const words = t("{thing}: finish {module}", { thing: reward.name, module: name });
+      return el("button", { type: "button", class: "ahead", disabled: "", title: words, "aria-label": words }, reward.emoji, el("span", { class: "needs", "aria-hidden": "true" }, "🔒"));
+    }),
+  );
+  renderWardrobe();
+  renderPaint();
+  renderDrawing();
+  $("zoo-play").hidden = !playable(zooAnimal());
+  $("look-undo").disabled = !zoo.undo.length;
+  $("zoo-flat").hidden = !zoo.view; // back by the brush
+  $("look-redo").disabled = !zoo.redo.length;
+  const { wear, paint, draw, marks } = zooLook();
+  $("look-clear").disabled = !Object.keys(wear).length && !Object.keys(paint).length && !draw && !marks;
+  showStrip();
+}
+
+// One strip at a time, or none: the picture is what matters
+function showStrip(strip = zoo.strip) {
+  if (strip === "draw" && !zoo.view) strip = "wear"; // paint is for 3D
+  zoo.strip = strip;
+  $("zoo-tab-draw").hidden = !zoo.view && Boolean(zoo.no3d); // flat, it opens the 3D world
+  $("sheet").hidden = strip !== "draw" || !sheetItem();
+  for (const section of $("zoo-strip").children) section.hidden = section.dataset.strip !== strip;
+  $("zoo-strip").hidden = !strip || strip === "medals";
+  $("habitat").classList.toggle("tooled", strip === "draw"); // things are in nobody's way
+  $("medals").hidden = strip !== "medals";
+  if (strip === "medals") {
+    $("zoo-hint").hidden = true;
+    drawShelf($("medals"), {
+      levels: visibleLevels(),
+      progress: state.progress,
+      chosen: zoo.level,
+      onPick: (level) => {
+        zoo.level = level.id;
+        showStrip();
+        $("medals").querySelector(`[data-id="${CSS.escape(level.id)}"]`)?.focus({ preventScroll: true });
+      },
+      onPlay: (level) => {
+        $("zoo-dialog").close();
+        loadLevel(level.id);
+      },
+    });
+  }
+  for (const button of $("zoo-dialog").querySelectorAll("button[data-strip]")) button.setAttribute("aria-expanded", String(button.dataset.strip === strip));
+}
+
+// In 3D the picture is dragged to turn the animal: sideways round, up and down to tilt it. A tap
+// with the bucket paints the part under it; beside the animal, it closes
+// a strip that isn't a tool.
+function startTurning(event) {
+  if (event.button !== 0 || !zoo.view) return;
+  event.preventDefault();
+  const place = event.currentTarget;
+  place.setPointerCapture(event.pointerId);
+  // with a tool in the hand, the animal is drawn on; beside it, the picture turns it as always
+  // (the bucket fills a part with a tap: dragged, it turns the animal too)
+  if (zoo.strip === "draw" && !sheetItem() && !filling() && zoo.view.onAnimal(event)) return startMark(event, place);
+  let last = event;
+  let moved = false;
+  // a tap to paint may slip further before it turns the animal instead
+  const slip = filling() && zoo.view.colourAt(event) ? TAP * 3 : TAP;
+  const move = (e) => {
+    moved ||= Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) > slip;
+    if (!moved) return;
+    zoo.view?.rotate((e.clientX - last.clientX) * 0.012, (e.clientY - last.clientY) * 0.012);
+    last = e;
+  };
+  const stop = (e) => {
+    for (const [name, call] of [["pointermove", move], ["pointerup", stop], ["pointercancel", stop]]) place.removeEventListener(name, call);
+    if (e.type !== "pointerup" || moved) return;
+    // painting only with the bucket in the hand, so that a tap never paints by accident
+    const colour = filling() ? zoo.view?.colourAt(e) : null;
+    if (colour) return void paintPart(colour);
+    // a tool in the hand stays there: only its own button puts it away
+    if (["draw", "stickers"].includes(zoo.strip)) return;
+    zoo.strip = "";
     renderZoo();
-  } catch (error) {
-    $("zoo-error").textContent = error.message;
+  };
+  place.addEventListener("pointermove", move);
+  place.addEventListener("pointerup", stop);
+  place.addEventListener("pointercancel", stop);
+}
+
+// the same with buttons, for the keyboard and voice numbers
+function turnButtons() {
+  const step = Math.PI / 6;
+  const ways = [
+    ["up", "↑", t("Tilt up"), [0, -step]],
+    ["left", "←", t("Turn it left"), [-step, 0]],
+    ["home", "⟲", t("As it was"), null],
+    ["right", "→", t("Turn it right"), [step, 0]],
+    ["down", "↓", t("Tilt down"), [0, step]],
+    ["closer", "+", t("Closer"), 0.25],
+    ["further", "−", t("Further away"), -0.25],
+  ];
+  const pad = el("div", { class: "turning", role: "group", "aria-label": t("Turn the animal") }, ...ways.map(([id, sign, words, by]) => {
+    const button = el("button", { type: "button", class: `turn-${id}`, title: words, "aria-label": words }, sign);
+    button.addEventListener("click", () => (by === null ? zoo.view?.straighten() : Array.isArray(by) ? zoo.view?.rotate(...by, { smooth: true }) : zoo.view?.zoom(by)));
+    return button;
+  }));
+  // behind one button: most turn it by dragging
+  const open = el("button", { type: "button", class: "round turning-open", title: t("Turn the animal"), "aria-label": t("Turn the animal") }, icon("turn"));
+  const show = () => {
+    pad.hidden = !zoo.turning;
+    open.setAttribute("aria-expanded", String(zoo.turning));
+  };
+  open.addEventListener("click", () => {
+    zoo.turning = !zoo.turning;
+    show();
+  });
+  show();
+  return el("div", { class: "zoo-turn" }, pad, open);
+}
+
+// Every animal has clothes and colours of its own: one piece for each place (head, face, neck,
+// back), as many places as wanted
+const OUTFIT_NAMES = {
+  hat: () => t("top hat"), cap: () => t("cap"), sunhat: () => t("straw hat"), flowers: () => t("flower wreath"),
+  party: () => t("party hat"), graduate: () => t("graduation cap"), crown: () => t("crown"), wizard: () => t("wizard's hat"),
+  round: () => t("glasses"), glasses: () => t("sunglasses"), bow: () => t("bow tie"), scarf: () => t("scarf"),
+  medal: () => t("medal"), cape: () => t("cape"), wings: () => t("wings"),
+};
+const zooAnimal = () => zoo.animal || state.level?.pack.id || "monkey";
+
+// a look as it is kept: without a drawing when there is none
+const wholeLook = ({ wear = {}, paint = {}, draw = {}, marks = [] }) => {
+  const sheets = Object.fromEntries(Object.entries(draw).filter(([, lines]) => lines.length));
+  return { wear, paint, ...(Object.keys(sheets).length ? { draw: sheets } : {}), ...(marks.length ? { marks } : {}) };
+};
+const zooLook = () => wholeLook(lookOf(zooAnimal()));
+
+function saveLook(change) {
+  const now = zooLook();
+  zoo.undo.push(now);
+  zoo.redo = [];
+  return saveHabitat({ look: { animal: zooAnimal(), ...wholeLook({ ...now, ...change }) } });
+}
+// one step back (from undo to redo) or forward again
+function stepLook(from, to) {
+  if (!from.length) return;
+  to.push(zooLook());
+  saveHabitat({ look: { animal: zooAnimal(), ...from.pop() } });
+}
+
+// 🎲 clothes that are unlocked and any colours; undo takes it back
+function surprise() {
+  const one = (list) => list[Math.floor(Math.random() * list.length)];
+  const wear = {};
+  for (const [place, often] of [["head", 0.9], ["face", 0.4], ["neck", 0.6], ["back", 0.4]]) {
+    const choice = zoo.habitat.outfits.filter((o) => o.open && o.place === place);
+    if (choice.length && Math.random() < often) wear[place] = one(choice).id;
+  }
+  const paint = {};
+  for (const colour of zoo.view?.colours().slice(0, 6) || []) if (Math.random() < 0.7) paint[colour] = one(PAINTS)[0];
+  return saveLook(zoo.view ? { wear, paint } : { wear });
+}
+
+function renderWardrobe() {
+  const { wear = {} } = lookOf(zooAnimal());
+  const name = (o) => (o.place ? OUTFIT_NAMES[o.id]?.() ?? o.id : t("nothing"));
+  const button = (o) => {
+    const on = o.place ? wear[o.place] === o.id : !Object.keys(wear).length;
+    const label = o.open ? name(o) : `${name(o)}: ${t("Needs {n} things in your zoo", { n: o.needs })}`;
+    const node = el(
+      "button",
+      { type: "button", "aria-pressed": String(on), title: label, "aria-label": label, "data-id": o.id },
+      o.emoji || t("nothing"),
+      o.open ? null : el("span", { class: "needs", "aria-hidden": "true" }, `🔒${o.needs}`),
+    );
+    node.disabled = !o.open;
+    node.addEventListener("click", async () => {
+      const { [o.place]: old, ...rest } = wear;
+      await saveLook({ wear: !o.place ? {} : old === o.id ? rest : { ...rest, [o.place]: o.id } });
+      $("outfits").querySelector(`[data-id="${o.id}"]`)?.focus({ preventScroll: true });
+    });
+    return node;
+  };
+  // a row for each place: one thing can be worn there
+  const places = [["", ""], ["head", t("On the head")], ["face", t("On the eyes")], ["neck", t("Round the neck")], ["back", t("On the back")]];
+  $("outfits").replaceChildren(
+    ...places.map(([place, words]) =>
+      el("div", { class: "outfit-row", role: "group", "aria-label": words }, words ? el("span", { class: "outfit-place" }, words) : null, ...zoo.habitat.outfits.filter((o) => o.place === place).map(button)),
+    ),
+  );
+}
+
+// Paint (3D only): pick a colour, then tap a part of the animal, or its colour in the row of parts
+const PAINTS = [
+  ["e53935", () => t("red")], ["fb8c00", () => t("orange")], ["fdd835", () => t("yellow")], ["7cb342", () => t("green")],
+  ["26a69a", () => t("sea green")], ["4fc3f7", () => t("light blue")], ["1e63d6", () => t("blue")], ["8e44ad", () => t("purple")],
+  ["ff80ab", () => t("pink")], ["8d5a3b", () => t("brown")], ["ffffff", () => t("white")], ["9e9e9e", () => t("grey")], ["2b2b2b", () => t("black")],
+];
+let brush = PAINTS[0][0];
+
+// --- the crayon: lines on the wings or the cape, whichever is worn (drawing.js) ---
+let crayon = 2; // how thick: 1-3
+let tool = "bucket"; // a whole part of the animal; or one of TOOLS, or "rubber"
+const filling = () => zoo.strip === "draw" && tool === "bucket" && !sheetItem();
+const TOOL_NAMES = { bucket: () => t("bucket: a whole part"), crayon: () => t("crayon"), brush: () => t("brush"), pencil: () => t("pencil"), spray: () => t("spray"), rubber: () => t("rubber") };
+// a line drawn with what is picked now (the crayon is what a line without a tool was drawn with)
+const newLine = (p) => ({ c: tool === "rubber" ? "" : brush, s: crayon, ...(tool === "crayon" || tool === "rubber" ? {} : { t: tool }), p });
+let patterns = 0; // which pattern comes next
+// what is drawn on: the animal itself (null), or the wings or the cape while they are worn
+const sheetItem = () => {
+  const { back } = lookOf(zooAnimal()).wear || {};
+  return zoo.target === back && DRAWN.includes(back) ? back : null;
+};
+const marksOf = () => lookOf(zooAnimal()).marks || [];
+
+// A line on the animal, or its rubber
+function startMark(event, place) {
+  const lines = marksOf();
+  const line = newLine([]);
+  const mark = zoo.view.startMark(line, lines.length);
+  const view = zoo.view;
+  const move = (e) => {
+    for (const one of e.getCoalescedEvents?.() || []) mark.go(one);
+    mark.go(e);
+  };
+  const stop = (e) => {
+    for (const [name, call] of [["pointermove", move], ["pointerup", stop], ["pointercancel", stop]]) place.removeEventListener(name, call);
+    const p = mark.end();
+    if (e.type !== "pointerup" || !p.length || zoo.view !== view) return;
+    if (tool === "rubber") {
+      const left = view.rubbedOut(lines, p, crayon);
+      if (left.some((one, i) => one !== lines[i]) || left.length !== lines.length) saveLook({ marks: left });
+    } else addMark({ ...line, p });
+  };
+  mark.go(event);
+  place.addEventListener("pointermove", move);
+  place.addEventListener("pointerup", stop);
+  place.addEventListener("pointercancel", stop);
+}
+function addMark(line) {
+  if (roomOn(marksOf(), line)) return saveLook({ marks: [...marksOf(), line] });
+  $("zoo-error").textContent = t("The animal is full of drawings. Rub something out, or undo.");
+}
+const baseOf = (item) => lookOf(zooAnimal()).paint?.[sheetKey(item)] ?? null;
+const linesOf = (item) => lookOf(zooAnimal()).draw?.[item] || [];
+const saveLines = (item, lines) => saveLook({ draw: { ...lookOf(zooAnimal()).draw, [item]: lines } });
+
+function addLines(item, more) {
+  const lines = [...linesOf(item)];
+  for (const line of more) {
+    if (!roomFor(lines, line)) {
+      $("zoo-error").textContent = t("This sheet is full. Take a clean one, or undo.");
+      break;
+    }
+    lines.push(line);
+  }
+  if (lines.length === linesOf(item).length) return drawSheet($("sheet"), item, lines, { base: baseOf(item) });
+  return saveLines(item, lines);
+}
+
+function renderDrawing() {
+  if (!zoo.view) return;
+  if (!sheetItem()) zoo.target = "body"; // the wings were taken off
+  const item = sheetItem();
+  const pick = (id, sign, label, on, press, extra = {}) => {
+    const button = el("button", { type: "button", title: label, "aria-label": label, "data-id": id, ...extra }, sign);
+    button.setAttribute(extra.role ? "aria-checked" : "aria-pressed", String(on));
+    button.addEventListener("click", () => {
+      press();
+      // the strip was drawn again: the keyboard stays on the same button
+      $("zoo-strip").querySelector(`[data-strip="draw"] [data-id="${id}"]`)?.focus({ preventScroll: true });
+    });
+    return button;
+  };
+  const body = pick("body", $("zoo-face").textContent, t("the animal"), !item, () => {
+    zoo.target = "body";
+    renderZoo();
+  });
+  $("sheets").replaceChildren(
+    body,
+    ...DRAWN.map((id) => {
+      const outfit = zoo.habitat.outfits.find((o) => o.id === id);
+      const name = OUTFIT_NAMES[id]();
+      const label = outfit.open ? name : `${name}: ${t("Needs {n} things in your zoo", { n: outfit.needs })}`;
+      const button = pick(id, outfit.emoji, label, id === item, () => {
+        zoo.target = id;
+        if (tool === "bucket") tool = "crayon"; // only the animal has parts to fill
+        if (lookOf(zooAnimal()).wear?.back === id) renderZoo();
+        else saveLook({ wear: { ...lookOf(zooAnimal()).wear, back: id } });
+      });
+      button.disabled = !outfit.open;
+      if (!outfit.open) button.append(el("span", { class: "needs", "aria-hidden": "true" }, `🔒${outfit.needs}`));
+      return button;
+    }),
+  );
+  const radio = { role: "radio" };
+  $("draw-tools").replaceChildren(
+    ...[...(item ? [] : ["bucket"]), ...TOOLS, "rubber"].map((id) =>
+      pick(id, icon(id), TOOL_NAMES[id](), id === tool, () => {
+        tool = id;
+        renderZoo(); // the hint too
+      }, radio)),
+  );
+  $("zoo-tab-draw").replaceChildren(icon(tool));
+  // the bucket has no thickness and leaves no lines; the others don't fill parts
+  const fills = tool === "bucket" && !item;
+  $("paint-line").hidden = !fills;
+  for (const id of ["crayon-sizes", "draw-pattern", "draw-clear"]) $(id).hidden = fills;
+  $("crayon-sizes").replaceChildren(
+    ...[[1, t("thin")], [2, t("medium thick")], [3, t("thick")]].map(([size, label]) =>
+      pick(String(size), el("span", { class: `dot dot-${size}` }), label, size === crayon, () => {
+        crayon = size;
+        renderDrawing();
+      }, radio)),
+  );
+  $("crayons").replaceChildren(
+    ...PAINTS.map(([colour, name]) => {
+      const button = pick(colour, "", name(), tool !== "rubber" && colour === brush, () => {
+        brush = colour;
+        if (tool === "rubber") tool = "crayon";
+        renderPaint();
+        renderDrawing();
+      }, radio);
+      button.style.background = `#${colour}`;
+      return button;
+    }),
+  );
+  $("draw-clear").disabled = !(item ? linesOf(item) : marksOf()).length;
+  if (item) {
+    drawSheet($("sheet"), item, linesOf(item), { base: baseOf(item) });
   }
 }
 
-function place(id, spot) {
-  saveHabitat({ placed: { ...zoo.habitat.placed, [id]: spot.map((v) => Math.round(Math.max(0, Math.min(100, v)))) } });
+function startCrayon(event) {
+  const item = sheetItem();
+  if (event.button !== 0 || !item) return;
+  event.preventDefault();
+  const sheet = $("sheet");
+  sheet.setPointerCapture(event.pointerId);
+  const box = sheet.getBoundingClientRect();
+  const line = newLine([]);
+  const lines = linesOf(item);
+  const add = (e) => {
+    const spot = [((e.clientX - box.left) / box.width) * 255, ((e.clientY - box.top) / box.height) * 255].map((value) => Math.max(0, Math.min(255, Math.round(value))));
+    const [x, y] = line.p.slice(-2);
+    if (line.p.length && Math.hypot(spot[0] - x, spot[1] - y) < 2) return;
+    line.p.push(...spot);
+  };
+  const move = (e) => {
+    for (const one of e.getCoalescedEvents?.() || []) add(one);
+    add(e);
+    drawSheet(sheet, item, lines, { now: line, base: baseOf(item) });
+  };
+  const stop = (e) => {
+    for (const [name, call] of [["pointermove", move], ["pointerup", stop], ["pointercancel", stop]]) sheet.removeEventListener(name, call);
+    if (e.type === "pointerup") addLines(item, [line]);
+    else drawSheet(sheet, item, lines, { base: baseOf(item) });
+  };
+  add(event);
+  drawSheet(sheet, item, lines, { now: line, base: baseOf(item) });
+  sheet.addEventListener("pointermove", move);
+  sheet.addEventListener("pointerup", stop);
+  sheet.addEventListener("pointercancel", stop);
 }
 
+function paintPart(colour) {
+  const { paint = {} } = lookOf(zooAnimal());
+  return saveLook({ paint: { ...paint, [colour]: brush } });
+}
+
+// a part of the animal and its colour in the row, shown together
+function showPart(colour) {
+  zoo.view?.point(colour, brush);
+  for (const button of $("paint-parts").querySelectorAll("button")) button.classList.toggle("pointed", button.dataset.id === colour);
+}
+
+function renderPaint() {
+  if (!zoo.view) return;
+  const { paint = {} } = lookOf(zooAnimal());
+  zoo.view.point(null);
+  const swatch = (colour, label) => {
+    const button = el("button", { type: "button", title: label, "aria-label": label, "data-id": colour });
+    button.style.background = `#${paint[colour] || colour.slice(-6)}`;
+    // where on the animal this one is
+    button.addEventListener("pointerenter", () => showPart(colour));
+    button.addEventListener("pointerleave", () => showPart(null));
+    button.addEventListener("focus", () => button.matches(":focus-visible") && showPart(colour));
+    button.addEventListener("blur", () => showPart(null));
+    button.addEventListener("click", async () => {
+      await paintPart(colour);
+      $("paint-parts").querySelector(`[data-id="${colour}"]`)?.focus({ preventScroll: true });
+    });
+    return button;
+  };
+  const worn = zoo.view.clothesColours();
+  $("paint-parts").replaceChildren(
+    el("span", { class: "outfit-place" }, t("Its colours:")),
+    ...zoo.view.colours().slice(0, 10).map((colour, i) => swatch(colour, t("Paint part {n} (it blinks on the animal)", { n: i + 1 }))),
+    ...(worn.length ? [el("span", { class: "outfit-place" }, t("Its clothes:"))] : []),
+    ...worn.map((colour) => swatch(colour, t("Paint: {name}", { name: OUTFIT_NAMES[colour.split(":")[0]]() }))),
+  );
+  $("zoo-tab-draw").style.setProperty("--brush", `#${brush}`); // what a tap paints with
+  $("paint-reset").disabled = !Object.keys(paint).length;
+}
+
+// what the server keeps about the zoo: the looks go to the 3D stages, an emoji to the flat one
+function useHabitat(habitat) {
+  zoo.habitat = habitat;
+  const { outfits, outfit, looks } = habitat;
+  const old = outfits.find((o) => o.id === outfit);
+  setLooks(looks, old?.place ? { wear: { [old.place]: old.id } } : {});
+  showOutfit();
+}
+function outfitEmoji(animal = zooAnimal()) {
+  const { wear = {} } = lookOf(animal);
+  const first = ["head", "face", "neck", "back"].map((place) => wear[place]).find(Boolean);
+  return zoo.habitat?.outfits.find((o) => o.id === first)?.emoji || "";
+}
+// An animal's pictures as it was made in "My zoo", one looking to each of the sides; null: nothing was made, or there is no 3D to take it
+async function pictureOf(animal, { always = false, sides = ["right"] } = {}) {
+  const look = lookOf(animal);
+  if (!always && !["wear", "paint", "marks"].some((part) => Object.keys(look[part] || {}).length)) return null;
+  try {
+    const { portrait } = await import("./portrait.js");
+    return look === lookOf(animal) ? sides.map((side) => portrait(animal, breedOf(animal), look, side)) : null; // null: changed meanwhile
+  } catch (error) {
+    console.error("No picture of the animal:", error);
+    return null;
+  }
+}
+// The flat playground shows that picture, else the emoji of what the animal wears
+async function showOutfit() {
+  if (stage !== stage2d) return; // the 3D stage dresses its own; asked again when the view changes
+  const animal = state.level?.pack.id || "monkey";
+  const look = lookOf(animal);
+  const [left, right] = (await pictureOf(animal, { sides: ["left", "right"] })) || [];
+  if (look !== lookOf(animal) || animal !== (state.level?.pack.id || "monkey")) return; // changed meanwhile
+  stage2d.setPortrait(right ? { id: animal, left, right } : null);
+  stage2d.setOutfit(right ? "" : outfitEmoji(animal));
+}
+
+// A look shows at once and is saved behind it: a child draws the next line before the server has
+// answered about the last one. Changes are sent one after another, and of the looks that wait,
+// only the newest: it has the others in it.
+let saving = Promise.resolve();
+let changes = 0;
+const newest = new Map(); // animal -> the number of its last change of look
+async function saveHabitat(body) {
+  const player = state.player.id;
+  const mine = ++changes;
+  if (body.look) {
+    const { animal, ...look } = body.look;
+    newest.set(animal, mine);
+    useHabitat({ ...zoo.habitat, looks: { ...zoo.habitat.looks, [animal]: look } });
+    renderZoo();
+  }
+  const outdated = () => body.look && newest.get(body.look.animal) !== mine;
+  const sent = saving.then(() => (outdated() ? null : api.setHabitat(player, body)));
+  saving = sent.catch(() => {});
+  try {
+    const kept = await sent;
+    if (!kept || mine !== changes || state.player?.id !== player) return; // a newer change is on its way
+    useHabitat(kept);
+    renderZoo();
+    $("zoo-error").textContent = "";
+  } catch (error) {
+    $("zoo-error").textContent = error.message;
+    if (mine !== changes || state.player?.id !== player) return;
+    useHabitat(await api.habitat(player)); // as it was kept
+    renderZoo();
+  }
+}
+
+// a place for a new thing: the freest of a few on the meadow, away from the animal in the middle
+function freeSpot() {
+  const taken = [[50, 45], [50, 60], ...Object.values(zoo.habitat.placed)];
+  const tries = Array.from({ length: 14 }, () => [16 + Math.random() * 68, 34 + Math.random() * 30]);
+  const room = ([x, y]) => Math.min(...taken.map(([a, b]) => Math.hypot(x - a, (y - b) * 0.8)));
+  return tries.sort((a, b) => room(b) - room(a))[0];
+}
+
+// tapped in the picture: in 3D it is played with, in the flat zoo it goes back to the strip
+function touch(id) {
+  if (!zoo.view) return takeOut(id);
+  sfx.poke();
+  zoo.view.play(id);
+}
+
+function place(id, spot) {
+  return saveHabitat({ placed: { ...zoo.habitat.placed, [id]: spot.map((v) => Math.round(Math.max(0, Math.min(100, v)))) } });
+}
+
+// back to the row below: the sticker stays the child's
+async function takeOut(id) {
+  const { [id]: _, ...placed } = zoo.habitat.placed;
+  await saveHabitat({ placed });
+  $("sticker-tray").querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+}
+
+const TAP = 6; // pixels a finger may slip and it is still a tap
+// moved, it stays where it is dropped, or goes back when that is on the strip; tapped: touch()
 function startDrag(event, id, node) {
+  if (event.button !== 0) return;
   event.preventDefault();
   node.setPointerCapture(event.pointerId);
   const box = $("habitat").getBoundingClientRect();
+  const across = (e) => ((e.clientX - box.left) / box.width) * 100;
+  const down = (e) => ((e.clientY - box.top) / box.height) * 100;
+  const strip = $("zoo-strip").hidden ? null : $("zoo-strip").getBoundingClientRect();
+  const onStrip = (e) => strip && e.clientX > strip.left && e.clientX < strip.right && e.clientY > strip.top;
+  const outside = (e) => across(e) < 0 || across(e) > 100 || down(e) < 0 || down(e) > 100 || onStrip(e);
+  let moved = false;
   const move = (e) => {
-    node.style.left = `${((e.clientX - box.left) / box.width) * 100}%`;
-    node.style.top = `${((e.clientY - box.top) / box.height) * 100}%`;
+    moved ||= Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) > TAP;
+    if (!moved) return;
+    node.style.left = `${across(e)}%`;
+    node.style.top = `${down(e)}%`;
+    zoo.view?.move(id, outside(e) ? [-1, -1] : zoo.view.placeOf([across(e), down(e)], id));
+    $("habitat").classList.toggle("letting-go", outside(e));
+  };
+  const stop = () => {
+    for (const [name, call] of [["pointermove", move], ["pointerup", up], ["pointercancel", cancel]]) node.removeEventListener(name, call);
+    $("habitat").classList.remove("letting-go");
   };
   const up = (e) => {
-    node.removeEventListener("pointermove", move);
-    node.removeEventListener("pointerup", up);
-    place(id, [((e.clientX - box.left) / box.width) * 100, ((e.clientY - box.top) / box.height) * 100]);
+    stop();
+    if (!moved) touch(id);
+    else if (outside(e)) takeOut(id);
+    else place(id, zoo.view ? zoo.view.placeOf([across(e), down(e)], id) : [across(e), down(e)]);
+  };
+  const cancel = () => {
+    stop();
+    renderZoo(); // back where it was
   };
   node.addEventListener("pointermove", move);
   node.addEventListener("pointerup", up);
+  node.addEventListener("pointercancel", cancel);
 }
 
 async function unlockCard(code) {
   try {
     const result = await api.unlock(state.player.id, code);
     $("zoo-error").textContent = "";
-    zoo.habitat = await api.habitat(state.player.id);
+    useHabitat(await api.habitat(state.player.id));
     renderZoo();
     const open = el("button", { type: "button", class: "small" }, t("Play it now"));
     open.addEventListener("click", () => {
@@ -2028,7 +2663,7 @@ async function unlockCard(code) {
       loadLevel(result.card.level);
     });
     $("card-result").replaceChildren(
-      `${result.sticker.emoji} ${result.new ? t("New sticker: {name}", result.sticker) : t("You already have this card's sticker.")} `,
+      `${rewardOf(result.sticker.id)?.emoji ?? result.sticker.emoji} ${result.new ? t("New in your zoo: {thing} ({name})", { thing: rewardOf(result.sticker.id)?.name ?? "", name: result.sticker.name }) : t("You already have what this card gives.")} `,
       open,
     );
   } catch (error) {
@@ -2215,7 +2850,45 @@ $("card-form").addEventListener("submit", (event) => {
   unlockCard($("card-code").value);
 });
 $("scan-card").addEventListener("click", () => scanCard());
+$("paint-reset").addEventListener("click", () => saveLook({ paint: {} }));
+for (const button of $("zoo-dialog").querySelectorAll("button[data-strip]")) {
+  button.addEventListener("click", () => {
+    if (button.dataset.strip === "draw" && !zoo.view) return switchZooView("3d");
+    zoo.strip = zoo.strip === button.dataset.strip ? "" : button.dataset.strip;
+    renderZoo();
+  });
+}
+fillIcons($("zoo-dialog"));
+$("sheet").addEventListener("pointerdown", startCrayon);
+$("draw-clear").addEventListener("click", () => (sheetItem() ? saveLines(sheetItem(), []) : saveLook({ marks: [] })));
+$("draw-pattern").addEventListener("click", () => {
+  const own = TOOLS.includes(tool) ? tool : "crayon";
+  if (sheetItem()) addLines(sheetItem(), pattern(patterns++, brush, crayon, own));
+  else addMark({ c: brush, s: crayon, ...(own === "crayon" ? {} : { t: own }), p: zoo.view.spots() });
+});
+$("zoo-flat").addEventListener("click", () => switchZooView("2d"));
+$("look-clear").addEventListener("click", () => saveLook({ wear: {}, paint: {}, draw: {}, marks: [] }));
+// another breed is another model, with other colours to paint
+$("zoo-breed").addEventListener("change", () => showZooAnimal(zooAnimal()));
+$("zoo-play").addEventListener("click", () => {
+  const animal = zooAnimal();
+  $("zoo-dialog").close();
+  switchAnimal(animal);
+});
+$("look-undo").addEventListener("click", () => stepLook(zoo.undo, zoo.redo));
+$("look-redo").addEventListener("click", () => stepLook(zoo.redo, zoo.undo));
+$("look-surprise").addEventListener("click", surprise);
 $("zoo-close").addEventListener("click", () => $("zoo-dialog").close());
+$("zoo-dialog").addEventListener("close", leaveZoo);
+function leaveZoo() {
+  zoo.side = null;
+  zoo.light = false;
+  zoo.view?.close();
+  zoo.view = null;
+  zoo.animal = null;
+  drawLight(false);
+  stage3d?.pause(false);
+}
 
 for (const tab of document.querySelectorAll(".tabs button")) {
   tab.addEventListener("click", () => {

@@ -300,24 +300,73 @@
     </div>
   </dialog>
 
-  <dialog id="zoo-dialog" class="dialog wide" aria-labelledby="zoo-title">
-    <h2 id="zoo-title" data-i18n>My zoo</h2>
-    <p class="note" data-i18n>Drag your stickers around the habitat. Tap a sticker below to put it in.</p>
+  <!-- "My zoo": the picture fills the window; round buttons round it open one strip at a time -->
+  <dialog id="zoo-dialog" class="dialog zoo-editor" aria-labelledby="zoo-title">
+    <h2 id="zoo-title" class="unseen" data-i18n>My zoo</h2>
     <div id="habitat" class="habitat" aria-label="Habitat" data-i18n-label="Habitat"></div>
-    <div id="sticker-tray" class="sticker-tray"></div>
-    <h3 data-i18n>Dress up</h3>
-    <div id="outfits" class="outfits"></div>
-    <h3 data-i18n>Played a card away from the screen?</h3>
-    <form id="card-form" class="card-code">
-      <input id="card-code" autocomplete="off" placeholder="MANGO-TIGER-42" aria-label="Card code" data-i18n-label="Card code">
-      <button type="submit" class="primary" data-i18n>Unlock</button>
-      <button type="button" id="scan-card" hidden data-i18n>Scan the card</button>
-      <a id="cards-link" href="cards.html" target="_blank" data-i18n>Print cards</a>
-    </form>
-    <video id="scan-video" class="scan-video" hidden muted playsinline></video>
-    <p id="card-result" role="status"></p>
-    <p id="zoo-error" class="error" role="alert"></p>
-    <div class="dialog-buttons"><button type="button" id="zoo-close" data-i18n>Back to the zoo</button></div>
+    <!-- what is drawn on, flat and big (drawing.js) -->
+    <canvas id="sheet" class="sheet" width="720" height="720" aria-label="A sheet to draw on" data-i18n-label="A sheet to draw on" hidden></canvas>
+    <div class="zoo-corner zoo-first">
+      <button type="button" id="zoo-tab-animals" class="round" aria-label="Choose an animal" title="Choose an animal" data-i18n-label="Choose an animal" data-i18n-title="Choose an animal" data-strip="animals"><span id="zoo-face" aria-hidden="true"></span></button>
+      <button type="button" id="look-clear" class="round" aria-label="Take everything off" title="Take everything off" data-i18n-label="Take everything off" data-i18n-title="Take everything off"><span data-icon="trash"></span></button>
+      <button type="button" id="zoo-flat" class="round zoo-flat" aria-label="Show in 2D: quicker on a slow computer" title="Show in 2D: quicker on a slow computer" data-i18n-label="Show in 2D: quicker on a slow computer" data-i18n-title="Show in 2D: quicker on a slow computer">2D</button>
+    </div>
+    <div class="zoo-corner zoo-last">
+      <button type="button" id="look-undo" class="round" aria-label="Undo" title="Undo" data-i18n-label="Undo" data-i18n-title="Undo"><span data-icon="undo"></span></button>
+      <button type="button" id="look-redo" class="round" aria-label="Redo" title="Redo" data-i18n-label="Redo" data-i18n-title="Redo"><span data-icon="redo"></span></button>
+      <button type="button" id="zoo-close" class="round" aria-label="Back to the game" title="Back to the game" data-i18n-label="Back to the game" data-i18n-title="Back to the game"><span data-icon="check"></span></button>
+    </div>
+    <div class="zoo-rail">
+      <button type="button" id="zoo-tab-wear" class="round" aria-label="Dress up" title="Dress up" data-i18n-label="Dress up" data-i18n-title="Dress up" data-strip="wear"><span data-icon="wear"></span></button>
+      <button type="button" id="zoo-tab-draw" class="round" aria-label="Paint and draw" title="Paint and draw" data-i18n-label="Paint and draw" data-i18n-title="Paint and draw" data-strip="draw"><span data-icon="bucket"></span></button>
+      <button type="button" id="zoo-tab-stickers" class="round" aria-label="Things in my zoo" title="Things in my zoo" data-i18n-label="Things in my zoo" data-i18n-title="Things in my zoo" data-strip="stickers"><span data-icon="sticker"></span></button>
+      <button type="button" id="zoo-tab-medals" class="round" aria-label="My medals" title="My medals" data-i18n-label="My medals" data-i18n-title="My medals" data-strip="medals"><span data-icon="medal"></span></button>
+      <button type="button" id="look-surprise" class="round" aria-label="Surprise me" title="Surprise me" data-i18n-label="Surprise me" data-i18n-title="Surprise me"><span data-icon="dice"></span></button>
+    </div>
+    <p id="zoo-hint" class="zoo-hint"></p>
+    <p id="zoo-error" class="zoo-hint error" role="alert"></p>
+    <!-- a medal for every solved level (medals.js) -->
+    <div id="medals" class="shelf" role="region" aria-label="My medals" data-i18n-label="My medals" hidden></div>
+    <div id="zoo-strip" class="zoo-strip">
+      <section data-strip="animals" hidden>
+        <select id="zoo-animal" hidden></select>
+        <div class="zoo-line zoo-choice">
+          <select id="zoo-breed" class="breed-select" hidden></select>
+          <button type="button" id="zoo-play" class="primary" hidden data-i18n>Play with this one</button>
+        </div>
+        <div id="zoo-animals" class="zoo-animals"></div>
+      </section>
+      <section data-strip="wear" hidden>
+        <div id="outfits" class="outfits"></div>
+      </section>
+      <section data-strip="draw" hidden>
+        <div class="zoo-line">
+          <div id="sheets" class="outfit-row" role="group" aria-label="What to draw on" data-i18n-label="What to draw on"></div>
+          <div id="draw-tools" class="outfit-row" role="radiogroup" aria-label="What to draw with" data-i18n-label="What to draw with"></div>
+          <div id="crayon-sizes" class="outfit-row" role="radiogroup" aria-label="How thick" data-i18n-label="How thick"></div>
+          <button type="button" id="draw-pattern"><span aria-hidden="true">✨</span> <span data-i18n>Add a pattern</span></button>
+          <button type="button" id="draw-clear" data-i18n>Wipe the drawing</button>
+        </div>
+        <div id="crayons" class="paints" role="radiogroup" aria-label="Colours" data-i18n-label="Colours"></div>
+        <!-- with the bucket: the colours of the animal and its clothes, to see where each one is -->
+        <div id="paint-line" class="zoo-line">
+          <div id="paint-parts" class="paints paint-parts"></div>
+          <button type="button" id="paint-reset" class="small" data-i18n>Its own colours again</button>
+        </div>
+      </section>
+      <section data-strip="stickers" hidden>
+        <div id="sticker-tray" class="sticker-tray"></div>
+        <form id="card-form" class="card-code">
+          <label for="card-code" data-i18n>Do you have a code from a paper card?</label>
+          <input id="card-code" autocomplete="off" placeholder="MANGO-TIGER-42">
+          <button type="submit" class="primary" data-i18n>Unlock</button>
+          <button type="button" id="scan-card" hidden data-i18n>Scan the card</button>
+          <a id="cards-link" href="cards.html" target="_blank" data-i18n>Print cards</a>
+        </form>
+        <video id="scan-video" class="scan-video" hidden muted playsinline></video>
+        <p id="card-result" role="status"></p>
+      </section>
+    </div>
   </dialog>
 
   <!-- classroom hub (codezoo class serve): joining, the teacher's pause, the class gallery -->

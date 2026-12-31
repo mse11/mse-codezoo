@@ -34,7 +34,7 @@ Phase 3:
     GET  /cards.html?animal=monkey     printable unplugged cards
     POST /api/profiles/<id>/unlock {code}      -> {card, sticker, new}
     GET  /api/profiles/<id>/habitat            stickers, their places, outfits
-    POST /api/profiles/<id>/habitat {placed?, outfit?}
+    POST /api/profiles/<id>/habitat {placed?, outfit?, look?}
     POST /api/levels/check {level, solution}   -> {errors}: the editor's "Test" button
 
 Phase 4:
@@ -139,7 +139,13 @@ from mse_codezoo.levels import (
 )
 from mse_codezoo.plugins import WebPart
 from mse_codezoo.plugins import listing as plugin_listing
-from mse_codezoo.profiles import PinError, ProfileError, ProfileStore
+from mse_codezoo.profiles import (
+    MODULE_EMOJI,
+    PinError,
+    ProfileError,
+    ProfileStore,
+    module_name,
+)
 from mse_codezoo.runs import RunFileError, make_run
 from mse_codezoo.story import storybook_html
 
@@ -205,6 +211,8 @@ def list_levels(
                 "id": level.id,
                 "title": level.title_for(animal),
                 "module": level.module,
+                "moduleName": module_name(level.module),
+                "moduleEmoji": MODULE_EMOJI.get(level.module, ""),
                 "animal": level.animal,
                 "signature": level.signature,
                 "cub": level.cub,
@@ -379,7 +387,10 @@ def api_set_habitat(profile_id: str, body: dict[str, Any], store: ProfileStore) 
     outfit = body.get("outfit")
     if outfit is not None and not isinstance(outfit, str):
         raise ApiError(HTTPStatus.BAD_REQUEST, "`outfit` must be text")
-    return store.set_habitat(profile_id, body.get("placed"), outfit)
+    look = body.get("look")
+    if look is not None and not isinstance(look, dict):
+        raise ApiError(HTTPStatus.BAD_REQUEST, "`look` must be an object")
+    return store.set_habitat(profile_id, body.get("placed"), outfit, look)
 
 
 def api_check_level(body: dict[str, Any]) -> dict[str, Any]:

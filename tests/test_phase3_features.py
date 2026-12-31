@@ -5,6 +5,7 @@ import json
 import re
 import threading
 import urllib.request
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -24,7 +25,7 @@ from mse_codezoo.levels import (
     load_pack,
     validate_level_data,
 )
-from mse_codezoo.profiles import PRACTICE_AFTER, ProfileError, ProfileStore
+from mse_codezoo.profiles import OUTFITS, PRACTICE_AFTER, ProfileError, ProfileStore
 from mse_codezoo.runs import RunFileError, check_run, make_run
 from mse_codezoo.server import CodeZooServer
 from mse_codezoo.story import narrate, storybook_html
@@ -479,3 +480,85 @@ def test_cards_page_and_editor_check(base_url):
         base_url, "/api/run", {"levelData": level, "source": "step(4)\ngrab()\n"}
     )
     assert status == 200 and data["check"]["solved"]
+
+
+def test_each_animal_has_its_own_clothes_and_paint(store):
+    colours = {"f07a26": "1e63d6", "hat:2b2b3a": "7cb342"}  # a part of the fox, and of its hat
+    fox = {"animal": "fox", "wear": {"head": "hat"}, "paint": colours}
+    with pytest.raises(ProfileError):
+        store.set_habitat("Ada", look=fox)  # a hat needs a sticker
+    solve(store, "m01-l01")
+    store.award("Ada", LEVELS)
+    count = len(store.stickers("Ada"))
+    store.set_habitat("Ada", look=fox)
+    habitat = store.set_habitat("Ada", look={"animal": "bee", "paint": {"ffc93c": "ff80ab"}})
+    assert habitat["looks"] == {
+        "fox": {"wear": {"head": "hat"}, "paint": colours},
+        "bee": {"wear": {}, "paint": {"ffc93c": "ff80ab"}},
+    }
+    locked = next(name for name, (needs, _, _) in OUTFITS.items() if needs > count)
+    for bad in (
+        {"animal": "dinosaur"},
+        {"animal": "fox", "wear": {"neck": "hat"}},  # not where it is worn
+        {"animal": "fox", "wear": {OUTFITS[locked][2]: locked}},
+        {"animal": "fox", "wear": {"head": ["hat"]}},
+        {"animal": "fox", "paint": {"f07a26": "red"}},
+        {"animal": "fox", "paint": {"url(x)": "ffffff"}},
+        {"animal": "fox", "paint": {"shoe:2b2b3a": "ffffff"}},
+    ):
+        with pytest.raises(ProfileError):
+            store.set_habitat("Ada", look=bad)
+    # they go home with the progress, without what the file only claims
+    data = store.export("Ada")
+    data["progress"]["looks"]["cat"] = {"wear": {"head": locked}}
+    assert store.habitat(store.import_(data).id)["looks"] == habitat["looks"]
+
+
+def test_the_browser_can_draw_everything_that_can_be_worn():
+    script = (Path(__file__).parents[1] / "mse_codezoo/web/wardrobe.js").read_text("utf-8")
+    table = script[script.index("export const WEAR = {") : script.index("};")]
+    drawn = dict(re.findall(r"(\w+): \"(\w+)\"", table))
+    assert drawn == {name: place for name, (_, _, place) in OUTFITS.items() if place}
+
+
+def test_drawings_on_clothes_are_kept_as_lines(store):
+    line = {"c": "1e63d6", "s": 2, "p": [10, 20, 30, 40]}
+    rubbed = {"c": "", "s": 3, "p": [0, 255]}
+    sprayed = {**line, "t": "spray"}
+    lines = [line, rubbed, sprayed]
+    look = {"animal": "fox", "draw": {"wings": [*lines[:2], {**sprayed, "x": 1}], "cape": []}}
+    kept = store.set_habitat("Ada", look=look)["looks"]["fox"]
+    assert kept == {"wear": {}, "paint": {}, "draw": {"wings": lines}}
+    for bad in (
+        {"hat": [line]},  # can't be drawn on
+        {"wings": line},
+        {"wings": [{**line, "c": "red"}]},
+        {"wings": [{**line, "s": 4}]},
+        {"wings": [{**line, "t": "hammer"}]},
+        {"wings": [{**line, "t": ["spray"]}]},
+        {"wings": [{**line, "p": [1, 2, 3]}]},
+        {"wings": [{**line, "p": [1, 256]}]},
+        {"wings": [{**line, "p": [1, True]}]},
+        {"wings": [{**line, "p": []}]},
+        {"wings": [line] * 151},
+        {"wings": [{**line, "p": [1, 2] * 6001}]},
+    ):
+        with pytest.raises(ProfileError):
+            store.set_habitat("Ada", look={"animal": "fox", "draw": bad})
+
+
+def test_drawings_on_the_animal_are_kept(store):
+    dab = [3, 120, -40, 9, 0, 100, -7]  # the part, a place on it and the way it faces
+    line = {"c": "1e63d6", "s": 2, "t": "brush", "p": dab * 2}
+    kept = store.set_habitat("Ada", look={"animal": "fox", "marks": [line]})["looks"]["fox"]
+    assert kept == {"wear": {}, "paint": {}, "marks": [line]}
+    for bad in (
+        "x",
+        [{**line, "c": ""}],  # rubbing out takes dabs away, it leaves none
+        [{**line, "p": dab[:6]}],
+        [{**line, "p": [3, 120.5, 0, 0, 0, 0, 1]}],
+        [{**line, "p": [3, 99999, 0, 0, 0, 0, 1]}],
+        [{**line, "p": dab * 2501}],
+    ):
+        with pytest.raises(ProfileError):
+            store.set_habitat("Ada", look={"animal": "fox", "marks": bad})

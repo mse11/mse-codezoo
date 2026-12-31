@@ -85,13 +85,35 @@ MODULE_EMOJI = {
     "recursion": "🪆",
 }
 STAR_MILESTONES = {10: "⭐", 30: "🌟", 60: "💫", 100: "🏆"}
+# what the animals can wear: how many stickers it needs, its picture on the button (and, in 2D,
+# over the animal), where it is worn. web/wardrobe.js draws them in 3D.
 OUTFITS = {
-    "none": (0, ""),
-    "hat": (1, "🎩"),
-    "scarf": (3, "🧣"),
-    "glasses": (5, "🕶️"),
-    "crown": (10, "👑"),
+    "none": (0, "", ""),
+    "hat": (1, "🎩", "head"),
+    "cap": (2, "🧢", "head"),
+    "sunhat": (3, "👒", "head"),
+    "flowers": (4, "🌸", "head"),
+    "party": (6, "🥳", "head"),
+    "graduate": (8, "🎓", "head"),
+    "crown": (10, "👑", "head"),
+    "wizard": (12, "🧙", "head"),
+    "round": (2, "👓", "face"),
+    "glasses": (5, "🕶️", "face"),
+    "bow": (1, "🎀", "neck"),
+    "scarf": (3, "🧣", "neck"),
+    "medal": (7, "🏅", "neck"),
+    "cape": (9, "🦸", "back"),
+    "wings": (4, "🦋", "back"),
 }
+PLACES = ("head", "face", "neck", "back")
+COLOUR = re.compile(r"^[0-9a-f]{6}$")
+PART = re.compile(r"^(?:([a-z]+):)?[0-9a-f]{6}$")  # a colour of the animal, or "hat:2b2b3a"
+MAX_COLOURS = 80  # an animal's parts and all its clothes have fewer
+DRAWN = ("wings", "cape")  # clothes with a drawing (web/drawing.js), kept as its lines
+TOOLS = ("brush", "pencil", "spray")  # what a line was drawn with; without one, the crayon
+MAX_LINES = 150
+MAX_POINTS = 6000  # of all lines of one drawing
+MAX_DABS = 2500  # of all lines on the animal itself (web/bodypaint.js), 7 numbers each
 MAX_HABITAT = 100
 PRACTICE_AFTER = 3  # failed tries on one level before a practice level is suggested
 
@@ -165,6 +187,72 @@ class Attempt:
 
 def _hash_pin(pin: str, salt: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", pin.encode(), bytes.fromhex(salt), PBKDF2_ROUNDS).hex()
+
+
+def _clean_look(animal: Any, look: Any, stickers: int) -> dict[str, Any] | None:
+    """An animal's clothes and paint as they are kept, or None when something in it is wrong
+    (or needs more stickers)."""
+    from mse_codezoo.levels import animal_names  # here: levels are read only when they are needed
+
+    if not isinstance(look, dict) or animal not in animal_names():
+        return None
+    wear, paint = look.get("wear") or {}, look.get("paint") or {}
+    if not isinstance(wear, dict) or not isinstance(paint, dict) or len(paint) > MAX_COLOURS:
+        return None
+    for place, name in wear.items():
+        needs, _, where = OUTFITS.get(name, (0, "", "")) if isinstance(name, str) else (0, "", "")
+        if place not in PLACES or where != place or stickers < needs:
+            return None
+    for part, colour in paint.items():
+        found = PART.match(part)
+        if not found or (found[1] and found[1] not in OUTFITS):
+            return None
+        if not isinstance(colour, str) or not COLOUR.match(colour):
+            return None
+    clean = {"wear": dict(wear), "paint": dict(paint)}
+    drawings = look.get("draw") or {}
+    if not isinstance(drawings, dict) or any(
+        name not in DRAWN or not _are_lines(lines, 2, MAX_POINTS, range(256))
+        for name, lines in drawings.items()
+    ):
+        return None
+    drawings = {name: _lines(lines) for name, lines in drawings.items() if lines}
+    if drawings:
+        clean["draw"] = drawings
+    marks = look.get("marks") or []
+    if not _are_lines(marks, 7, MAX_DABS, range(-9999, 10000)) or not all(m["c"] for m in marks):
+        return None
+    if marks:
+        clean["marks"] = _lines(marks)
+    return clean
+
+
+def _lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{key: line[key] for key in ("c", "s", "t", "p") if key in line} for line in lines]
+
+
+def _are_lines(lines: Any, fields: int, most: int, values: range) -> bool:
+    """[{"c": colour or "" (rubbed out), "s": 1-3, "t"?: tool, "p": [...]}]: `fields` whole
+    numbers for each point, `most` points in all of them together."""
+    if not isinstance(lines, list) or len(lines) > MAX_LINES:
+        return False
+    points = 0
+    for line in lines:
+        if not isinstance(line, dict):
+            return False
+        colour, size, spots = line.get("c"), line.get("s"), line.get("p")
+        if not isinstance(colour, str) or (colour and not COLOUR.match(colour)):
+            return False
+        if type(size) is not int or size not in (1, 2, 3):
+            return False
+        if "t" in line and line["t"] not in TOOLS:
+            return False
+        if not isinstance(spots, list) or not spots or len(spots) % fields:
+            return False
+        if any(type(spot) is not int or spot not in values for spot in spots):
+            return False
+        points += len(spots) // fields
+    return points <= most
 
 
 def classify_mistakes(
@@ -388,6 +476,13 @@ class ProfileStore:
         ]
         if progress.get("outfit") in OUTFITS:
             clean["outfit"] = progress["outfit"]
+        count = len(clean["stickers"])
+        looks = progress.get("looks")
+        clean["looks"] = {
+            animal: look
+            for animal, wanted in (looks.items() if isinstance(looks, dict) else ())
+            if (look := _clean_look(animal, wanted, count)) is not None
+        }
         self._save_progress(profile.id, clean)
         return profile
 
@@ -442,15 +537,30 @@ class ProfileStore:
             "placed": data.get("habitat", {}),
             "outfit": data.get("outfit", "none"),
             "outfits": [
-                {"id": name, "emoji": emoji, "needs": needs, "open": count >= needs}
-                for name, (needs, emoji) in OUTFITS.items()
+                {
+                    "id": name,
+                    "emoji": emoji,
+                    "place": place,
+                    "needs": needs,
+                    "open": count >= needs,
+                }
+                for name, (needs, emoji, place) in OUTFITS.items()
             ],
+            # how each animal is dressed and painted: {animal: {"wear": {place: id}, "paint":
+            # {colour: colour}}}
+            "looks": data.get("looks", {}),
         }
 
     def set_habitat(
-        self, ref: str, placed: dict[str, Any] | None = None, outfit: str | None = None
+        self,
+        ref: str,
+        placed: dict[str, Any] | None = None,
+        outfit: str | None = None,
+        look: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Where stickers sit in the habitat (0-100 across and down) and what the animal wears."""
+        """Where stickers sit in the habitat (0-100 across and down) and what the animal wears:
+        `outfit` for every animal (before there were looks), or one animal's `look`
+        ({"animal", "wear", "paint"})."""
         profile = self.find(ref)
         data = self.progress(profile.id)
         earned = {s["id"] for s in data.get("stickers", [])}
@@ -470,10 +580,16 @@ class ProfileStore:
                 clean[sticker] = [round(float(spot[0]), 1), round(float(spot[1]), 1)]
             data["habitat"] = clean
         if outfit is not None:
-            needs = OUTFITS.get(outfit, (None, ""))[0]
+            needs = OUTFITS.get(outfit, (None, "", ""))[0]
             if needs is None or len(earned) < needs:
                 raise ProfileError(t("Earn more stickers to wear that."))
             data["outfit"] = outfit
+        if look is not None:
+            animal = look.get("animal")
+            fine = _clean_look(animal, look, len(earned))
+            if fine is None:
+                raise ProfileError(t("That look can't be saved."))
+            data.setdefault("looks", {})[animal] = fine
         self._save_progress(profile.id, data)
         return self.habitat(profile.id)
 
