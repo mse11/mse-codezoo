@@ -6,7 +6,7 @@
 
 import { t } from "./i18n.js";
 
-const KEY = "codezoo.breeds";
+export const BREED_KEY = "codezoo.breeds"; // and ".<player id>"
 
 export const BREEDS = {
   horse: [
@@ -28,7 +28,7 @@ let picks = read();
 
 // a function, not a const: read() already needs it while this file loads
 function key() {
-  return player ? `${KEY}.${player}` : KEY;
+  return player ? `${BREED_KEY}.${player}` : BREED_KEY;
 }
 
 function read() {

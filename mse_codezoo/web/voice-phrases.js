@@ -118,7 +118,7 @@ export const PHRASES = [
   {"action":"numbers show","en":["show numbers"],"sk":["ukáž čísla"]},
   {"action":"numbers hide","en":["hide numbers"],"sk":["skry čísla"]},
   {"action":"numbers press {n}","en":["{n}","number {n}","press {n}","click {n}"],"sk":["{n}","číslo {n}","stlač {n}","klikni {n}"]},
-  {"action":"numbers close","en":["close"],"sk":["zavri"]},
+  {"action":"numbers close","en":["close","close menu","hide menu"],"sk":["zavri","zavri menu","skry menu"]},
   {"action":"mode code","en":["mode program"],"sk":["mode program"]},
   {"action":"mode menu","en":["mode menu"],"sk":["mode menu"]},
   {"action":"voice rest","en":["take a break"],"sk":["oddýchni si","daj si pauzu"]},

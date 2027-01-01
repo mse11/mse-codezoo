@@ -388,7 +388,7 @@ def test_numbers_on_the_buttons(result):
         "Which number?",
         "There is no number 7.",
     ]
-    assert numbers["menuOpen"] and numbers["close"] == "Closed."
+    assert numbers["menuOpen"] == ["close", "close", "close"] and numbers["close"] == "Closed."
     assert numbers["hide"] == ["The numbers are gone.", False, False]
 
 

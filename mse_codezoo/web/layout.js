@@ -61,6 +61,8 @@ export function fitStage(panes) {
 
 export function setupSplitters({ panes, stageSplit, paneSplit, headSplit, consoleSplit, onResize }) {
   const sizes = load();
+  // how wide the bar between Blocks and Python is, with its buttons (setupPairTools)
+  const bar = () => paneSplit.offsetWidth || 12;
   // the console pane (and its gap) to the right of the code takes room from the blocks
   const consoleWidth = () => {
     // only when it has its own column beside the code (not when it fills the blocks' place)
@@ -70,12 +72,12 @@ export function setupSplitters({ panes, stageSplit, paneSplit, headSplit, consol
   };
   const apply = () => {
     // a width saved in a wider window must not make the page wider than this one
-    const room = document.documentElement.clientWidth - 32 - 12 - 220 - consoleWidth();
+    const room = document.documentElement.clientWidth - 32 - bar() - 220 - consoleWidth();
     if (sizes.left) panes.style.setProperty("--left", `${Math.max(220, Math.min(sizes.left, room))}px`);
     else panes.style.removeProperty("--left");
     // the console's width (the bar between the code and the console)
     if (sizes.console) {
-      const most = Math.max(170, document.documentElement.clientWidth - 32 - 24 - 440);
+      const most = Math.max(170, document.documentElement.clientWidth - 32 - 12 - bar() - 440);
       panes.style.setProperty("--console-w", `${Math.max(170, Math.min(sizes.console, most))}px`);
     } else panes.style.removeProperty("--console-w");
     if (sizes.stage) {
@@ -118,12 +120,12 @@ export function setupSplitters({ panes, stageSplit, paneSplit, headSplit, consol
 
   drag(paneSplit, (e) => {
     const box = panes.getBoundingClientRect();
-    sizes.left = Math.round(clamp(e.clientX - box.left - 16, 220, box.width - 32 - 12 - 220 - consoleWidth()));
+    sizes.left = Math.round(clamp(e.clientX - box.left - 16 - bar() / 2, 220, box.width - 32 - bar() - 220 - consoleWidth()));
   });
   if (consoleSplit) {
     drag(consoleSplit, (e) => {
       const box = panes.getBoundingClientRect();
-      sizes.console = Math.round(clamp(box.right - e.clientX - 16 - 6, 170, box.width - 32 - 24 - 440));
+      sizes.console = Math.round(clamp(box.right - e.clientX - 16 - 6, 170, box.width - 32 - 12 - bar() - 440));
     });
   }
   if (headSplit) {
@@ -145,11 +147,11 @@ export function setupSplitters({ panes, stageSplit, paneSplit, headSplit, consol
       if (e.key === "Home") {
         delete sizes[axis];
       } else if (axis === "left" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-        const current = sizes.left || (box.width - 44) / 2;
-        sizes.left = clamp(current + (e.key === "ArrowLeft" ? -step : step), 220, box.width - 264 - consoleWidth());
+        const current = sizes.left || (box.width - 32 - bar()) / 2;
+        sizes.left = clamp(current + (e.key === "ArrowLeft" ? -step : step), 220, box.width - 32 - bar() - 220 - consoleWidth());
       } else if (axis === "console" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         const current = sizes.console || panes.querySelector(".console-pane").getBoundingClientRect().width;
-        sizes.console = clamp(current + (e.key === "ArrowLeft" ? step : -step), 170, box.width - 32 - 24 - 440);
+        sizes.console = clamp(current + (e.key === "ArrowLeft" ? step : -step), 170, box.width - 32 - 12 - bar() - 440);
       } else if (axis === "head" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         const pane = panes.querySelector(".stage-pane");
         const current = sizes.head || pane.querySelector(".stage-head").getBoundingClientRect().width;
@@ -206,6 +208,27 @@ export function setupSplitters({ panes, stageSplit, paneSplit, headSplit, consol
   apply();
 }
 
+// The buttons over the bar between Blocks and Python: the bar is as wide as they are, and can be
+// dragged by what is left under them. In a low pane they get smaller, so that the grip stays.
+export function setupPairTools({ panes, tools, splitter }) {
+  const GRIP = 44; // px for the grip
+  const fit = () => {
+    if (!tools.offsetParent) return;
+    const row = panes.querySelector(".blocks-pane").clientHeight;
+    tools.style.removeProperty("--pair-button");
+    if (row && tools.offsetHeight > row - GRIP) {
+      const size = tools.querySelector("#debug-menu").offsetWidth / 1.15; // a button's, in style.css
+      tools.style.setProperty("--pair-button", `${Math.max(18, Math.floor((size * (row - GRIP)) / tools.offsetHeight))}px`);
+    }
+    panes.style.setProperty("--pair-w", `${tools.offsetWidth + 6}px`);
+    splitter.style.setProperty("--pair-h", `${tools.offsetHeight}px`);
+  };
+  const watch = new ResizeObserver(() => requestAnimationFrame(fit));
+  watch.observe(panes.querySelector(".blocks-pane"));
+  watch.observe(tools);
+  fit();
+}
+
 // --- which panes are shown (the Blocks / Python / Console toggles in the top bar) ----------
 
 const PANES_KEY = "codezoo.panes";
@@ -240,12 +263,14 @@ export function setupPaneToggles({ panes, buttons, stageSplit, paneSplit, consol
     const row = [];
     list.forEach((pane, i) => {
       if (i) {
-        columns.push("12px");
+        columns.push(pane === "code" ? "var(--pair-w, 12px)" : "12px");
         row.push(list[i - 1] === "code" && pane === "console" ? "csplit" : "vsplit");
       }
       columns.push(width(pane, list));
       row.push(pane);
     });
+    // the buttons for both of them stand between them; else its own title has the 🐞
+    panes.classList.toggle("paired", list.includes("blocks") && list.includes("code"));
     const count = Math.max(1, columns.length);
     const across = (name) => `"${Array(count).fill(name).join(" ")}"`;
     if (list.length) {

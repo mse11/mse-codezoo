@@ -360,7 +360,7 @@ out.risk = Object.fromEntries(
   page_.numbers.show = commands.say("showNumbers").text;
   page_.numbers.offered = all().map((one) => [one.text, one.ids.join(" ")]);
   page_.numbers.pressed = [commands.say("press").text, commands.say("2").text, commands.say("press").text, commands.say("7").text];
-  page_.numbers.menuOpen = all().some((one) => one.text === "zavri");
+  page_.numbers.menuOpen = ["zavri", "zavri menu", "skry menu"].map((said) => all().find((one) => one.text === said)?.ids.join(" "));
   page_.numbers.close = commands.say("close").text;
   page_.numbers.hide = [commands.say("hideNumbers").text, commands.say("hideNumbers").ok, all().some((one) => one.group === "numbers" && one.text !== "ukáž čísla")];
   // the menu mode's small numbers stand beside every other sentence

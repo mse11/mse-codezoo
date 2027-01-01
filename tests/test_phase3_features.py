@@ -516,7 +516,8 @@ def test_each_animal_has_its_own_clothes_and_paint(store):
 
 def test_the_browser_can_draw_everything_that_can_be_worn():
     script = (Path(__file__).parents[1] / "mse_codezoo/web/wardrobe.js").read_text("utf-8")
-    table = script[script.index("export const WEAR = {") : script.index("};")]
+    start = script.index("export const WEAR = {")
+    table = script[start : script.index("};", start)]
     drawn = dict(re.findall(r"(\w+): \"(\w+)\"", table))
     assert drawn == {name: place for name, (_, _, place) in OUTFITS.items() if place}
 

@@ -123,6 +123,8 @@ def test_levels_list(base_url):
         "id": "m01-l01",
         "title": "One banana",
         "module": "sequences",
+        "moduleName": "Sequences",  # the medal shelf's headings
+        "moduleEmoji": "👣",
         "animal": "monkey",
         "signature": False,
         "cub": None,

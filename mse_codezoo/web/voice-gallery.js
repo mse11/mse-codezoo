@@ -21,7 +21,7 @@ const KINDS = {
   run: ["▶️", "Run and stop", "Runs the program, step by step too, faster or slower; stops the animal, or puts it back at the start."],
   around: ["🗺️", "Levels and panes", "Goes to the next or the previous level, or opens the list of levels to pick one by its number, and shows or hides the Python and Console panes."],
   menus: ["📋", "Open a menu", "Opens a menu of the top bar by its name. In this mode the menus also have small numbers: say “number” and the number, there and inside the menu."],
-  modes: ["🎛️", "Voice modes", "Says what your sentences are for: the program (building and running it) or the menu in the top bar. The other part gets darker, and what you say for it isn't done: say its name first. Stop, undo, close, the numbers and the names work everywhere."],
+  modes: ["🎛️", "Change the mode", "Says what your sentences are for: the program (building and running it) or the menu in the top bar. The other part gets darker, and what you say for it isn't done: say its name first. Stop, undo, close, the numbers and the names work everywhere."],
   numbers: ["🔢", "Numbers on the buttons", "Puts a number on every button you can see; say a number and that button is pressed. Works for every button, also those with no sentence of their own."],
   scroll: ["↕️", "Move the view", "Shows more of the open menu; with none open, of the blocks, or else of the code or the console: up, down, left or right."],
   break: ["💤", "A break from listening", "The microphone stays on, but nothing you say is done until you tell it to listen again. Good for talking with someone, or for a rest."],
@@ -29,9 +29,9 @@ const KINDS = {
 };
 // the list's sections: one for each voice mode (commands.js MODES), then what works in all of them
 const SECTIONS = [
-  ["code", "🧩", "Program", ["add", "current", "select", "lines", "run", "around"]],
-  ["menu", "📋", "Menu", ["menus"]],
-  [null, "✨", "In every mode", ["modes", "numbers", "scroll", "break", "help"]],
+  ["code", "Program", ["add", "current", "select", "lines", "run", "around"]],
+  ["menu", "Menu", ["menus"]],
+  [null, "In every mode", ["modes", "numbers", "scroll", "break", "help"]],
 ];
 // what a slot of a form stands for
 const SLOTS = {
@@ -227,11 +227,11 @@ export class VoiceGallery {
         return button;
     };
     this.list.replaceChildren(
-      ...SECTIONS.map(([mode, picture, name, groups]) =>
+      ...SECTIONS.map(([mode, name, groups]) =>
         make(
           "div",
           { class: `gallery-group gallery-by-group${mode === this.mode ? " voice-mode-now" : ""}` },
-          make("h3", {}, `${picture} ${t(name)}`, mode === this.mode ? make("span", { class: "voice-mode-tag" }, t("now")) : ""),
+          make("h3", {}, mode ? t("Mode {name}", { name: t(name) }) : t(name), mode === this.mode ? make("span", { class: "voice-mode-tag" }, t("active")) : ""),
           ...groups.filter((group) => SENTENCE_GROUPS.includes(group)).map(item),
         ),
       ),

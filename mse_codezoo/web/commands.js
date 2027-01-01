@@ -186,6 +186,9 @@ export function sentenceForms(lang) {
   return forms;
 }
 
+// what closes an open menu or dialog, as it is shown on it (numbers.js)
+export const closeWord = (lang) => (NUMBERED[lang] || NUMBERED.en).close[0];
+
 export const wordFor = (id, lang) => ((WORDS[lang] || WORDS.en)[id] ?? (BREAKS[lang] || BREAKS.en)[id])?.[0] ?? String(id);
 
 const isNumber = (id) => /^\d+$/.test(id);

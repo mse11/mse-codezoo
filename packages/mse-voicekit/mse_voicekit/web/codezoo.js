@@ -80,7 +80,7 @@ const TEXTS = {
   heardNoise: { en: "only a noise: nothing done", sk: "iba hluk: nič som neurobil" },
   heardUnclear: { en: "not a sentence I know: nothing done", sk: "nie je to veta, ktorú poznám: nič som neurobil" },
   heardAsked: { en: "not sure: I ask", sk: "nie som si istý: pýtam sa" },
-  heardElsewhere: { en: "for another voice mode: nothing done", sk: "patrí do iného hlasového režimu: nič som neurobil" },
+  heardElsewhere: { en: "for another voice mode: nothing done", sk: "patrí do iného hlasového módu: nič som neurobil" },
   heardDone: { en: "done", sk: "urobené" },
   heardFailed: { en: "can't be done now", sk: "teraz sa to nedá" },
   heardNearest: { en: "nearest: {list}", sk: "najbližšie: {list}" },

@@ -74,6 +74,21 @@ export class CodeView {
     });
     textarea.addEventListener("scroll", () => {
       this.reposition();
+      this.scrolled?.();
+    });
+    // the line whose block is picked among the blocks, or that the cursor is on (linked.js)
+    this.pointed = 0;
+    this.pointMark = document.createElement("div");
+    this.pointMark.className = "line-mark linked";
+    this.pointMark.hidden = true;
+    mark.parentElement.insertBefore(this.pointMark, mark);
+    let caret = 0;
+    document.addEventListener("selectionchange", () => {
+      if (document.activeElement !== textarea) return void (caret = 0);
+      const line = textarea.value.slice(0, textarea.selectionStart).split("\n").length;
+      if (line === caret) return;
+      caret = line;
+      this.caretMoved?.(line);
     });
     // bigger or smaller letters from Look and feel
     window.addEventListener("codezoo-look", () => this.resized());
@@ -122,7 +137,8 @@ export class CodeView {
   }
 
   // the line to mark with a fill and ▶: the one that runs next (kind "error": the one that broke)
-  highlight(line, kind = "run") {
+  // `show`: false leaves the code where it is scrolled to
+  highlight(line, kind = "run", { show = true } = {}) {
     this.markedLine = line || 0;
     this.pointer.hidden = !line;
     if (!line) {
@@ -132,15 +148,64 @@ export class CodeView {
     this.mark.className = `line-mark ${kind}`;
     this.mark.hidden = false;
     this.pointer.className = `step-arrow next ${kind}`;
-    this.showMarked();
+    if (show) this.showMarked();
     this.positionMark();
+  }
+
+  // somebody is typing here
+  get typing() {
+    return document.activeElement === this.textarea && !this.textarea.readOnly;
+  }
+
+  // the line of the cursor
+  get caretLine() {
+    return this.textarea.value.slice(0, this.textarea.selectionStart).split("\n").length;
+  }
+
+  // --- beside the blocks (linked.js) ---
+  onCaret(callback) {
+    this.caretMoved = callback;
+  }
+
+  onScroll(callback) {
+    this.scrolled = callback;
+  }
+
+  // the line of the picked block, in view; 0: none
+  point(line) {
+    this.pointed = line;
+    this.pointMark.hidden = !line;
+    if (!line) return;
+    this.showLine(line);
+    this.positionPoint();
+  }
+
+  positionPoint() {
+    if (!this.pointed) return;
+    const { lineHeight, padding } = this.metrics();
+    this.pointMark.style.top = `${padding + (this.pointed - 1) * lineHeight - this.textarea.scrollTop}px`;
+    this.pointMark.style.height = `${lineHeight}px`;
+  }
+
+  // what is seen and all there is, in lines: line 1 starts at 1
+  view() {
+    const { lineHeight, padding } = this.metrics();
+    const { scrollTop, clientHeight, scrollHeight } = this.textarea;
+    return { top: 1 + scrollTop / lineHeight, height: clientHeight / lineHeight, start: 1, end: 1 + Math.max(clientHeight, scrollHeight - padding) / lineHeight };
+  }
+
+  showFrom(line) {
+    this.textarea.scrollTop = (line - 1) * this.metrics().lineHeight;
   }
 
   // the marked line in view
   showMarked() {
-    if (!this.markedLine) return;
+    if (this.markedLine) this.showLine(this.markedLine);
+  }
+
+  showLine(line) {
     const { lineHeight } = this.metrics();
-    const top = (this.markedLine - 1) * lineHeight;
+    const top = (line - 1) * lineHeight;
     const view = this.textarea;
     if (top < view.scrollTop || top + lineHeight > view.scrollTop + view.clientHeight) {
       view.scrollTop = Math.max(0, top - view.clientHeight / 2);
@@ -152,6 +217,7 @@ export class CodeView {
   reposition() {
     this.gutter.scrollTop = this.textarea.scrollTop;
     this.positionMark();
+    this.positionPoint();
     this.positionTints();
     this.renderValues();
     this.renderDots();

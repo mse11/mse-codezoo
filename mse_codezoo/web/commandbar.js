@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 // Voice modes (commands.js MODES): each is a part of the page, the rest dimmed (style.css). A
 // tap in a part switches to its mode; numbers (numbers.js) are put only on its buttons.
 export const MODE_AREAS = {
-  code: [".stage-pane", ".run-group", ".blocks-pane", ".code-pane", ".console-pane"],
+  code: [".stage-pane", ".run-group", ".blocks-pane", ".pair-tools", ".code-pane", ".console-pane"],
   menu: ["header.bar > :not(.run-group):not(.bar-break)"],
 };
 const MODE_LOOK = { code: ["🧩", "Program"], menu: ["📋", "Menu"] };
@@ -59,7 +59,12 @@ export function setupCommandBar({ editor, runner, page, settled }) {
   // these speak themselves, or the animal does
   const SPEAKS_ITSELF = ["hint", "goal", "run", "stepOnce"];
   const soundsOn = () => document.documentElement.dataset.sounds !== "false"; // Sounds off: all quiet
-  const sayAloud = (text) => (text && aloud && wanted && soundsOn() ? speak(text, { force: true }) : speak(text));
+  // Off means quiet, also with the guide's voice on (Read aloud): it reads tasks, hints and results,
+  // not the answers. Without voice commands there is no such switch, and the guide's voice says them.
+  function sayAloud(text) {
+    if (!wanted) speak(text);
+    else if (text && aloud && soundsOn()) speak(text, { force: true });
+  }
   function setAloud(on) {
     aloud = on;
     try {
@@ -226,7 +231,7 @@ export function setupCommandBar({ editor, runner, page, settled }) {
     // plugin's. Gone with the next answer.
     offer(choices, { onPick = null, onDrop = () => {}, quiet = false } = {}) {
       const answer = $("command-answer");
-      // read aloud (with Read aloud on) for a child who can't read the buttons
+      // read aloud for a child who can't read the buttons
       if (aloud || !quiet) sayAloud(`${t("Which number?")} ${choices.map((one, i) => `${i + 1}: ${one.text}`).join(", ")}`);
       answer.className = "err";
       answer.title = "";

@@ -891,6 +891,15 @@ The levels named their ideas with free tags, and by now 235 levels used 130 of t
 - [ ] Not checked: a really slow computer, a cheap tablet, touch
 - [ ] Gate: on the slowest computer in a pilot, a child paints an animal in the light 3D editor without giving up; if not, build painting in 2D
 
+**Blocks and Python linked (built Jan 1, 2027)**
+
+*Decision: 🔗 switches off only the following, never the program's sync.* Two different programs would raise the question which one runs and gets the stars, and switching back would throw one away.
+
+- [x] 🔗 between Blocks and Python, on by default, kept in this browser: a picked block marks its line, the cursor marks its block, and scrolling is matched by lines, so both reach their ends together. Only the pane the child uses leads; while a program plays, ▶ leads (`web/linked.js`, `tests/test_linked_panes.py`)
+- [x] Hidden when only one of the two panes shows, and in Cub mode. Zoom stays separate
+- [x] The buttons for both panes stand over the bar between them (`setupPairTools` in `web/layout.js`): 🔗, and one debug button whose picture shows what is on; its menu has three switches: 🐞 turns debugging off, or on again as it was, 🧩 and 🐍 say where. They replace the 🐞 before Run and in the two titles; the Console keeps its own. With one of the two panes shown, its title has the 🐞; on a phone it stays before Run, for every pane
+- [ ] Not checked: touch
+
 ## Not yet covered
 
 Eleven topics still need a decision; none blocks phase 0, but each should be settled by the phase shown.

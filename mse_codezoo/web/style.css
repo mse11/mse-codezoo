@@ -186,7 +186,7 @@ select {
   display: grid;
   /* --left and --stage-h are set by dragging the splitters (layout.js) */
   /* --console-w is set by dragging the bar between the code and the console (layout.js) */
-  grid-template-columns: minmax(220px, var(--left, 1fr)) 12px minmax(220px, 1fr) 12px var(--console-w, minmax(170px, 0.45fr));
+  grid-template-columns: minmax(220px, var(--left, 1fr)) var(--pair-w, 12px) minmax(220px, 1fr) 12px var(--console-w, minmax(170px, 0.45fr));
   grid-template-rows: var(--stage-h, auto) 12px minmax(300px, 1fr);
   grid-template-areas: "stage stage stage stage stage" "hsplit hsplit hsplit hsplit hsplit" "blocks vsplit code csplit console";
   padding: 12px 16px 16px;
@@ -247,6 +247,21 @@ select {
 .splitter.horizontal:hover::after, .splitter.horizontal:focus-visible::after, .splitter.horizontal.dragging::after { background-size: 10px 8px, auto; }
 .splitter.vertical:hover::after, .splitter.vertical:focus-visible::after, .splitter.vertical.dragging::after { background-size: 8px 10px, auto; }
 .splitter:focus-visible { outline: 2px solid var(--accent); }
+
+/* what belongs to Blocks and Python both, over the bar between them (layout.js setupPairTools) */
+.pair-tools { grid-area: vsplit; z-index: 1; justify-self: center; align-self: start; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.panes:not(.paired) > .pair-tools { display: none; }
+.paired > #split-panes { margin-top: calc(var(--pair-h, 9rem) + 4px); }
+.paired > #split-panes::after { max-height: calc(100% - 4px); }
+.pair-tools > button { --b: var(--pair-button, 2.1rem); width: calc(var(--b) * 1.15); min-width: 0; height: var(--b); min-height: 0; padding: 0; line-height: 1; font-size: calc(var(--b) * 0.5); border-radius: 0.5rem; }
+/* one picture: 🐞 over the two small ones, those that are off crossed out; it opens the menu */
+.pair-tools > .pair-debug { display: grid; grid-template: 4fr 3fr / 1fr 1fr; place-items: center; height: calc(var(--b) * 1.4); }
+.pair-debug > span { display: grid; place-items: center; font-size: calc(var(--b) * 0.38); }
+.pair-debug > [data-part="all"] { grid-column: 1 / -1; font-size: calc(var(--b) * 0.6); }
+.pair-debug[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+.pair-line { margin: 0.4rem 0; border-top: 1px solid var(--border); }
+.pair-tools [hidden] { display: none; }
+.pair-tools #link-panes[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 
 .pane {
   background: var(--panel);
@@ -333,8 +348,8 @@ html[data-motion="reduce"] .watch-table tr { transition: none; }
 .pane-bug, .pane-switch { padding: 0 0.35em; min-width: 1.8em; min-height: 1.8em; height: 1.8em; font-size: 1em; line-height: 1; border-radius: 6px; }
 /* like 🎵 / 🔇: on, the icon in its own colours; off, faded and crossed out */
 .bug-button, .pane-switch { position: relative; }
-.bug-button[aria-pressed="false"], .pane-switch[aria-pressed="false"] { opacity: 0.75; }
-.bug-button[aria-pressed="false"]::after, .pane-switch[aria-pressed="false"]::after {
+.bug-button:is([aria-pressed="false"], .is-off), .pane-switch[aria-pressed="false"] { opacity: 0.75; }
+.bug-button:is([aria-pressed="false"], .is-off)::after, .pane-switch[aria-pressed="false"]::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -349,6 +364,11 @@ html[data-motion="reduce"] .watch-table tr { transition: none; }
 }
 /* 🐞 beside Run, Step and Reset: as tall as they are, square */
 .controls .run-bug { min-width: 2.6rem; font-size: 1.05em; }
+/* wider than a phone, debugging is switched between Blocks and Python, or in the title of the one shown */
+@media (min-width: 801px) {
+  .run-bug { display: none; }
+  .paired .pane-bug:not([data-debug="console"]) { display: none; }
+}
 html:not([data-debug-blocks="true"], [data-commands="true"]) .block-line,
 html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.numbered::before { display: none; }
 
@@ -775,6 +795,7 @@ html[data-commands="true"] .blockly { min-height: 11rem; }
 }
 
 .code-area textarea[readonly] { cursor: default; }
+.code-area textarea:focus-visible { outline-offset: -3px; } /* inside: .code cuts off what is over its edge */
 
 /* Python colours (syntax.js): the coloured copy of the code lies exactly under the
    textarea, whose own letters are transparent; the caret and selection stay visible */
@@ -875,9 +896,17 @@ html[data-contrast="true"] {
 }
 
 .line-mark.error { background: var(--mark-err); }
+/* the same place in Blocks and Python (linked.js) */
+/* framed in the yellow of a picked block; the line that runs next is filled */
+.line-mark.linked { background: color-mix(in srgb, #ffe500 9%, transparent); box-shadow: inset 0 0 0 2px var(--picked); border-radius: 4px; }
+:root { --picked: #ffe500; }
+:root[data-theme="light"] { --picked: #d9a400; } /* pale yellow is lost on white */
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --picked: #d9a400; } }
+.line-mark[hidden] { display: none; }
+.cz-linked > .blocklyPath { filter: drop-shadow(0 0 3px var(--picked)) drop-shadow(0 0 3px var(--picked)); }
 /* the debugger (debug.js): the line that ran just before, and values beside the code */
 /* the step arrow left of the line numbers: ▶ on the line that runs next, as in an IDE */
-.code { position: relative; }
+.code { position: relative; overflow: hidden; } /* the marks of a line scrolled away go with it, not over the title */
 /* big enough to find from the back of a classroom, on a projector too */
 .step-arrow { position: absolute; left: 2px; font-size: 1.3em; pointer-events: none; color: var(--accent); }
 .step-arrow.error { color: var(--err); }
@@ -1247,7 +1276,7 @@ header.bar > .mode-hint {
 /* the part that isn't active fades into the page: the top bar, or everything in the panes (the
    stage, the task, the blocks, the code, the console). What the voice does and says stays bright */
 html[data-commands="true"][data-voice-mode="code"] header.bar > :not(.run-group, .bar-break, .mode-hint),
-html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, .pane > :not(.pane-title, .splitter, .stage-choices, .command-bar), .pane-title > :not(.command-bar)) {
+html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, .pane > :not(.pane-title, .splitter, .stage-choices, .command-bar), .pane-title > :not(.command-bar), .pair-tools) {
   filter: grayscale(0.6); opacity: 0.4;
 }
 /* numbers on the buttons (numbers.js): over everything, never in the way of a click */
@@ -1259,6 +1288,8 @@ html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, 
 .voice-number.beside { transform: translate(-100%, -50%); }
 /* the ones the menu mode has by itself */
 .voice-numbers.small .voice-number { min-width: 1.3em; padding: 0 0.2em; border-width: 1px; font-size: 0.68rem; }
+/* on an open menu's corner: what to say to close it */
+.voice-numbers .voice-number.voice-close { transform: translate(-100%, -50%); width: max-content; padding: 0.1em 0.6em; font-size: 0.8rem; white-space: nowrap; }
 /* its picture: the block gallery's 📖 with a small 🎤 on its corner */
 .voice-book, #voice-gallery-open { position: relative; display: inline-block; }
 #voice-gallery-open[hidden] { display: none; }
@@ -1373,7 +1404,7 @@ html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, 
 .goodbye .dialog-buttons { justify-content: center; }
 
 @media (max-width: 800px) {
-  .splitter { display: none; }
+  .splitter, .panes > .pair-tools { display: none; }
   .tabs { display: flex; gap: 0.4rem; padding: 0.6rem 16px 0; }
   .tabs button { flex: 1; }
   .tabs button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
@@ -1800,7 +1831,7 @@ html[data-targets="true"] .picture-tile .face { font-size: 3.2rem; }
   from { background: color-mix(in srgb, var(--tint) 60%, transparent); }
 }
 /* a tapped code line: its block glows */
-.cz-wiggle .blocklyPath { animation: cz-glow 0.7s ease-in-out; }
+.cz-wiggle > .blocklyPath { animation: cz-glow 0.7s ease-in-out; }
 /* the block "riadok 3" picked (commands.js): lit until something else is done */
 .cz-picked > .blocklyPath { filter: drop-shadow(0 0 3px #ffd400) drop-shadow(0 0 3px #ffd400); }
 /* the current line, what "vymaž" is about when nothing is picked: a softer glow */
@@ -1861,8 +1892,8 @@ html[data-blocks="words"] .gallery-chip {
 @keyframes cz-glow {
   50% { filter: drop-shadow(0 0 6px #ffd400) drop-shadow(0 0 2px #ffd400); }
 }
-html[data-motion="reduce"] .code-tint.fresh, html[data-motion="reduce"] .cz-wiggle .blocklyPath { animation: none; }
-html[data-motion="reduce"] .cz-wiggle .blocklyPath { filter: drop-shadow(0 0 4px #ffd400); }
+html[data-motion="reduce"] .code-tint.fresh, html[data-motion="reduce"] .cz-wiggle > .blocklyPath { animation: none; }
+html[data-motion="reduce"] .cz-wiggle > .blocklyPath { filter: drop-shadow(0 0 4px #ffd400); }
 .cub-part { margin-top: 0.5rem; }
 .cub-ready { font-weight: 600; }
 /* the star rules ("no line limit") are for readers; cubs see the stars and the message */

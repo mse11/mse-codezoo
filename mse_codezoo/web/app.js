@@ -9,7 +9,7 @@
 import { api, setPython } from "./api.js";
 import { COMES_WITH, END_OF_PROGRAM, FOLD_OPEN, FOLD_SHUT, createWorkspace, describeBlock, galleryEntries, iconImage } from "./blocks.js";
 import { MODE_AREAS, setupCommandBar } from "./commandbar.js";
-import { breedOf, setBreedPlayer, setupBreedSelect } from "./breeds.js";
+import { BREED_KEY, breedOf, setBreedPlayer, setupBreedSelect } from "./breeds.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
 import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
@@ -17,8 +17,10 @@ import { Gallery } from "./gallery.js";
 import { fillIcons, icon } from "./icons.js";
 import { deviceLang, fillLangSelect, initialLang, lang, setLang, t, translatePage, urlLang } from "./i18n.js";
 import { openList } from "./listpicker.js";
+import { closeWord } from "./commands.js";
 import { createNumbers, nativeListOpen } from "./numbers.js";
-import { setupPaneToggles, setupSplitters } from "./layout.js";
+import { linkPanes } from "./linked.js";
+import { setupPairTools, setupPaneToggles, setupSplitters } from "./layout.js";
 import { drawLight, lockLook, openLook, reducedMotion, setupStageButton, setupThemeButton } from "./look.js";
 import { Pilot } from "./pilot.js";
 import { Players } from "./players.js";
@@ -213,7 +215,7 @@ const commandBar = setupCommandBar({
   // the level list and the pane toggles, by voice (commands.js PAGE)
   page: {
     // "ukáž čísla": every button by its number (numbers.js), in the part the voice mode is for
-    numbers: createNumbers({ roots: () => MODE_AREAS[commandBar.mode()].flatMap((area) => [...document.querySelectorAll(area)]), openList: (select) => openList(select, { onToggle: () => commandBar.numberMenus() }) }),
+    numbers: createNumbers({ roots: () => MODE_AREAS[commandBar.mode()].flatMap((area) => [...document.querySelectorAll(area)]), openList: (select) => openList(select, { onToggle: () => commandBar.numberMenus() }) , closeWord: () => closeWord(lang()) }),
     // "vyber level": the level list, as numbered choices
     chooseLevel: () => !state.playing && openList($("level-select"), { onToggle: () => commandBar.numberMenus() }),
     // "prehraj nápovedu": the next hint, shown and read aloud even with Read aloud off (a child
@@ -243,6 +245,7 @@ const commandBar = setupCommandBar({
     scroll(x, y) {
       const place = this.numbers.place();
       if (place) return scrollIn([place, ...place.querySelectorAll("*")], x, y);
+      linked.lead("blocks");
       return blocks.scroll(x, y) || scrollIn([$("code"), document.querySelector(".code"), $("console"), document.querySelector(".stage-head"), document.scrollingElement], x, y);
     },
     hasLevel: (by) => Boolean(levelBeside(by)),
@@ -275,6 +278,15 @@ blocks.onLoad(() => {
   commandBar.forget();
 });
 blocks.onTap((block) => speak(describeBlock(block)));
+// 🔗: the same place of the program in Blocks and Python
+const linked = linkPanes({
+  button: $("link-panes"),
+  blocks,
+  code,
+  places: { blocks: document.querySelector(".blocks-pane"), code: document.querySelector(".code-pane") },
+  busy: () => state.playing,
+  off: () => state.cub,
+});
 // −, + and reset for each part of the page, and Ctrl + wheel over it (zoom.js)
 blocks.setupUndo($("undo-blocks"), $("redo-blocks"));
 setupBlocksZoom({ pane: document.querySelector(".blocks-pane"), workspace: blocks.workspace });
@@ -312,7 +324,12 @@ setupZoom({ area: document.querySelectorAll(".pane-title"), target: $("panes"), 
 // the top bar: Ctrl + wheel only
 setupZoom({ area: document.querySelector("header.bar"), name: "bar", variable: "--bar-zoom" });
 keepPageZoom();
-const players = new Players({ onChoose: playerChosen, onSettingsChanged: checkToday });
+const players = new Players({ onChoose: playerChosen, onSettingsChanged: checkToday, onRemoved: playerRemoved });
+// what this browser keeps about a removed player goes too
+window.addEventListener("codezoo-player-removed", ({ detail: id }) => {
+  for (const key of [`${ANIMAL_KEY}.${id}`, `${BREED_KEY}.${id}`]) localStorage.removeItem(key);
+  victoryDance.forget(id);
+});
 // on a classroom hub (`codezoo class serve`); stays unused at home
 const classroom = new Classroom({
   players,
@@ -363,10 +380,10 @@ const showZooBreeds = setupBreedSelect($("zoo-breed"), $("zoo-animal"));
 setupRecordingPill(); // Settings: Export records the animal; the ● REC pill stops it
 let paneToggles = null; // set up with the splitters, at the end; the class may narrow it
 let classPanes = null; // the teacher's choice, if it came before the toggles were set up
-const debugSwitches = setupDebugSwitches($("debug-run"), [...document.querySelectorAll(".pane-bug")], () => {
+const debugSwitches = setupDebugSwitches($("debug-run"), [...document.querySelectorAll(".pane-bug, .pair-bug")], () => {
   renderWatch();
   showStart(); // a 🐞 turned on before the run: ▶ on the first line (off: it goes)
-});
+}, $("debug-pair"), $("debug-menu"));
 setupThemeButton($("theme"));
 $("stage").addEventListener("click", (event) => {
   if (state.playing || !stage.hitAnimal?.(event)) return;
@@ -498,7 +515,7 @@ function showStart() {
   if (state.run || state.resume || state.playing) return;
   const on = debugSwitches.get();
   const line = Object.values(on).some(Boolean) ? startLine() : 0;
-  code.highlight(line);
+  code.highlight(line, "run", { show: !code.typing }); // never away from the cursor
   blocks.highlight(line ? blockAtLine(line) : null);
 }
 
@@ -525,6 +542,7 @@ async function blocksChanged() {
     state.sourceMap = printed.sourceMap;
     code.setText(printed.text);
     renderTints();
+    linked.picked();
     showDiagnostics([]);
     invalidateRun({ keepPlace: true });
   } catch (error) {
@@ -537,6 +555,7 @@ async function blocksChanged() {
 
 async function codeChanged(text) {
   const mine = ++sequence;
+  linked.clear(); // its lines may move
   state.text = text;
   invalidateRun({ keepPlace: true });
   const parsed = await api.parse(text);
@@ -547,10 +566,12 @@ async function codeChanged(text) {
   blocks.load(parsed.program, state.level.pack.actions, text, parsed.positions);
   renderTints();
   showStart();
+  if (code.typing) linked.typed(); // the blocks are drawn again: back to the cursor's
 }
 
 async function loadProgram(text) {
   state.tinted = new Set(); // a new program: nothing glows as "new"
+  linked.clear();
   if (!text) {
     code.setText("");
     state.sourceMap = {};
@@ -600,6 +621,7 @@ async function applyCub(on) {
   const changed = state.cub !== Boolean(on);
   state.cub = Boolean(on);
   document.documentElement.dataset.cub = String(state.cub);
+  linked.show();
   setCub(state.cub); // read aloud (speech.js)
   if (!changed) return;
   renderLevelOptions();
@@ -709,6 +731,13 @@ async function playerChosen(profile) {
   window.dispatchEvent(new Event("codezoo-player")); // plugins.js
 }
 
+// The player who was playing was removed: no name, stars or program of theirs stays on the page
+async function playerRemoved() {
+  await playerChosen(null);
+  const first = visibleLevels()[0];
+  if (first) await loadLevel(first.id);
+}
+
 function applyToday(today) {
   state.over = Boolean(today?.over);
   updateButtons();
@@ -719,6 +748,7 @@ async function checkToday() {
   if (!state.player) {
     state.over = false;
     updateButtons();
+    if (!players.chosen && !players.classroom) players.choose(); // the one who played was removed
     return;
   }
   try {
@@ -1696,6 +1726,7 @@ async function play({ single = false } = {}) {
   const token = ++state.token;
   if (state.stepIndex === 0) fun.runStarted();
   state.playing = !single;
+  linked.clear(); // ▶ marks the lines now
   updateButtons();
   while (state.stepIndex < run.steps.length) {
     // steps of different lanes at the same tick happen together: play them together
@@ -2909,6 +2940,7 @@ setupSplitters({
   consoleSplit: $("split-console"),
   onResize: () => blocks.resize(),
 });
+setupPairTools({ panes: $("panes"), tools: $("pair-tools"), splitter: $("split-panes") });
 // the Blocks / Python / Console toggles beside the modes: which panes are shown
 paneToggles = setupPaneToggles({
   panes: $("panes"),

@@ -16,10 +16,17 @@ function visible(node) {
   const box = node.getBoundingClientRect();
   if (box.width < 4 || box.height < 4) return false;
   if (box.bottom < 0 || box.right < 0 || box.top > innerHeight || box.left > innerWidth) return false;
+  // scrolled out of sight in its list: the middle of it has to be inside everything that cuts it off
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  for (let around = node.parentElement; around && around !== document.body; around = around.parentElement) {
+    if (getComputedStyle(around).overflow === "visible") continue;
+    const cut = around.getBoundingClientRect();
+    if (x < cut.left || x > cut.right || y < cut.top || y > cut.bottom) return false;
+  }
   const style = getComputedStyle(node);
   if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) return false;
   // not covered by something else (the middle of it is this button, or inside it)
-  const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  const top = document.elementFromPoint(x, y);
   return Boolean(top && (node === top || node.contains(top) || top.contains(node)));
 }
 
@@ -49,7 +56,8 @@ export const nativeListOpen = () => Boolean(LIST_OPEN && document.querySelector(
 
 // roots(): the parts of the page that get numbers (default: all of it)
 // openList(select): opens a drop-down list's choices as buttons
-export function createNumbers({ roots = () => [document.body], openList = () => {} } = {}) {
+// closeWord(): what to say to close an open menu, shown on its corner
+export function createNumbers({ roots = () => [document.body], openList = () => {}, closeWord = () => "" } = {}) {
   let on = false; // asked for: "ukáž čísla"
   let small = false; // there by themselves, in the menu mode
   let targets = [];
@@ -71,8 +79,12 @@ export function createNumbers({ roots = () => [document.body], openList = () => 
     targets = [...new Set(found)].filter(visible).slice(0, MOST);
     const boxes = targets.map((node) => node.getBoundingClientRect());
     const places = boxes.map((box) => `${Math.round(box.left)},${Math.round(box.top)}`).join(" ");
-    if (places === drawn) return;
-    drawn = places;
+    // a menu has no ✕ to press, so what closes it stands on its corner
+    const word = place?.matches("[popover]") ? closeWord() : "";
+    const edge = word ? place.getBoundingClientRect() : null;
+    const now = edge ? `${places} ${word} ${Math.round(edge.right)},${Math.round(edge.top)}` : places;
+    if (now === drawn) return;
+    drawn = now;
     const start = place?.tagName === "DIALOG" ? rowStart(place) : null;
     layer.replaceChildren(
       ...boxes.map((box, i) => {
@@ -90,6 +102,21 @@ export function createNumbers({ roots = () => [document.body], openList = () => 
         return tag;
       }),
     );
+    // a wide number (10 and up) beside the first thing in a dialog stays inside the dialog
+    if (start !== null) {
+      const from = place.getBoundingClientRect().left + place.clientLeft + 2;
+      const wide = [...layer.children].map((tag) => tag.offsetWidth);
+      [...layer.children].forEach((tag, i) => {
+        if (tag.classList.contains("beside")) tag.style.left = `${Math.max(from + wide[i], parseFloat(tag.style.left))}px`;
+      });
+    }
+    if (!edge) return;
+    const close = document.createElement("span");
+    close.className = "voice-number voice-close";
+    close.textContent = `✕ ${word}`;
+    close.style.left = `${edge.right - 12}px`;
+    close.style.top = `${Math.max(12, edge.top)}px`;
+    layer.append(close);
   }
 
   // on the page while they are asked for or the mode has them; follows menus and panes

@@ -50,7 +50,7 @@ The full test suite takes about 15 minutes: every shared level is checked with e
 uv run codezoo serve --open
 ```
 
-Opens `http://localhost:8765/` with three panes: the stage, Blockly blocks and the Python code, kept in sync through the engine. Drag blocks and the code appears; tick "let me type" to edit the code and the blocks follow. Run or Step to watch the animal, with the current line and block lit up. Drag the bars between the panes to resize them. Everything the page needs ships in the package, so it works offline.
+Opens `http://localhost:8765/` with three panes: the stage, Blockly blocks and the Python code, kept in sync through the engine. Drag blocks and the code appears; tick "let me type" to edit the code and the blocks follow. With 🔗 on (the default), a click on a block marks its line of code, the cursor on a line marks its block, and the two panes scroll together (`web/linked.js`). Run or Step to watch the animal, with the current line and block lit up. Drag the bars between the panes to resize them. Everything the page needs ships in the package, so it works offline.
 
 **Options** (`uv run codezoo serve --help` lists them too; they can be combined, e.g. `uv run codezoo serve --open --cub --level cub1-l01`):
 

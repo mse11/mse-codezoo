@@ -125,8 +125,9 @@ export function showPictureTiles(grid, pictures, tiles) {
 const plural = (n, word) => `${n} ${t(n === 1 ? word : `${word}s`)}`;
 
 export class Players {
-  constructor({ onChoose, onSettingsChanged }) {
+  constructor({ onChoose, onSettingsChanged, onRemoved }) {
     this.onChoose = onChoose;
+    this.onRemoved = onRemoved; // the player who was playing is removed: nobody plays now
     this.onSettingsChanged = onSettingsChanged;
     this.current = null;
     this.pin = null;
@@ -573,8 +574,8 @@ export class Players {
     // what plugins keep about this player goes too
     window.dispatchEvent(new CustomEvent("codezoo-player-removed", { detail: profile.id }));
     if (this.current?.id === profile.id) {
-      this.current = null;
-      remember(null);
+      this.forget(); // "Who's playing?" is asked once the Grown-ups area closes
+      await this.onRemoved?.();
     }
     this.renderReports();
   }

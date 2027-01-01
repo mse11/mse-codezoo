@@ -1564,7 +1564,7 @@ function stepMarks(workspace, container) {
   // The block that runs next comes into view, like its line in the code (code.js highlight): a
   // third of the way down, so the ones after it show too. Only when it is out of view, and
   // only when ▶ moves on, so the child can look around in between.
-  function follow() {
+  function follow(next) {
     const view = workspace.getMetricsManager().getViewMetrics(true); // all in workspace units
     const pixel = 1 / workspace.scale;
     view.height = Math.min(view.height, seenHeight() * pixel);
@@ -1609,7 +1609,7 @@ function stepMarks(workspace, container) {
     if (seenHeight() === height) return;
     height = seenHeight();
     Blockly.svgResize(workspace);
-    follow();
+    follow(next);
   });
   resized.observe(container);
   if (container.closest(".pane")) resized.observe(container.closest(".pane"));
@@ -1632,9 +1632,73 @@ function stepMarks(workspace, container) {
       next = id;
       kind = how;
       schedule();
-      if (moved) follow();
+      if (moved) follow(next);
+    },
+    reveal: follow,
+    seenHeight,
+    lineOf: (id) => Number(lines.get(id)) || 0,
+    // where each line's block starts, in workspace units: [{line, y}]
+    places() {
+      const out = [];
+      for (const [id, line] of lines) {
+        const block = workspace.getBlockById(id);
+        if (block && !block.isInFlyout && !block.outputConnection) out.push({ line: Number(line), y: block.getRelativeToSurfaceXY().y });
+      }
+      return out;
     },
   };
+}
+
+// The palette grows with the program's zoom (Blockly), but takes at most PALETTE_SHARE of the pane:
+// then its blocks get smaller, as long as they are easy to read, and the end of a longer one is cut
+// off (a wider pane shows more of it). ⤢ shows the whole program, a short one no bigger than FIT_MOST.
+const PALETTE_SHARE = 0.4;
+const PALETTE_LEAST = 0.7;
+const FIT_MOST = 1;
+function roomForProgram(workspace, container) {
+  const flyout = workspace.getFlyout?.();
+  if (!flyout) return;
+  const SCROLLBAR = Blockly.Scrollbar.scrollbarThickness;
+  const widest = () => Math.max(0, ...flyout.getContents().map((item) => item.getElement().getBoundingRectangle().getWidth()));
+  const mostWide = () => container.clientWidth * PALETTE_SHARE;
+  flyout.getFlyoutScale = () => {
+    const { scale } = workspace;
+    const most = mostWide() - SCROLLBAR;
+    if (most <= 0 || !widest()) return scale;
+    return Math.min(scale, Math.max(PALETTE_LEAST, most / (widest() + flyout.MARGIN * 1.5 + flyout.tabWidth_)));
+  };
+  // Blockly's own (v12 VerticalFlyout), which makes it as wide as its widest block, with the limit;
+  // set at once: wide for a moment, it would push the program aside
+  flyout.reflowInternal_ = () => {
+    flyout.workspace_.scale = flyout.getFlyoutScale();
+    const all = (widest() + flyout.MARGIN * 1.5 + flyout.tabWidth_) * flyout.workspace_.scale + SCROLLBAR;
+    const width = container.clientWidth ? Math.min(all, mostWide()) : all;
+    if (flyout.getWidth() === width) return;
+    flyout.width_ = width;
+    flyout.position();
+    workspace.resizeContents();
+    workspace.recordDragTargets();
+  };
+  workspace.zoomToFit = () => {
+    // twice: with another zoom the palette may leave another room
+    for (let round = 0; round < 2; round++) {
+      const { viewWidth, viewHeight } = workspace.getMetrics();
+      const blocks = workspace.getBlocksBoundingBox();
+      const wide = blocks.right - blocks.left;
+      if (!wide || !viewWidth || !viewHeight) return;
+      // 64 and 20: where it starts (zoom.js START), with the line numbers left of it
+      workspace.setScale(Math.min(FIT_MOST, (viewWidth - 64 - 20) / wide, (viewHeight - 40) / (blocks.bottom - blocks.top)));
+    }
+    workspace.scrollCenter();
+  };
+  // a splitter or the window: another share
+  let width = 0;
+  new ResizeObserver(() => {
+    if (container.clientWidth === width) return;
+    width = container.clientWidth;
+    flyout.reflow();
+    Blockly.svgResize(workspace);
+  }).observe(container);
 }
 
 // "📖 Show in the gallery" on a block's menu (right click, or a long press on a touch screen):
@@ -1722,6 +1786,7 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
     if (workspace.getTheme() !== currentTheme()) workspace.setTheme(currentTheme());
   });
   bigTargets(workspace);
+  roomForProgram(workspace, container);
   const marks = stepMarks(workspace, container);
   let onLoad = () => {};
   let undoChanged = () => {};
@@ -1913,6 +1978,43 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
         return block && !block.outputConnection ? block.id : null;
       };
       marks.step(blockId === END_OF_PROGRAM ? END_OF_PROGRAM : known(blockId), kind);
+    },
+    // --- beside the Python (linked.js) ---
+    // called with the statement block picked now, null: none
+    onSelect(callback) {
+      workspace.addChangeListener((event) => {
+        if (event.type !== Blockly.Events.SELECTED || loading) return;
+        let block = event.newElementId ? workspace.getBlockById(event.newElementId) : null;
+        while (block?.outputConnection && block.getParent()) block = block.getParent();
+        callback(block && !block.outputConnection ? block.id : null);
+      });
+    },
+    onScroll(callback) {
+      workspace.addChangeListener((event) => event.type === Blockly.Events.VIEWPORT_CHANGE && callback());
+    },
+    lineOf: (id) => marks.lineOf(id),
+    blockAt: (line) => marks.at(line),
+    // glows, as the line of it in the code is marked; null: none
+    point(id) {
+      for (const block of workspace.getAllBlocks(false)) block.getSvgRoot()?.classList.toggle("cz-linked", block.id === id);
+    },
+    reveal: (id) => marks.reveal(id),
+    // the lines' places, and under the last block the end of the program
+    anchors() {
+      const places = marks.places();
+      if (!places.length) return [];
+      return [...places, { line: Math.max(...places.map(({ line }) => line)) + 1, y: workspace.getBlocksBoundingBox().bottom }];
+    },
+    // what is seen and all there is, in workspace units
+    view() {
+      const { top, height } = workspace.getMetricsManager().getViewMetrics(true);
+      const all = workspace.getBlocksBoundingBox();
+      const pixel = 1 / workspace.scale;
+      return { top, height: Math.min(height, marks.seenHeight() * pixel), start: all.top - 20 * pixel, end: all.bottom + 24 * pixel };
+    },
+    showFrom(y) {
+      const { left } = workspace.getMetricsManager().getViewMetrics(true);
+      workspace.scroll(-left * workspace.scale, -y * workspace.scale);
     },
     // {block id: code line}: the line number shown beside each block
     setLines(map) {

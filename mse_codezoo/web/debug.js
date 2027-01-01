@@ -9,28 +9,43 @@ import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { speak } from "./speech.js";
 
-// The 🐞 switches: one just before Run for all panes, and one in each pane's title
-// (Blocks: line numbers on the blocks; Python: values beside the code; Console: the
-// Variables bar). All off by default; kept in this browser.
+// The 🐞 switches (Blocks: line numbers on the blocks; Python: values beside the code; Console:
+// the Variables bar). Between Blocks and Python a button with a menu: 🐞 turns both off, or on
+// again as they were, and 🧩 🐍 say which; the button's picture shows what is on. The Console has its own in its title. With only one of the two shown,
+// its title has the 🐞; on a narrow screen one before Run is for every pane. All off by default;
+// kept in this browser.
 const DEBUG_KEY = "codezoo.debug";
 const PANES = ["blocks", "code", "console"];
+const PAIR = ["blocks", "code"];
 const PANE_LABELS = {
   blocks: "Debug: line numbers on the blocks",
   code: "Debug: values beside the code",
   console: "Debug: the Variables bar",
 };
 
-// `main`: the switch for all panes (just before Run), or a list of such switches
-export function setupDebugSwitches(main, paneButtons, onChange) {
+// `main`: the switch for all panes (just before Run), or a list of such switches; `pair`: the one
+// for Blocks and Python, in the menu of `menu`
+export function setupDebugSwitches(main, paneButtons, onChange, pair = null, menu = null) {
   const mains = Array.isArray(main) ? main : [main];
   let state = Object.fromEntries(PANES.map((pane) => [pane, false]));
+  let last = [...PAIR]; // which of the two were on, for 🐞 to bring back
   try {
     const saved = JSON.parse(localStorage.getItem(DEBUG_KEY) || "{}");
     for (const pane of PANES) state[pane] = saved[pane] === true;
+    const kept = PAIR.filter((pane) => saved.pair?.includes?.(pane));
+    if (kept.length) last = kept;
   } catch {
     // storage blocked or unreadable: all off
   }
   const show = () => {
+    if (pair) {
+      const on = PAIR.some((pane) => state[pane]);
+      pair.setAttribute("aria-checked", String(on));
+      menu.setAttribute("aria-pressed", String(on));
+      menu.title = on ? t("Debugging on") : t("Debugging off");
+      menu.setAttribute("aria-label", menu.title);
+      for (const part of menu.querySelectorAll("[data-part]")) part.classList.toggle("is-off", !(part.dataset.part === "all" ? on : state[part.dataset.part]));
+    }
     const any = PANES.some((pane) => state[pane]);
     for (const button of mains) button.setAttribute("aria-pressed", String(any));
     const label = any ? t("Debugging on") : t("Debugging off");
@@ -40,6 +55,10 @@ export function setupDebugSwitches(main, paneButtons, onChange) {
     }
     for (const button of paneButtons) {
       const pane = button.dataset.debug;
+      if (button.getAttribute("role") === "switch") { // in the menu, with its name beside it
+        button.setAttribute("aria-checked", String(state[pane]));
+        continue;
+      }
       button.setAttribute("aria-pressed", String(state[pane]));
       button.title = t(PANE_LABELS[pane]);
       button.setAttribute("aria-label", t(PANE_LABELS[pane]));
@@ -48,8 +67,10 @@ export function setupDebugSwitches(main, paneButtons, onChange) {
   };
   const set = (next) => {
     state = next;
+    const on = PAIR.filter((pane) => state[pane]);
+    if (on.length) last = on;
     try {
-      localStorage.setItem(DEBUG_KEY, JSON.stringify(state));
+      localStorage.setItem(DEBUG_KEY, JSON.stringify({ ...state, pair: last }));
     } catch {
       // storage blocked: the switches reset next time
     }
@@ -61,9 +82,21 @@ export function setupDebugSwitches(main, paneButtons, onChange) {
     const on = !PANES.some((pane) => state[pane]);
     set(Object.fromEntries(PANES.map((pane) => [pane, on])));
   });
+  pair?.addEventListener("click", () => {
+    const on = !PAIR.some((pane) => state[pane]);
+    set({ ...state, ...Object.fromEntries(PAIR.map((pane) => [pane, on && last.includes(pane)])) });
+  });
   for (const button of paneButtons) {
     button.addEventListener("click", () => set({ ...state, [button.dataset.debug]: !state[button.dataset.debug] }));
   }
+  // the menu opens beside its button, inside the window
+  const panel = menu?.popoverTargetElement;
+  panel?.addEventListener("toggle", (event) => {
+    if (event.newState !== "open") return;
+    const at = menu.getBoundingClientRect();
+    panel.style.left = `${Math.max(8, Math.min(at.right + 6, innerWidth - panel.offsetWidth - 8))}px`;
+    panel.style.top = `${Math.max(8, Math.min(at.top, innerHeight - panel.offsetHeight - 8))}px`;
+  });
   show();
   return {
     get: () => state,

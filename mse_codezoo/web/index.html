@@ -104,7 +104,8 @@
                inside: how many levels the list shows of all of them, 12/208 (renderLevelOptions) -->
           <button type="button" id="command-filter" class="command-filter"><span class="filter-sign" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="currentColor"/></svg></span><span id="level-count" class="level-count"></span><span id="command-filter-count" class="command-filter-count"></span></button>
           <select id="level-select" data-i18n-label="Choose a level"></select>
-          <!-- debugging on or off for every pane, just before Run (each pane has its own 🐞 too) -->
+          <!-- a narrow screen, where the panes are tabs: debugging on or off for every pane. Else it
+               is between Blocks and Python (pair-tools) -->
           <button id="debug-run" type="button" class="bug-button run-bug" aria-pressed="false">🐞</button>
           <button id="run" class="primary" type="button">▶ Run</button>
           <button id="step" type="button"><span class="icon" aria-hidden="true">⏭</span> <span data-i18n>Step</span></button>
@@ -160,6 +161,35 @@
       <div id="blockly" class="blockly"></div>
     </section>
 
+    <!-- what belongs to both panes, over the bar between them (layout.js setupPairTools): 🔗 the same
+         place of the program in both (linked.js), and debugging (debug.js): 🐞 on or off, and where -->
+    <div id="pair-tools" class="pair-tools">
+      <button type="button" id="link-panes" class="pane-switch" aria-pressed="true" data-i18n-title="Blocks and Python together: the same line is marked in both, and they scroll together" aria-label="Blocks and Python together: the same line is marked in both, and they scroll together" data-i18n-label="Blocks and Python together: the same line is marked in both, and they scroll together">🔗</button>
+      <!-- its picture says what is on; the switches are in its menu -->
+      <button type="button" id="debug-menu" class="pair-debug" aria-haspopup="dialog" popovertarget="debug-panel" aria-pressed="false">
+        <span class="bug-button" data-part="all" aria-hidden="true">🐞</span>
+        <span class="bug-button" data-part="blocks" aria-hidden="true">🧩</span>
+        <span class="bug-button" data-part="code" aria-hidden="true">🐍</span>
+      </button>
+      <div id="debug-panel" class="voice-panel sound-panel" popover role="dialog" aria-label="Debugging" data-i18n-label="Debugging">
+        <button type="button" role="switch" class="snd-toggle" id="debug-pair" aria-checked="false">
+          <span class="snd-toggle-icon" aria-hidden="true">🐞</span>
+          <span class="snd-toggle-text"><span class="snd-toggle-name" data-i18n>Debugging</span><span class="snd-toggle-hint" data-i18n>both below at once</span></span>
+          <span class="snd-toggle-knob" aria-hidden="true"></span>
+        </button>
+        <div class="pair-line"></div>
+        <button type="button" role="switch" class="snd-toggle pair-bug" data-debug="blocks" aria-checked="false">
+          <span class="snd-toggle-icon" aria-hidden="true">🧩</span>
+          <span class="snd-toggle-text"><span class="snd-toggle-name" data-i18n>Blocks</span><span class="snd-toggle-hint" data-i18n>line numbers on the blocks</span></span>
+          <span class="snd-toggle-knob" aria-hidden="true"></span>
+        </button>
+        <button type="button" role="switch" class="snd-toggle pair-bug" data-debug="code" aria-checked="false">
+          <span class="snd-toggle-icon" aria-hidden="true">🐍</span>
+          <span class="snd-toggle-text"><span class="snd-toggle-name">Python</span><span class="snd-toggle-hint" data-i18n>values beside the code</span></span>
+          <span class="snd-toggle-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
     <div class="splitter vertical" id="split-panes" role="separator" aria-orientation="vertical"
          aria-label="Resize blocks and code" data-i18n-label="Resize blocks and code" tabindex="0"></div>
 
