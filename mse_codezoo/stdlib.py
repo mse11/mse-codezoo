@@ -625,6 +625,13 @@ def _interpreters(runner: Runner) -> dict[str, Any]:
     return {"create": create, "list_all": list_all}
 
 
+# the modules below, which a helper file of the child's can't be called like
+NAMES = frozenset(
+    "math random functools itertools dataclasses typing copy time json string asyncio "
+    "threading concurrent __future__".split()
+)
+
+
 def load(runner: Runner, name: str) -> module | None:
     """The zoo's version of a standard module, or ``None`` if it has none."""
     from mse_codezoo import scheduler

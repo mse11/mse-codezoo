@@ -35,6 +35,10 @@ Phase 3:
     POST /api/profiles/<id>/unlock {code}      -> {card, sticker, new}
     GET  /api/profiles/<id>/habitat            stickers, their places, outfits
     POST /api/profiles/<id>/habitat {placed?, outfit?, look?}
+    GET  /api/profiles/<id>/tricks             "My tricks": {name: {text, animal}}
+    POST /api/profiles/<id>/tricks {name, text, animal, was?}  keep a file (was: its old name);
+                                   {forget: name}              or take it out
+    POST /api/reskin {source, from, to}        -> {source}: with another animal's commands
     POST /api/levels/check {level, solution}   -> {errors}: the editor's "Test" button
 
 Phase 4:
@@ -88,6 +92,7 @@ after three stars on a square of its own (only dance, play, drum, rest and say).
 from __future__ import annotations
 
 import json
+import keyword
 import mimetypes
 import re
 import secrets
@@ -111,6 +116,7 @@ from mse_codezoo import (
     ir,
     media,
     pilot,
+    stdlib,
     versions,
     voice,
 )
@@ -120,6 +126,7 @@ from mse_codezoo.game import (
     level_blocks,
     level_to_json,
     lock_reason,
+    reskin_source,
     run_level,
     run_to_json,
     solution_errors,
@@ -159,6 +166,7 @@ TIME_PATH = re.compile(r"^/api/profiles/(?P<id>p[0-9a-f]{8})/time$")
 PARENT_PATH = re.compile(r"^/api/parent/(?P<action>[a-z-]+)$")
 UNLOCK_PATH = re.compile(r"^/api/profiles/(?P<id>p[0-9a-f]{8})/unlock$")
 HABITAT_PATH = re.compile(r"^/api/profiles/(?P<id>p[0-9a-f]{8})/habitat$")
+TRICKS_PATH = re.compile(r"^/api/profiles/(?P<id>p[0-9a-f]{8})/tricks$")
 PILOT_PATH = re.compile(r"^/api/profiles/(?P<id>p[0-9a-f]{8})/pilot$")
 PICTURE_PATH = re.compile(r"^/api/profiles/(?P<id>p[0-9a-f]{8})/picture$")
 CHECK_PATH = re.compile(r"^/api/profiles/(?P<id>p[0-9a-f]{8})/check$")
@@ -191,6 +199,8 @@ def api_info() -> dict[str, Any]:
             {"version": versions.version_text(v), "readable": versions.readable(v)}
             for v in versions.RELEASES
         ],
+        # what the child's own helper file can't be called
+        "reserved": sorted({*keyword.kwlist, *stdlib.NAMES}),
     }
 
 
@@ -289,11 +299,15 @@ def _watch_list(value: Any) -> list[str]:
     return [item for item in value if isinstance(item, str) and 0 < len(item) <= 60][:5]
 
 
+def _is_file_name(name: str) -> bool:
+    return name.isidentifier() and not keyword.iskeyword(name) and name not in stdlib.NAMES
+
+
 def _modules(body: dict[str, Any]) -> dict[str, str]:
     modules = body.get("modules") or {}
     ok = isinstance(modules, dict) and len(modules) <= MAX_MODULES
     ok = ok and all(
-        isinstance(k, str) and k.isidentifier() and isinstance(v, str) for k, v in modules.items()
+        isinstance(k, str) and _is_file_name(k) and isinstance(v, str) for k, v in modules.items()
     )
     if not ok:
         raise ApiError(HTTPStatus.BAD_REQUEST, "`modules` must map helper names to Python text")
@@ -325,12 +339,18 @@ def api_run(
         else:
             level_id = _text(body, "level")
             level = _find_level(level_id, extra)
+        modules = _modules(body)
+        if taken := sorted(set(modules) & set(level.files)):
+            raise ApiError(
+                HTTPStatus.BAD_REQUEST,
+                t("The level already has a file called {name}.py.", name=taken[0]),
+            )
         run = run_level(
             level,
             source,
             animal=animal,
             variant=variant,
-            modules=_modules(body),
+            modules=modules,
             python=_python(body.get("python")),
             watch=True,
             watch_expressions=_watch_list(body.get("watch")),
@@ -341,17 +361,18 @@ def api_run(
     if body.get("save") and run.result is not None:
         data["savedRun"] = make_run(run, source)
     if isinstance(player, str) and player and "levelData" not in body:
-        data["progress"] = store.record(player, attempt_from_run(run, source))
         levels = _all_levels()
-        # stickers come with a solved run, never right after a failed one (a player who
-        # earned one earlier gets it with their next success)
-        solved = run.check is not None and run.check.solved
-        data["newStickers"] = store.award(player, levels) if solved else []
-        data["suggestion"] = store.suggest(player, level, levels)
-        # pilot (phase 6): the first star's time and hints used; an "after" check when due
-        check = pilot.record_run(store, player, level, solved, body.get("hints"), levels)
-        if check:
-            data["pilotCheck"] = check  # "check" is the goal check of the run
+        with store.lock:
+            data["progress"] = store.record(player, attempt_from_run(run, source))
+            # stickers come with a solved run, never right after a failed one (a player who
+            # earned one earlier gets it with their next success)
+            solved = run.check is not None and run.check.solved
+            data["newStickers"] = store.award(player, levels) if solved else []
+            data["suggestion"] = store.suggest(player, level, levels)
+            # pilot (phase 6): the first star's time and hints used; an "after" check when due
+            check = pilot.record_run(store, player, level, solved, body.get("hints"), levels)
+            if check:
+                data["pilotCheck"] = check  # "check" is the goal check of the run
     return data
 
 
@@ -391,6 +412,24 @@ def api_set_habitat(profile_id: str, body: dict[str, Any], store: ProfileStore) 
     if look is not None and not isinstance(look, dict):
         raise ApiError(HTTPStatus.BAD_REQUEST, "`look` must be an object")
     return store.set_habitat(profile_id, body.get("placed"), outfit, look)
+
+
+def api_tricks(profile_id: str, body: dict[str, Any], store: ProfileStore) -> dict[str, Any]:
+    if "forget" in body:
+        return store.forget_trick(profile_id, _text(body, "forget"))
+    name = _text(body, "name")
+    if not _is_file_name(name):
+        raise ApiError(HTTPStatus.BAD_REQUEST, "`name` can't be a file's name")
+    was = _text(body, "was") if body.get("was") is not None else None
+    return store.keep_trick(profile_id, name, _text(body, "text"), _text(body, "animal"), was=was)
+
+
+def api_reskin(body: dict[str, Any]) -> dict[str, Any]:
+    """A kept file for the animal that plays now: `grab()` is `catch()` for the penguin."""
+    source, old, new = _text(body, "source"), _text(body, "from"), _text(body, "to")
+    if old not in animal_names() or new not in animal_names():
+        raise ApiError(HTTPStatus.BAD_REQUEST, "no such animal")
+    return {"source": reskin_source(source, load_pack(old), load_pack(new))}
 
 
 def api_check_level(body: dict[str, Any]) -> dict[str, Any]:
@@ -686,6 +725,10 @@ def _text(body: dict[str, Any], key: str) -> str:
     return value
 
 
+# requests that read or change the players' files, one at a time (/api/run only for its saving)
+STORE_PATHS = ("/api/profiles", "/api/parent/")
+
+
 def dispatch(
     method: str,
     path: str,
@@ -698,6 +741,20 @@ def dispatch(
 
     ``extra_levels`` are levels that aren't package files (the classroom hub's own).
     """
+    if path.startswith(STORE_PATHS):
+        with store.lock:
+            return _answer(method, path, query, body, store, extra_levels)
+    return _answer(method, path, query, body, store, extra_levels)
+
+
+def _answer(
+    method: str,
+    path: str,
+    query: dict[str, str],
+    body: dict[str, Any],
+    store: ProfileStore,
+    extra_levels: dict[str, Level] | None,
+) -> Any:
     if extras.API.match(path) and not extras.on():
         raise ApiError(HTTPStatus.NOT_FOUND, "no such API")
     if method == "GET":
@@ -715,6 +772,8 @@ def dispatch(
             return api_progress(match["id"], store)
         if match := HABITAT_PATH.match(path):
             return store.habitat(match["id"])
+        if match := TRICKS_PATH.match(path):
+            return store.tricks(match["id"])
         if path == "/api/animals":
             return api_animals()
         if path == "/api/concepts":
@@ -766,6 +825,10 @@ def dispatch(
         return api_unlock(match["id"], body, store)
     if match := HABITAT_PATH.match(path):
         return api_set_habitat(match["id"], body, store)
+    if match := TRICKS_PATH.match(path):
+        return api_tricks(match["id"], body, store)
+    if path == "/api/reskin":
+        return api_reskin(body)
     if match := PICTURE_PATH.match(path):
         return asdict(store.set_picture(match["id"], _text(body, "picture")))
     if match := PILOT_PATH.match(path):

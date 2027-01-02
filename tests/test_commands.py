@@ -60,7 +60,7 @@ def test_a_change_taken_back_is_done_again(result):
     nothing, undone, before, again, after, more = result["redo"]
     assert (nothing, undone, again) == ("There is nothing to redo.", "Undone.", "Done again.")
     assert before == ["step 3"] and after == ["step 3", "turn_left"] and not more
-    assert 'id="redo-blocks"' in (WEB / "index.html").read_text("utf-8")
+    assert 'data-undo="1"' in (WEB / "index.html").read_text("utf-8")
 
 
 def test_only_words_that_make_sense_are_offered(result):

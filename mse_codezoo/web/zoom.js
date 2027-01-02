@@ -144,25 +144,31 @@ export function setupZoom({ area, target = area, place, name, variable = "--zoom
 
 // The Blocks pane: Blockly's own zoom, but from the program's start, as the code beside it:
 // line 1 at the top left, never floating in the middle. In a long program scrolled down, the
-// row at the top stays there.
+// row at the top stays there. `shown()`: the workspaces on the screen now: also a helper
+// file's, alone or beside the program's (filetabs.js). All of them zoom, each from its own start.
 const START = { x: 64, y: 20 }; // pixels: room for the line numbers, and a little air
-export function setupBlocksZoom({ pane, workspace, startScale = 0.8 }) {
-  const fromStart = (change, { keepRow = false } = {}) => {
+export function setupBlocksZoom({ pane, workspace: own, shown = () => [own], startScale = 0.8 }) {
+  const fromStart = (change, { keepRow = false, workspaces = shown() } = {}) => {
+    for (const workspace of workspaces) one(workspace, change, keepRow);
+  };
+  const one = (workspace, change, keepRow) => {
     const row = -workspace.scrollY / workspace.scale; // at the top of the view now
-    change();
+    change(workspace);
     if (!workspace.getTopBlocks(false).length) return workspace.scrollCenter();
     const { left, top, bottom } = workspace.getBlocksBoundingBox();
     const inside = keepRow && row > top && row < bottom;
     workspace.scroll(START.x - left * workspace.scale, inside ? -row * workspace.scale : START.y - top * workspace.scale);
   };
-  const zoom = (direction) => fromStart(() => workspace.zoomCenter(direction), { keepRow: true });
+  const zoom = (direction) => fromStart((workspace) => workspace.zoomCenter(direction), { keepRow: true });
   addButtons(pane.querySelector(".pane-tools"), {
     zoomOut: () => zoom(-1),
     zoomIn: () => zoom(1),
-    fit: () => fromStart(() => workspace.getTopBlocks(false).length && workspace.zoomToFit()),
+    fit: () => fromStart((workspace) => workspace.getTopBlocks(false).length && workspace.zoomToFit()),
     fitLabel: "Fit the blocks in view",
   });
   // the title has its own zoom (all titles together), so it is left to that
   onCtrlWheel(pane, zoom, { capture: true, skip: ".pane-title" });
-  window.addEventListener(RESET, () => fromStart(() => workspace.setScale(startScale)));
+  window.addEventListener(RESET, () => {
+    fromStart((workspace) => workspace.setScale(startScale), { workspaces: new Set([own, ...shown()]) });
+  });
 }

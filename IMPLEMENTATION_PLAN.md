@@ -900,6 +900,30 @@ The levels named their ideas with free tags, and by now 235 levels used 130 of t
 - [x] The buttons for both panes stand over the bar between them (`setupPairTools` in `web/layout.js`): 🔗, and one debug button whose picture shows what is on; its menu has three switches: 🐞 turns debugging off, or on again as it was, 🧩 and 🐍 say where. They replace the 🐞 before Run and in the two titles; the Console keeps its own. With one of the two panes shown, its title has the 🐞; on a phone it stays before Run, for every pane
 - [ ] Not checked: touch
 
+**Several files in Blocks and Python (built Jan 1–2, 2027)**
+
+A level's program can have helper files, and a child can add their own, from module 7 on, where `import` is taught. The engine could run several files since phase 3; the page could only show the level's as text. README has the details.
+
+*Decision: both panes always show the same file.* A choice for each pane would let Blocks show one file and Python another, and 🔗 would have nothing to link. To see two files, a pane is split instead.
+
+*Decision: a level's file is locked, a copy can be changed.* A changed `tricks.py` would be another level, and the original would be gone. ✏️ on it makes `my_tricks.py`, and the program imports from the copy.
+
+*The catch.* "N lines or fewer" would be easy to get around by moving lines to another file. So the parts of the child's own files that the program uses count too (`used_parts` in `goals.py`); the rest of a long file, and the level's own files, are free.
+
+- [x] The name of the file in the titles of Blocks and Python, a button with the list: 🐾 `main.py`, 📚 the level's files, 📄 the child's (`web/filetabs.js`; rows of tabs were tried first and took height). With ◫ there are two names. A file of the level has a view of its own laid over the program's, so the program keeps its blocks and its steps to undo
+- [x] Run and Step follow the animal into the file whose line runs next. The engine says where a step or an error is inside a helper file (`file`, `file_line`), also on the command line ("tricks.py, line 7"); breakpoints and values work there
+- [x] The child's own files: ➕ adds one (at most 5), ⋯ renames it, also in every `from … import`, or deletes it. Each keeps its blocks, steps to undo and breakpoints while another is open (`web/documents.js`, `web/filemenu.js`)
+- [x] 🧰 My tricks: a file kept for the player and added in other levels, at most 10, one file everywhere. It remembers its animal and is rewritten for another one (`reskin_source`). Saved apart from the progress (`tricks/<player>.json`), exported and deleted with the player (`web/tricks.js`)
+- [x] ◫ two files at once in Blocks, in Python or in both: the one being edited and a file of the level, side by side or one under the other
+- [x] ✏️ what can be changed: the blocks and the code, each on or off; blocks that are off can only be looked at. ◫ and ✏️ are buttons with a menu like the one for debugging (`web/pairmenu.js`), and with one pane shown they are in its title
+- [x] ↩️ ↪️ between the panes, for blocks and typed code alike. A step is the whole file as it was, blocks and code together (`web/documents.js`, `tests/js/documents.mjs`), because Blockly knows only the blocks' changes and the browser only the typed ones. They replace Ctrl + Z of both, and the voice command uses them
+- [x] Found on the way and fixed: pressing Step or Run several times before the answer came sent a run for each press, and the server saved the progress several times at once (on Windows some failed, "Failed to fetch"). Now there is one request at a time (`ensureRun` in `web/app.js`), an answer about an older program is dropped, and the server reads and changes the players' files one request at a time (`ProfileStore.lock`)
+- [x] Tests: `tests/test_helper_files.py`, `tests/test_own_files.py`
+- [ ] Not built: two of the child's own files side by side (they share one editor); halves of different sizes; the import block offering the names of files and commands from a list
+- [ ] Not built: the child's own files in the teacher's "Watch", in shared programs, in the victory dance and in game mode, which all take one file
+- [ ] To decide: files that aren't in My tricks are gone when another level is opened or the animal changes, like the program. An error inside a level's file says "fix that line", but the child can only change the call
+- [ ] Not checked: touch, voice commands while a level's file is shown, a classroom hub, the offline build
+
 ## Not yet covered
 
 Eleven topics still need a decision; none blocks phase 0, but each should be settled by the phase shown.

@@ -110,6 +110,12 @@ export function setupDebugSwitches(main, paneButtons, onChange, pair = null, men
 
 const MAX_LINE_TEXT = 48;
 
+// where a step or an error is, in words; "" when it has no line (run_to_json in game.py)
+export function placeText({ file, file_line: fileLine, line }) {
+  if (file) return t("{file}.py, line {line}", { file, line: fileLine });
+  return line ? t("line {line}", { line }) : "";
+}
+
 export class Watch {
   constructor() {
     this.reset();
@@ -121,14 +127,22 @@ export class Watch {
     this.calls = []; // names of the calls running now, outermost first
     this.changed = new Set(); // "g:name" / "l:name" changed by the last step
     this.lines = new Map(); // line -> "fish = 2, i = 1" (the newest time it ran)
+    this.fileLines = new Map(); // the same for each helper file: name -> Map
     this.expressions = new Map(); // a watched expression -> its value now
     this.step = null;
     this.index = 0; // steps played so far
-    this.next = 0; // the line that runs next (0: none, the run ended or broke)
+    this.next = null; // the step that runs next (null: none, the run ended or broke)
   }
 
   get empty() {
     return !this.step;
+  }
+
+  // the values beside the lines of a helper file, or (null) of the program
+  linesOf(file) {
+    if (!file) return this.lines;
+    if (!this.fileLines.has(file)) this.fileLines.set(file, new Map());
+    return this.fileLines.get(file);
   }
 
   // one step, in order; `index` counts the steps played including this one
@@ -162,10 +176,11 @@ export class Watch {
         shown.push(`${name} = ${value}`);
       }
     }
-    if (!step.line || step.error) return;
+    const line = step.file ? step.file_line : step.line;
+    if (!line || step.error) return;
     let text = shown.join(", ");
     if (!text && step.note?.startsWith("-> ")) text = `→ ${step.note.slice(3)}`;
-    if (text) this.lines.set(step.line, text.length > MAX_LINE_TEXT ? `${text.slice(0, MAX_LINE_TEXT - 1)}…` : text);
+    if (text) this.linesOf(step.file).set(line, text.length > MAX_LINE_TEXT ? `${text.slice(0, MAX_LINE_TEXT - 1)}…` : text);
   }
 }
 
@@ -282,13 +297,15 @@ export class WatchBar {
     const step = watch.step;
     const what = step.error ? `⚠ ${step.error}` : step.note || "";
     // the values are what they hold after this line ran; say so, and which line is next
-    const ran = !step.line
+    const place = placeText(step);
+    const ran = !place
       ? what
       : step.error
-        ? t("line {line}: {message}", { line: step.line, message: what })
-        : `${t("line {line} ran", { line: step.line })}${what ? `: ${what}` : ""}`;
+        ? `${place}: ${what}`
+        : `${t("{place} ran", { place })}${what ? `: ${what}` : ""}`;
     this.note.replaceChildren(step.lane && step.lane !== "main" ? `[${step.lane}] ${ran}` : ran);
-    if (watch.next) this.note.append(make("span", { class: "watch-next-line" }, `▶ ${t("next: line {line}", { line: watch.next })}`));
+    const next = watch.next ? placeText(watch.next) : "";
+    if (next) this.note.append(make("span", { class: "watch-next-line" }, `▶ ${t("next: {place}", { place: next })}`));
     this.note.classList.toggle("error", Boolean(step.error));
     const parts = [];
     if (watch.calls.length) {

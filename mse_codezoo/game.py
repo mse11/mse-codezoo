@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +26,9 @@ from mse_codezoo.world import FUN_ACTIONS, TRICKS, Pack, World
 OnStep = Callable[[Step, World, ParseResult], None]
 
 
+Modules = dict[str, str]
+
+
 @dataclass
 class LevelRun:
     level: Level
@@ -38,10 +41,34 @@ class LevelRun:
     animal: str = ""
     version: tuple[int, int] = versions.DEFAULT
     locked: str | None = None  # why the level can't be played here
+    modules: Modules = field(default_factory=dict)  # the helper files it could import
+    _helpers: dict[str, ParseResult] = field(default_factory=dict, repr=False)
 
     def line_of(self, node_id: str | None) -> int | None:
+        """The line in the program itself; None for a statement of a helper file."""
         span = self.parsed.positions.get(node_id or "")
         return span.line if span else None
+
+    def helper(self, name: str) -> ParseResult:
+        """A helper file read, with the ids the interpreter gave it (_parse_module)."""
+        if name not in self._helpers:
+            self._helpers[name] = parse(self.modules[name], self.version, id_prefix=f"{name}:")
+        return self._helpers[name]
+
+    def helper_place(self, node_id: str | None) -> tuple[str, int] | None:
+        """The helper file and the line in it ("tricks", 3); None for the program's own."""
+        name, colon, _ = (node_id or "").partition(":")
+        if not colon or name not in self.modules:
+            return None
+        span = self.helper(name).positions.get(node_id or "")
+        return (name, span.line) if span else None
+
+    def place_json(self, node_id: str | None) -> dict[str, Any]:
+        """``line`` in the program, or ``file`` and ``file_line`` in a helper file."""
+        place = self.helper_place(node_id)
+        if place is None:
+            return {"line": self.line_of(node_id)}
+        return {"line": None, "file": place[0], "file_line": place[1]}
 
     @property
     def error_kind(self) -> str | None:
@@ -50,9 +77,6 @@ class LevelRun:
         if self.result is not None and self.result.error is not None:
             return self.result.error.kind
         return None
-
-
-Modules = dict[str, str]
 
 
 def pick_animal(level: Level, animal: str | None) -> str:
@@ -219,7 +243,8 @@ def run_level(
     run = LevelRun(level, parsed, variant=variant, version=version, locked=locked)
     pack = load_pack(pick_animal(level, animal))
     run.animal = pack.id
-    modules = level_modules(level, modules, pack)
+    own = {name for name in modules or {} if name not in level.files}
+    run.modules = modules = level_modules(level, modules, pack)
     if not parsed.ok or parsed.program is None:
         run.feeling = feeling(
             animal=pack.animal_name(), parsed=False, solved=False, stars=0, error_kind="syntax"
@@ -247,7 +272,16 @@ def run_level(
         )
     run.world = world
     run.result = result
-    run.check = check(goal, level.constraints, parsed.program, result, world, also=also)
+    helpers = {name: run.helper(name).program for name in own}
+    run.check = check(
+        goal,
+        level.constraints,
+        parsed.program,
+        result,
+        world,
+        also=also,
+        own_files={name: program for name, program in helpers.items() if program},
+    )
     run.feeling = feeling(
         animal=pack.animal_name(),
         parsed=True,
@@ -365,17 +399,17 @@ def run_to_json(run: LevelRun) -> dict[str, Any]:
                 "message": error.message,
                 "kind": error.kind,
                 "node_id": error.node_id,
-                "line": run.line_of(error.node_id),
+                **run.place_json(error.node_id),
                 "exception": type(error.exception).__name__ if error.exception else None,
                 "traceback": [
-                    {"function": name, "line": run.line_of(node)} for name, node in error.traceback
+                    {"function": name, **run.place_json(node)} for name, node in error.traceback
                 ],
             }
             if error
             else None
         ),
         "output": run.result.output,
-        "steps": [{**vars(step), "line": run.line_of(step.node_id)} for step in run.result.steps],
+        "steps": [{**vars(step), **run.place_json(step.node_id)} for step in run.result.steps],
         "world": run.world.to_dict(),
         "time": run.result.time,
         "lanes": run.result.lanes,

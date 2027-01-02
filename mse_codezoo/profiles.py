@@ -15,6 +15,7 @@ import os
 import re
 import secrets
 import sys
+import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -115,6 +116,9 @@ MAX_LINES = 150
 MAX_POINTS = 6000  # of all lines of one drawing
 MAX_DABS = 2500  # of all lines on the animal itself (web/bodypaint.js), 7 numbers each
 MAX_HABITAT = 100
+MAX_TRICKS = 10  # files in "My tricks"
+MAX_TRICK = 8000  # characters in one of them
+TRICK_NAME = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
 PRACTICE_AFTER = 3  # failed tries on one level before a practice level is suggested
 
 
@@ -187,6 +191,18 @@ class Attempt:
 
 def _hash_pin(pin: str, salt: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", pin.encode(), bytes.fromhex(salt), PBKDF2_ROUNDS).hex()
+
+
+def _clean_trick(name: Any, trick: Any) -> dict[str, str] | None:
+    """A file of "My tricks" as it is kept, or None when something in it is wrong."""
+    from mse_codezoo.levels import animal_names  # here: levels are read only when they are needed
+
+    if not isinstance(name, str) or not TRICK_NAME.match(name) or not isinstance(trick, dict):
+        return None
+    text, animal = trick.get("text"), trick.get("animal")
+    if not isinstance(text, str) or len(text) > MAX_TRICK or animal not in animal_names():
+        return None
+    return {"text": text, "animal": animal}
 
 
 def _clean_look(animal: Any, look: Any, stickers: int) -> dict[str, Any] | None:
@@ -281,6 +297,9 @@ class ProfileStore:
     def __init__(self, root: Path | None = None, pictures: tuple[str, ...] = PICTURES) -> None:
         self.root = Path(root) if root is not None else default_home()
         self.pictures = pictures  # a class has more pictures than a family (see classes.py)
+        # the web server answers several requests at once: each holds this while it reads and
+        # changes the files (server.py), or one would lose or block what another one saves
+        self.lock = threading.RLock()
 
     # --- files -----------------------------------------------------------------
 
@@ -384,6 +403,7 @@ class ProfileStore:
         profile = self.find(ref)
         self._save_profiles([p for p in self.profiles() if p.id != profile.id])
         self._progress_path(profile.id).unlink(missing_ok=True)
+        self._tricks_path(profile.id).unlink(missing_ok=True)
         return profile
 
     # --- progress --------------------------------------------------------------
@@ -448,6 +468,7 @@ class ProfileStore:
             "version": 1,
             "profile": asdict(profile),
             "progress": self.progress(profile.id),
+            "tricks": self.tricks(profile.id),
         }
 
     def import_(self, data: dict[str, Any]) -> Profile:
@@ -484,7 +505,52 @@ class ProfileStore:
             if (look := _clean_look(animal, wanted, count)) is not None
         }
         self._save_progress(profile.id, clean)
+        tricks = data.get("tricks")
+        kept = {
+            name: trick
+            for name, wanted in (tricks.items() if isinstance(tricks, dict) else ())
+            if (trick := _clean_trick(name, wanted)) is not None
+        }
+        if kept:
+            self._write(self._tricks_path(profile.id), dict(list(kept.items())[:MAX_TRICKS]))
         return profile
+
+    # --- "My tricks": helper files kept for every level ------------------------------
+    # In a file of their own, apart from the progress: they are saved while the child types,
+    # which may be just when a run is recorded.
+
+    def _tricks_path(self, profile_id: str) -> Path:
+        return self._progress_path(profile_id).parent.parent / "tricks" / f"{profile_id}.json"
+
+    def tricks(self, ref: str) -> dict[str, dict[str, str]]:
+        """{name: {"text", "animal"}}; the animal is the one whose commands the text uses."""
+        return self._read(self._tricks_path(self.find(ref).id), {})
+
+    def keep_trick(
+        self, ref: str, name: str, text: str, animal: str, *, was: str | None = None
+    ) -> dict[str, dict[str, str]]:
+        """Keep a file, or its new text; ``was``: the name it had until now."""
+        profile = self.find(ref)
+        tricks = self.tricks(profile.id)
+        if was is not None and was != name:
+            if name in tricks:
+                raise ProfileError(t("My tricks already has {name}.py.", name=name))
+            tricks = {name if key == was else key: value for key, value in tricks.items()}
+        trick = _clean_trick(name, {"text": text, "animal": animal})
+        if trick is None:
+            raise ProfileError(t("This file can't be kept in My tricks."))
+        tricks[name] = trick
+        if len(tricks) > MAX_TRICKS:
+            raise ProfileError(t("My tricks is full ({n} files). Delete one first.", n=MAX_TRICKS))
+        self._write(self._tricks_path(profile.id), tricks)
+        return tricks
+
+    def forget_trick(self, ref: str, name: str) -> dict[str, dict[str, str]]:
+        profile = self.find(ref)
+        tricks = self.tricks(profile.id)
+        if tricks.pop(name, None) is not None:
+            self._write(self._tricks_path(profile.id), tricks)
+        return tricks
 
     # --- stickers, habitat, outfit -------------------------------------------------
 

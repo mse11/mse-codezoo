@@ -187,7 +187,7 @@ export const api = {
   print: (program) => call("POST", "/api/print", { program }),
   run: (level, source, profile, variant = 0, extra = {}) =>
     call("POST", "/api/run", { level, source, profile, variant, save: true, ...extra }),
-  runLevelData: (levelData, source, variant = 0) => call("POST", "/api/run", { levelData, source, variant }),
+  runLevelData: (levelData, source, variant = 0, modules = {}) => call("POST", "/api/run", { levelData, source, variant, modules }),
   checkLevel: (level, solution) => call("POST", "/api/levels/check", { level, solution }),
   previewLevel: (level, animal) => call("POST", "/api/levels/preview", { level, animal }),
   story: (run) => call("POST", "/api/story", { run }),
@@ -220,6 +220,10 @@ export const api = {
   addTime: (id, seconds) => call("POST", `/api/profiles/${id}/time`, { seconds }),
   parent: (action, body = {}) => call("POST", `/api/parent/${action}`, body),
   unlock: (id, code) => call("POST", `/api/profiles/${id}/unlock`, { code }),
+  // "My tricks" (tricks.js): {name, text, animal, was?} keeps a file, {forget: name} takes it out
+  tricks: (id) => call("GET", `/api/profiles/${id}/tricks`),
+  changeTricks: (id, body) => call("POST", `/api/profiles/${id}/tricks`, body),
+  reskin: (source, from, to) => call("POST", "/api/reskin", { source, from, to }),
   habitat: (id) => call("GET", `/api/profiles/${id}/habitat`),
   setHabitat: (id, body) => call("POST", `/api/profiles/${id}/habitat`, body),
 

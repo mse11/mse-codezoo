@@ -17,6 +17,7 @@ For each class, in `<CodeZoo folder>/classes/<class id>/` on the teacher's compu
 | Class name, type (workshop or class), settings, today's levels | To run the class |
 | Each player's picture and name (a first name, or the picture's animal name) | To let the child find themselves again |
 | Per level: stars, solved or not, number of tries, the best program, the date last played, kinds of mistakes (for example "loops that never stop") | Progress, the teacher's "who is stuck" view and the concept report |
+| The helper files a child keeps in "My tricks" (at most 10) | To use them in other levels; they are deleted with the player |
 | Minutes played per day | Shown to the teacher as "minutes today" |
 | Programs and levels children shared, with the sharer's picture and name, and whether the teacher approved them | Sharing inside the class |
 | The class's own levels | Levels the teacher added |

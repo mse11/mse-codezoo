@@ -12,7 +12,9 @@ import { MODE_AREAS, setupCommandBar } from "./commandbar.js";
 import { BREED_KEY, breedOf, setBreedPlayer, setupBreedSelect } from "./breeds.js";
 import { Classroom } from "./classroom.js";
 import { CodeView } from "./code.js";
-import { setupDebugSwitches, Watch, WatchBar } from "./debug.js";
+import { createDocuments } from "./documents.js";
+import { placeText, setupDebugSwitches, Watch, WatchBar } from "./debug.js";
+import { setupFileTabs } from "./filetabs.js";
 import { Gallery } from "./gallery.js";
 import { fillIcons, icon } from "./icons.js";
 import { deviceLang, fillLangSelect, initialLang, lang, setLang, t, translatePage, urlLang } from "./i18n.js";
@@ -22,6 +24,7 @@ import { createNumbers, nativeListOpen } from "./numbers.js";
 import { linkPanes } from "./linked.js";
 import { setupPairTools, setupPaneToggles, setupSplitters } from "./layout.js";
 import { drawLight, lockLook, openLook, reducedMotion, setupStageButton, setupThemeButton } from "./look.js";
+import { setupPair } from "./pairmenu.js";
 import { Pilot } from "./pilot.js";
 import { Players } from "./players.js";
 import { roomOn } from "./bodypaint.js";
@@ -37,6 +40,7 @@ import { Fun, setupAnimalVoiceButton, setupSoundButton, sfx, victoryDance } from
 import { setupRecordingPill } from "./anim-export.js";
 import { Stage, animalOptions } from "./stage.js";
 import { keepPageZoom, resetAllZoom, setupBlocksZoom, setupZoom } from "./zoom.js";
+import { createTricks } from "./tricks.js";
 import { taskHow, taskIcon, taskName } from "./tasks.js";
 import { setupLevelMenu } from "./levelmenu.js";
 
@@ -65,8 +69,13 @@ const state = {
   commandPicks: new Set(), // the level list shows only levels using these blocks (renderCommandFilter)
   commandMode: "and", // ... all of them ("and") or any of them ("or")
   variant: 0, // which world of the level is on the stage
-  text: "",
-  sourceMap: {}, // statement id -> {line, ...} in the current text
+  // the program's text; the files beside it are in `docs` (documents.js)
+  get text() {
+    return docs.program.text;
+  },
+  set text(text) {
+    docs.program.text = text;
+  },
   run: null, // last run result from the engine
   lastRun: null, // {level, text, summary} of the last run, for the teacher's "Watch" (screenNow)
   stepIndex: 0,
@@ -79,6 +88,7 @@ const state = {
   animals: [], // every animal pack
   animal: null, // the animal chosen for core levels (null: the level's own)
   stack: [], // the call stack while a run plays: one burrow per function call
+  edit: { blocks: true, code: false }, // ✏️: what can be changed (the blocks; "let me type")
   cub: false, // Cub mode (ages 6-8, phase 7): the player's setting, from their progress
   cubForAll: false, // `codezoo serve --cub`: the guest plays Cub mode too (from /api/info)
   watchExpressions: [], // what the child watches in the debugger ("a * 2"), sent with each run
@@ -140,7 +150,12 @@ function renderWatch() {
   const on = debugSwitches.get();
   $("watch").hidden = !on.console;
   if (!$("watch").hidden) watchBar.render(watch, total, state.over, state.watchExpressions);
-  code.setValues(on.code ? watch.lines : new Map(), watch.step?.line || 0);
+  const step = watch.step;
+  // the file being edited, and the level's file when it is shown (also beside it)
+  for (const { name, code: view } of [{ name: docs.active.name, code }, files.code].filter(Boolean)) {
+    const now = step && (step.file || null) === name ? step.file_line || step.line || 0 : 0;
+    view.setValues(on.code ? watch.linesOf(name) : new Map(), now);
+  }
 }
 
 let unprinted = false; // the blocks changed and their code, with the line numbers, isn't here yet
@@ -246,7 +261,8 @@ const commandBar = setupCommandBar({
       const place = this.numbers.place();
       if (place) return scrollIn([place, ...place.querySelectorAll("*")], x, y);
       linked.lead("blocks");
-      return blocks.scroll(x, y) || scrollIn([$("code"), document.querySelector(".code"), $("console"), document.querySelector(".stage-head"), document.scrollingElement], x, y);
+      const { blocks: seen, textarea } = files.view || { blocks, textarea: $("code") };
+      return seen.scroll(x, y) || scrollIn([textarea, document.querySelector(".code"), $("console"), document.querySelector(".stage-head"), document.scrollingElement], x, y);
     },
     hasLevel: (by) => Boolean(levelBeside(by)),
     level(by) {
@@ -279,24 +295,122 @@ blocks.onLoad(() => {
 });
 blocks.onTap((block) => speak(describeBlock(block)));
 // 🔗: the same place of the program in Blocks and Python
-const linked = linkPanes({
-  button: $("link-panes"),
+const link = (view) =>
+  linkPanes({
+    button: $("link-panes"),
+    blocks: view.blocks,
+    code: view.code,
+    places: { blocks: document.querySelector(".blocks-pane"), code: document.querySelector(".code-pane") },
+    busy: () => state.playing,
+    off: () => state.cub,
+  });
+const linked = link({ blocks, code });
+// the program and the child's own helper files: one is open to edit (documents.js)
+const docs = createDocuments({
   blocks,
   code,
-  places: { blocks: document.querySelector(".blocks-pane"), code: document.querySelector(".code-pane") },
-  busy: () => state.playing,
-  off: () => state.cub,
+  names: () => state.level.pack.actions,
+  settle: settleEdits,
+  retype(text) {
+    code.setText(text);
+    codeChanged(text);
+  },
+  changed: (doc) => saveTrick(doc),
 });
+// 🧰 the files the player keeps for every level (tricks.js)
+const tricks = createTricks({ onChange: () => files.draw() });
+function saveTrick(doc) {
+  if (doc.trick) tricks.changed(doc.name, doc.text, state.level.pack.id);
+}
+// the files' names in the panes' titles, with the level's helper files (filetabs.js)
+const files = setupFileTabs({
+  places: { blocks: document.querySelector(".blocks-pane .file-picks"), code: document.querySelector(".code-pane .file-picks") },
+  panes: $("panes"),
+  blocksPlace: $("blockly"),
+  codePlace: document.querySelector(".code"),
+  link,
+  onLineTap: (line, view) => blockTapped(view, view.blockAt(line)),
+  onShow() {
+    showDiagnostics(docs.active.diagnostics);
+    showPairs();
+    showUndo();
+    renderTints();
+    showMark();
+    renderWatch();
+  },
+  docs,
+  tricks,
+  animal: () => state.level.pack.id,
+  parse: (text) => api.parse(text),
+  // a file added, renamed or deleted: the run was another program's
+  onChange: () => invalidateRun({ keepPlace: true }),
+  onCopy: () => setEdit({ blocks: true, code: true }),
+});
+// a block of the program picked (by voice, in the gallery): the program is shown
+blocks.onSelect((id) => id && !state.playing && files.leaveHelper());
 // −, + and reset for each part of the page, and Ctrl + wheel over it (zoom.js)
-blocks.setupUndo($("undo-blocks"), $("redo-blocks"));
-setupBlocksZoom({ pane: document.querySelector(".blocks-pane"), workspace: blocks.workspace });
+// ↩️ ↪️ the last change to the file being edited, whether made with blocks or typed (documents.js):
+// the buttons between the panes (or in the title of one alone), Ctrl + Z and the voice command
+const undoButtons = [...document.querySelectorAll("[data-undo]")];
+function showUndo() {
+  const seen = !files.view || Object.values(files.split).some(Boolean); // not under a level's file
+  for (const button of undoButtons) button.disabled = !seen || !(button.dataset.undo === "-1" ? docs.canUndo() : docs.canRedo());
+}
+function stepNow(by) {
+  if (!docs.step(by)) return false;
+  files.leaveHelper();
+  const doc = docs.active;
+  unprinted = false;
+  saveTrick(doc);
+  linked.clear();
+  renderTints();
+  showDiagnostics(doc.diagnostics);
+  invalidateRun({ keepPlace: true });
+  showUndo();
+  return true;
+}
+const editing = () => docs.active.reading || timers.print !== undefined || timers.parse !== undefined;
+let stepping = Promise.resolve(); // one after another, each after what was just changed is read
+function stepSoon(by) {
+  Blockly.hideChaff(); // a number being typed is finished first
+  stepping = stepping.then(async () => {
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    await pause(20); // Blockly tells changes a moment later
+    settleEdits();
+    for (let i = 0; docs.active.reading && i < 100; i++) await pause(30);
+    stepNow(by);
+  });
+}
+for (const button of undoButtons) button.addEventListener("click", () => stepSoon(Number(button.dataset.undo)));
+document.addEventListener(
+  "keydown",
+  (event) => {
+    const key = event.key.toLowerCase();
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || (key !== "z" && key !== "y")) return;
+    if (!event.target.closest?.(".blocks-pane, .code-pane") || event.target.matches("input")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation(); // not Blockly's or the browser's own, which know one of the two
+    stepSoon(key === "y" || event.shiftKey ? 1 : -1);
+  },
+  true,
+);
+const stepByVoice = (by) => {
+  if (!editing()) return stepNow(by);
+  stepSoon(by);
+  return true;
+};
+blocks.history = { undo: () => stepByVoice(-1), redo: () => stepByVoice(1) };
+setupBlocksZoom({ pane: document.querySelector(".blocks-pane"), workspace: blocks.workspace, shown: () => files.blocks(blocks).map((view) => view.workspace) });
 for (const [selector, name] of [[".code-pane", "code"], [".console-pane", "console"]]) {
   const pane = document.querySelector(selector);
   setupZoom({
     area: pane,
     place: pane.querySelector(".pane-tools"),
     name,
-    onChange: () => code.resized(),
+    onChange: () => {
+      code.resized();
+      files.resize();
+    },
   });
 }
 // the whole stage pane, so the stage can't shrink out from under the mouse; the goal
@@ -397,10 +511,24 @@ const pilotUI = new Pilot({ getPlayer: () => state.player });
 const timers = {};
 function debounce(key, ms, fn) {
   clearTimeout(timers[key]);
-  timers[key] = setTimeout(fn, ms);
+  timers[key] = setTimeout(() => {
+    delete timers[key];
+    fn();
+  }, ms);
 }
 
-let sequence = 0; // ignore answers to requests that a newer edit has replaced
+// an edit still waiting for its moment is read now, as the open file's
+function settleEdits() {
+  for (const [key, read] of [["print", blocksChanged], ["parse", () => codeChanged(code.text)]]) {
+    if (timers[key] === undefined) continue;
+    dropEdit(key);
+    read();
+  }
+}
+function dropEdit(key) {
+  clearTimeout(timers[key]);
+  delete timers[key];
+}
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -512,7 +640,7 @@ function startLine() {
 // line, as in an IDE: the program starts there, one line after another. Not while the
 // animal is part-way (Continue after a change) or once a run has started.
 function showStart() {
-  if (state.run || state.resume || state.playing) return;
+  if (state.run || state.resume || state.playing || files.shown) return;
   const on = debugSwitches.get();
   const line = Object.values(on).some(Boolean) ? startLine() : 0;
   code.highlight(line, "run", { show: !code.typing }); // never away from the cursor
@@ -520,7 +648,7 @@ function showStart() {
 }
 
 function blockAtLine(line) {
-  for (const [id, span] of Object.entries(state.sourceMap)) {
+  for (const [id, span] of Object.entries(docs.active.sourceMap)) {
     if (span.line === line && blocks.workspace.getBlockById(id)) return id;
   }
   return null;
@@ -533,37 +661,64 @@ const currentGoal = () => state.level.goals?.[state.variant] || state.level.goal
 // --- sync --------------------------------------------------------------------------
 
 async function blocksChanged() {
-  const mine = ++sequence;
+  files.leaveHelper(); // changed by voice or from the gallery while the level's file was shown
+  if (!state.edit.blocks) setEdit({ ...state.edit, blocks: true }); // asked for by voice or in the gallery
+  const doc = docs.active;
+  const mine = ++doc.edits;
+  doc.reading = true;
   const program = blocks.toProgram(state.level.pack.actions);
   try {
     const printed = await api.print(program);
-    if (mine !== sequence) return;
-    state.text = printed.text;
-    state.sourceMap = printed.sourceMap;
-    code.setText(printed.text);
-    renderTints();
-    linked.picked();
-    showDiagnostics([]);
+    if (mine !== doc.edits || !docs.alive(doc)) return;
+    doc.text = printed.text;
+    saveTrick(doc);
+    doc.sourceMap = printed.sourceMap;
+    doc.diagnostics = [];
+    if (doc === docs.active) {
+      code.setText(printed.text);
+      renderTints();
+      linked.picked();
+      showDiagnostics([]);
+      docs.commit({ moved: true });
+      showUndo();
+    }
     invalidateRun({ keepPlace: true });
   } catch (error) {
     showDiagnostics([{ line: 0, severity: "error", message: error.message }]);
     pilotUI.error(); // blocks that couldn't become code: a sync problem for the pilot metrics
   } finally {
-    if (mine === sequence) unprinted = false;
+    if (mine === doc.edits) unprinted = doc.reading = false;
   }
 }
 
 async function codeChanged(text) {
-  const mine = ++sequence;
+  const doc = docs.active;
+  const mine = ++doc.edits;
+  doc.reading = true;
   linked.clear(); // its lines may move
-  state.text = text;
+  doc.text = text;
+  saveTrick(doc);
   invalidateRun({ keepPlace: true });
-  const parsed = await api.parse(text);
-  if (mine !== sequence) return;
-  showDiagnostics(parsed.diagnostics);
-  if (!parsed.ok) return; // keep the last good blocks; the error is listed under the code
-  state.sourceMap = parsed.positions;
+  const parsed = await api.parse(text).finally(() => {
+    if (mine === doc.edits) doc.reading = false;
+  });
+  if (mine !== doc.edits || !docs.alive(doc)) return;
+  doc.diagnostics = parsed.diagnostics;
+  if (doc === docs.active) showDiagnostics(parsed.diagnostics);
+  if (!parsed.ok) {
+    // keep the last good blocks; the error is listed under the code
+    if (doc === docs.active) docs.commit();
+    showUndo();
+    return;
+  }
+  doc.sourceMap = parsed.positions;
+  if (doc !== docs.active) {
+    doc.parsed = parsed; // another file was opened meanwhile: its blocks are made when it opens
+    return;
+  }
   blocks.load(parsed.program, state.level.pack.actions, text, parsed.positions);
+  docs.commit();
+  showUndo();
   renderTints();
   showStart();
   if (code.typing) linked.typed(); // the blocks are drawn again: back to the cursor's
@@ -571,11 +726,14 @@ async function codeChanged(text) {
 
 async function loadProgram(text) {
   state.tinted = new Set(); // a new program: nothing glows as "new"
+  files.show(null);
   linked.clear();
   if (!text) {
     code.setText("");
-    state.sourceMap = {};
+    docs.program.sourceMap = {};
     blocks.load({ type: "Program", id: "program", body: [] }, state.level.pack.actions, "", {});
+    docs.begin();
+    showUndo();
     renderTints();
     return;
   }
@@ -583,10 +741,13 @@ async function loadProgram(text) {
   state.text = text;
   code.setText(text);
   if (parsed.ok) {
-    state.sourceMap = parsed.positions;
+    docs.program.sourceMap = parsed.positions;
     blocks.load(parsed.program, state.level.pack.actions, text, parsed.positions);
   }
   renderTints();
+  docs.program.diagnostics = parsed.diagnostics;
+  docs.begin();
+  showUndo();
   showDiagnostics(parsed.diagnostics);
   showStart();
 }
@@ -597,15 +758,17 @@ async function loadProgram(text) {
 
 function renderTints() {
   // every block shows its code line, for finding one in the other (blocks.js stepMarks)
-  blocks.setLines(Object.fromEntries(Object.entries(state.sourceMap).filter(([, span]) => span?.line).map(([id, span]) => [id, span.line])));
+  blocks.setLines(Object.fromEntries(Object.entries(docs.active.sourceMap).filter(([, span]) => span?.line).map(([id, span]) => [id, span.line])));
   code.setTints([]);
 }
 // a tap on a code line: its block wiggles and is read aloud
 function lineTapped(line) {
-  const id = blockAtLine(line);
+  blockTapped(blocks, blockAtLine(line));
+}
+function blockTapped(view, id) {
   if (!id) return;
-  blocks.wiggle(id);
-  const block = blocks.workspace.getBlockById(id);
+  view.wiggle(id);
+  const block = view.workspace.getBlockById(id);
   if (block) speak(describeBlock(block));
 }
 
@@ -699,6 +862,11 @@ function playerAnimal(profile) {
 }
 
 async function playerChosen(profile) {
+  // the files open now stay, but are not the new player's tricks
+  if (profile?.id !== state.player?.id) {
+    for (const name of docs.names()) docs.get(name).trick = false;
+    tricks.load(profile?.id);
+  }
   state.player = profile;
   setBreedPlayer(profile?.id);
   const animal = playerAnimal(profile);
@@ -1087,12 +1255,10 @@ function renderAnimals() {
 }
 
 function renderFiles() {
-  const files = Object.entries(state.level.files || {});
-  $("files").replaceChildren(
-    ...files.map(([name, text]) =>
-      el("details", {}, el("summary", {}, t("Helper file {name}.py (import it)", { name })), el("pre", {}, text)),
-    ),
-  );
+  const level = state.level;
+  // files of their own from module 7, where `import` is taught
+  const canAdd = !level.cub && (level.blockSets?.soFar || level.unlockedBlocks || []).includes("import");
+  files.setLevel(level.files, level.pack.actions, { canAdd });
 }
 
 async function loadLevel(id) {
@@ -1141,8 +1307,8 @@ async function showLevel(level) {
   state.askGuess = ""; // the debugger question's guess (renderAsk)
   code.setBreakpoints([]); // a new level starts without breakpoints
   state.askDone = false;
-  state.text = "";
-  state.sourceMap = {};
+  for (const key of ["print", "parse"]) dropEdit(key);
+  docs.reset();
   invalidateRun();
 
   renderGoal();
@@ -1155,7 +1321,7 @@ async function showLevel(level) {
   showOutfit();
   showDiagnostics([]);
   const typing = level.mode === "both_editable" || level.mode === "code_first";
-  setTyping(typing);
+  setEdit({ blocks: true, code: typing });
   if (level.debug && !state.cub) debugSwitches.turnAllOn(); // a level about the debugger (m01-l07b)
   blocks.setPalette(paletteOf(level));
   await loadProgram(level.starter);
@@ -1307,6 +1473,19 @@ function printToConsole(text, glow, error = false) {
   if (glow) setTimeout(() => piece.classList.remove("fresh"), 50);
 }
 
+// where an error stopped the run, before its message: "Line 3: ", or "tricks.py, line 3: "
+function errorPlace(error) {
+  if (error.file) return `${placeText(error)}: `;
+  return error.line ? t("Line {line}: ", { line: error.line }) : "";
+}
+// one call of a traceback
+function frameText(frame) {
+  if (frame.function !== "<program>") {
+    return frame.file ? t("{place}, in {function}()", { place: placeText(frame), function: frame.function }) : t("line {line}, in {function}()", frame);
+  }
+  return frame.file ? placeText(frame) : t("line {line}, in the program", frame);
+}
+
 // An error that stopped the run, like Python prints it: where it happened (from the outside
 // in), then the line and what went wrong. A program Python can't read shows its first
 // problem. In red, after what was printed before it.
@@ -1318,10 +1497,10 @@ function problemsToConsole(run) {
     if (trace.length > 1) {
       lines.push(t("Where it happened, from the outside in:"));
       for (const frame of trace.slice(-8)) {
-        lines.push(`  ${frame.function === "<program>" ? t("line {line}, in the program", frame) : t("line {line}, in {function}()", frame)}`);
+        lines.push(`  ${frameText(frame)}`);
       }
     }
-    lines.push((error.line ? t("Line {line}: ", { line: error.line }) : "") + error.message);
+    lines.push(errorPlace(error) + error.message);
   } else {
     const problem = (run.diagnostics || []).find((d) => d.severity === "error");
     if (problem) lines.push(t("line {line}: {message}", problem));
@@ -1346,6 +1525,8 @@ function invalidateRun({ keepPlace = false } = {}) {
   else if (state.run?.steps && state.stepIndex > 0) state.resume = state.run.steps.slice(0, state.stepIndex);
   stopPlayback();
   state.run = null;
+  asking = null; // an answer still on its way is about the old program
+  state.mark = null;
   state.stepIndex = 0;
   renderLanes(null);
   $("result").replaceChildren();
@@ -1627,6 +1808,7 @@ async function seek(index, { stageAsIs = false } = {}) {
   if (state.askAnswer) state.askAnswer.textContent = "";
   code.highlight(0);
   blocks.highlight(null);
+  state.mark = null;
   const saved = stage.duration;
   stage.duration = 0;
   state.seeking = true;
@@ -1641,19 +1823,40 @@ async function seek(index, { stageAsIs = false } = {}) {
   updateButtons();
 }
 
-async function ensureRun() {
-  if (state.run) return state.run;
+// The run of the program as it is now; null when the program changed before the answer came.
+// Run and Step pressed again meanwhile wait for the same answer: one request, not one for each.
+let asking = null;
+function ensureRun() {
+  if (!asking) {
+    if (state.run) return state.run;
+    const mine = {};
+    mine.answer = askRun(mine).finally(() => {
+      if (asking === mine) asking = null;
+    });
+    asking = mine;
+  }
+  return asking.answer;
+}
+
+async function askRun(mine) {
+  const level = state.level.id;
   const resume = state.resume;
   if (!resume) stage.reset();
   const result = state.shared
-    ? await api.runLevelData(state.shared, state.text, state.variant)
-    : await api.run(state.level.id, state.text, state.player?.id, state.variant, { animal: state.level.pack.id, hints: state.hintsShown, watch: state.watchExpressions });
+    ? await api.runLevelData(state.shared, state.text, state.variant, docs.modules())
+    : await api.run(state.level.id, state.text, state.player?.id, state.variant, { animal: state.level.pack.id, hints: state.hintsShown, watch: state.watchExpressions, modules: docs.modules() });
+  if (asking !== mine) {
+    if (result.progress) state.progress[level] = result.progress; // it was saved all the same
+    return null;
+  }
   state.run = result;
   state.lastRun = { level: state.level.id, text: state.text, summary: runSummary(result) };
   classroom.screenChanged(screenNow);
   state.stepIndex = 0;
   renderLanes(result);
-  showDiagnostics(result.diagnostics || []);
+  docs.program.diagnostics = result.diagnostics || [];
+  if (!result.steps) files.show(null); // the program can't be read: the problem is there
+  if (!files.shown) showDiagnostics(docs.program.diagnostics);
   if (result.progress) {
     state.medalBefore = medalOf(state.progress[state.level.id]);
     state.progress[state.level.id] = result.progress;
@@ -1671,9 +1874,32 @@ async function ensureRun() {
     if (done === resume.length) await seek(done, { stageAsIs: true });
     else if (done) await seek(done);
     else stage.reset();
+    if (asking !== mine) return null;
     state.resume = null; // only now: until here the button still says "▶ Continue"
   }
   return result;
+}
+
+// ▶ where a step is: on its line and its block, in the program or (its tab opens) in a helper file
+function markPlace(step, kind, { ended = false } = {}) {
+  const file = files.has(step?.file) ? step.file : null;
+  state.mark = { file, line: (file ? step.file_line : step?.line) || 0, kind, ended };
+  if (file === files.shown) showMark();
+  else files.show(file); // and its mark (onShow)
+}
+
+// the mark of the file shown now: where the run is, if it is in this one
+function showMark() {
+  const { line, kind, ended } = state.mark?.file === files.shown ? state.mark : { line: 0, kind: "run", ended: false };
+  if (files.view) {
+    code.highlight(0); // both may be on the screen, ▶ is in one
+    blocks.highlight(null);
+    return files.highlight(line, kind);
+  }
+  files.clearMark();
+  code.highlight(line, kind);
+  blocks.highlight(ended ? END_OF_PROGRAM : line ? blockAtLine(line) : null, kind);
+  if (!state.mark) showStart();
 }
 
 async function playStep(step, index) {
@@ -1683,12 +1909,10 @@ async function playStep(step, index) {
   const kind = step.error ? "error" : "run";
   const steps = state.run?.steps || [];
   const ended = !step.error && index >= steps.length;
-  const next = step.error ? 0 : ended ? endLine() : steps[index]?.line || 0;
-  const marked = step.error ? step.line : next;
-  code.highlight(marked, kind);
-  blocks.highlight(ended ? END_OF_PROGRAM : marked ? blockAtLine(marked) : null, kind);
+  const next = step.error || ended ? null : steps[index];
+  markPlace(ended ? { line: endLine() } : next || step, kind, { ended });
   watch.apply(step, index);
-  watch.next = ended ? 0 : next;
+  watch.next = next;
   checkAsk(step);
   if (!state.seeking) renderWatch();
   for (const event of step.events) {
@@ -1707,17 +1931,21 @@ async function playStep(step, index) {
   }
 }
 
+let presses = 0; // pressed again before the run is here: the last press counts
 async function play({ single = false } = {}) {
   if (state.over) return players.showGoodbye(state.level?.pack);
+  const press = ++presses;
   let run;
   try {
     run = await ensureRun();
   } catch (error) {
+    if (press !== presses) return;
     // e.g. the teacher paused the class, or picked other levels for today
     $("result").replaceChildren(el("div", { class: "message err" }, error.message));
     if (error.status !== 423 && error.status !== 403) pilotUI.error();
     return;
   }
+  if (!run || press !== presses) return;
   if (!run.steps) {
     showResult(run);
     problemsToConsole(run);
@@ -1727,6 +1955,7 @@ async function play({ single = false } = {}) {
   if (state.stepIndex === 0) fun.runStarted();
   state.playing = !single;
   linked.clear(); // ▶ marks the lines now
+  files.clearLink();
   updateButtons();
   while (state.stepIndex < run.steps.length) {
     // steps of different lanes at the same tick happen together: play them together
@@ -1746,7 +1975,7 @@ async function play({ single = false } = {}) {
     if (single) break;
     // a breakpoint (a red dot on a line number): pause before that line runs
     const upcoming = run.steps[state.stepIndex];
-    if (upcoming && code.breakpoints.has(upcoming.line)) {
+    if (upcoming && (files.hasBreakpoint(upcoming.file, upcoming.file_line) || docs.hasBreakpoint(upcoming.file, upcoming.file_line || upcoming.line))) {
       state.playing = false;
       updateButtons();
       return;
@@ -1873,7 +2102,7 @@ function showResult(run) {
     parts.push(el("div", { class: "message err" }, t("Python can't read this program yet. Look under the code.")));
   } else {
     const earned = run.check.stars.filter((s) => s.earned).length;
-    const prefix = run.error && run.error.line ? t("Line {line}: ", { line: run.error.line }) : "";
+    const prefix = run.error ? errorPlace(run.error) : "";
     parts.push(
       el("div", { class: "stars", "aria-label": t("{n} of 3 stars", { n: earned }) }, "★".repeat(earned) + "☆".repeat(3 - earned)),
       el("div", { class: `message ${run.check.solved ? "ok" : "err"}` }, prefix + run.check.message),
@@ -1892,7 +2121,7 @@ function showResult(run) {
           "ol",
           { class: "traceback" },
           ...trace.map((f) =>
-            el("li", {}, f.gap ? t("… {n} more …", { n: f.gap }) : f.function === "<program>" ? t("line {line}, in the program", f) : t("line {line}, in {function}()", f)),
+            el("li", {}, f.gap ? t("… {n} more …", { n: f.gap }) : frameText(f)),
           ),
         ),
       );
@@ -2754,6 +2983,7 @@ $("step").addEventListener("click", () => {
   play({ single: true });
 });
 $("reset").addEventListener("click", () => {
+  files.show(null); // where it starts
   invalidateRun(); // also forgets where the animal had got to: back to "▶ Run"
   stage.reset();
 });
@@ -2766,12 +2996,30 @@ $("python-select").addEventListener("change", async (event) => {
   renderLevelOptions();
   if (state.level) loadLevel(state.level.id);
 });
-// ✏️ "let me type": a pressed button, like the 🐞 switches beside it
-function setTyping(on) {
-  $("edit-code").setAttribute("aria-pressed", String(on));
-  code.setEditable(on);
+// ✏️ what can be changed, in Blocks and in Python ("let me type"); ◫ where two files show at once.
+// Each is a button with a menu between the panes, as for 🐞 (pairmenu.js). Every level opens with
+// its blocks unlocked. A file of the level is locked: there ✏️ offers a copy (filemenu.js)
+const LOCKED = { blocks: false, code: false };
+const pairOf = (kind, more) =>
+  setupPair({ menu: $(`${kind}-menu`), master: $(`${kind}-pair`), buttons: [...document.querySelectorAll(`[data-pair="${kind}"]`)], ...more });
+const editPair = pairOf("edit", {
+  get: () => (files.view ? LOCKED : state.edit),
+  set: setEdit,
+  instead: (button) => Boolean(files.view) && (files.offerCopy(button), true),
+});
+const splitPair = pairOf("split", { get: () => files.split, set: (next) => files.setSplit(next) });
+function setEdit(next) {
+  state.edit = next;
+  code.setEditable(next.code);
+  blocks.setLocked(!next.blocks);
+  $("panes").classList.toggle("blocks-locked", !next.blocks);
+  showPairs();
 }
-$("edit-code").addEventListener("click", () => setTyping($("edit-code").getAttribute("aria-pressed") !== "true"));
+function showPairs() {
+  editPair.show();
+  splitPair.show();
+  for (const button of [$("split-menu"), $("split-blocks"), $("split-code")]) button.hidden = !files.canSplit;
+}
 
 // 🐸 the pond: Python's >>> prompt under the console (repl.py on the engine). Its variables
 // live as long as this page; ↑ and ↓ go through the lines typed, like the 3.13 REPL
@@ -2811,9 +3059,10 @@ const gallery = new Gallery($("block-gallery"), {
     levelId: state.shared ? null : state.level?.id, // where a gallery example plays
     unlocked: state.level?.unlockedBlocks || [],
     modules: state.level?.blockModules || {},
-    typing: $("edit-code").getAttribute("aria-pressed") === "true",
+    typing: state.edit.code,
   }),
   onUse(entry, typing) {
+    files.leaveHelper();
     if (typing) {
       // the code at the cursor, on a line of its own, indented like the line it goes into
       const area = $("code");
@@ -2929,6 +3178,7 @@ for (const tab of document.querySelectorAll(".tabs button")) {
     for (const other of document.querySelectorAll(".tabs button")) other.classList.toggle("active", other === tab);
     for (const pane of document.querySelectorAll(".pane")) pane.classList.toggle("active", pane.dataset.pane === tab.dataset.tab);
     if (tab.dataset.tab === "blocks") blocks.resize();
+    files.resize();
   });
 }
 
@@ -2938,7 +3188,10 @@ setupSplitters({
   paneSplit: $("split-panes"),
   headSplit: $("split-head"),
   consoleSplit: $("split-console"),
-  onResize: () => blocks.resize(),
+  onResize: () => {
+    blocks.resize();
+    files.resize();
+  },
 });
 setupPairTools({ panes: $("panes"), tools: $("pair-tools"), splitter: $("split-panes") });
 // the Blocks / Python / Console toggles beside the modes: which panes are shown
@@ -2963,6 +3216,7 @@ async function start() {
   await useView(readSetting(VIEW_KEY) !== "2d");
   state.animal = readSetting(ANIMAL_KEY);
   const info = await api.info();
+  files.reserve(info.reserved);
   state.cubForAll = Boolean(info.cub);
   if (!state.player && state.cubForAll) await applyCub(true);
   if (info.hub) {

@@ -1398,6 +1398,8 @@ function stepMarks(workspace, container) {
     // the workspace starts right of the palette: marks never cover the palette
     const left = workspace.getMetricsManager?.().getAbsoluteMetrics?.().left || 0;
     layer.style.left = `${left}px`;
+    // the files' tabs over the workspace start where it does (filetabs.js)
+    if (workspace.getFlyout?.()) (container.closest(".pane") || container.parentElement).style.setProperty("--palette-w", `${left}px`);
     const tags = [];
     for (const id of ids) {
       const block = workspace.getBlockById(id);
@@ -1424,34 +1426,84 @@ function stepMarks(workspace, container) {
       const end = endTag(box);
       if (end) tags.push(end);
     }
+    // an empty program is line 1, as in the code beside it (only for debugging: a voice command
+    // names blocks by their numbers, and here is none)
+    if (!workspace.getTopBlocks(false).length && document.documentElement.dataset.debugBlocks === "true") {
+      const tag = document.createElement("span");
+      tag.className = "block-tag";
+      const number = document.createElement("span");
+      number.className = "block-line";
+      number.textContent = "1";
+      tag.append(number);
+      tag.style.top = `${20 + 24 * workspace.scale}px`; // where the first block will be (zoom.js START)
+      tags.push(tag);
+    }
     layer.replaceChildren(callArrows(box, left), ...tags);
     layer.classList.toggle("numbered", tags.some((tag) => tag.lastChild.textContent));
     clearGutter(box, left);
+    const columnNow = layer.hidden ? column : columnWidth();
+    if (columnNow === column) return;
+    column = columnNow;
+    if (!workspace.scrollbar) return;
+    workspace.scrollbar.oldHostMetrics = null; // or it takes this for the same size and stays
+    workspace.scrollbar.resize();
+  }
+
+  // how wide the column of line numbers is; 0 while it doesn't show
+  function columnWidth() {
+    const style = getComputedStyle(layer, "::before");
+    return style.content === "none" || style.display === "none" ? 0 : Math.round(parseFloat(style.width)) || 0;
+  }
+  // The blocks are seen right of that column only, so the scrollbar under them begins there too
+  let column = 0;
+  const across = workspace.scrollbar?.hScroll;
+  for (const name of across ? ["resize", "resizeViewHorizontal", "resizeContentHorizontal"] : []) {
+    const own = across[name].bind(across);
+    across[name] = (metrics) => {
+      const all = metrics || workspace.getMetrics();
+      if (!all || all.pastColumn || !column) return own(all);
+      const { absoluteLeft, viewWidth, viewLeft, scrollLeft, scrollWidth } = all;
+      return own({
+        ...all,
+        pastColumn: true, // these call each other: moved once
+        absoluteLeft: absoluteLeft + column,
+        viewLeft: viewLeft + column,
+        viewWidth: viewWidth - column,
+        scrollLeft: scrollLeft + column,
+        scrollWidth: scrollWidth - column,
+      });
+    };
   }
 
   // The column of line numbers is drawn over the workspace's left edge: a block under it
-  // would be half hidden. While it shows, blocks that start under it move right of it, all
-  // together so the program keeps its shape. Not while a block is dragged (it may pass
-  // over the column), and without telling the program it changed (only places move).
+  // would be half hidden. Blocks placed there move right of it, all together so the program
+  // keeps its shape. Only when they are placed (loaded, dropped, or the column or the zoom is new):
+  // scrolled sideways they go under the column, like long lines of code. Not while a block is
+  // dragged, and without telling the program it changed (only places move).
+  let cleared = ""; // where the blocks were found well placed, or were put
+  let moved = { from: "", by: 0 }; // the last move: the same program read again gets the same one
   function clearGutter(box, left) {
-    if (layer.hidden || getComputedStyle(layer, "::before").display === "none") return;
-    const gutter = parseFloat(getComputedStyle(layer, "::before").width) || 0;
-    const edge = box.left + left + gutter + 8; // the column's right edge, and a little air
-    let leftmost = Infinity;
+    if (layer.hidden || !columnWidth()) return void (cleared = "");
     const tops = workspace.getTopBlocks(false).filter((b) => !b.isInFlyout && !b.isInsertionMarker?.());
-    for (const top of tops) {
-      const rect = top.getSvgRoot()?.getBoundingClientRect();
-      if (rect?.width) leftmost = Math.min(leftmost, rect.left);
+    const places = tops.map((top) => top.getSvgRoot()?.getBoundingClientRect()).filter((rect) => rect?.width);
+    if (!places.length) return;
+    const where = () => [Math.round(Math.min(...tops.map((top) => top.getRelativeToSurfaceXY().x))), workspace.scale, columnWidth()].join(" ");
+    const now = where();
+    if (now === cleared) return;
+    const edge = box.left + left + columnWidth() + 8; // the column's right edge, and a little air
+    const leftmost = Math.min(...places.map((rect) => rect.left));
+    const by = now === moved.from ? moved.by : Math.max(0, (edge - leftmost) / workspace.scale);
+    if (by) {
+      moved = { from: now, by };
+      Blockly.Events.disable();
+      try {
+        for (const top of tops) top.moveBy(by, 0);
+      } finally {
+        Blockly.Events.enable();
+      }
+      schedule();
     }
-    if (!(leftmost < edge)) return;
-    const dx = (edge - leftmost) / workspace.scale;
-    Blockly.Events.disable();
-    try {
-      for (const top of tops) top.moveBy(dx, 0);
-    } finally {
-      Blockly.Events.enable();
-    }
-    schedule();
+    cleared = where();
   }
 
   // ▶ (and the line number under the program's last line) half a row under the main
@@ -1602,12 +1654,16 @@ function stepMarks(workspace, container) {
     schedule();
   });
   window.addEventListener("resize", schedule);
+  // the numbers come and go with debugging and voice commands
+  new MutationObserver(schedule).observe(document.documentElement, { attributeFilter: ["data-debug-blocks", "data-commands"] });
   // a splitter changes the workspace's size without a window resize; ▶ stays in view then too
   let height = 0;
+  let width = 0; // without a palette; with one, roomForProgram looks after it
   const resized = new ResizeObserver(() => {
     schedule();
-    if (seenHeight() === height) return;
-    height = seenHeight();
+    const wide = workspace.getFlyout?.() ? 0 : container.clientWidth;
+    if (seenHeight() === height && wide === width) return;
+    [height, width] = [seenHeight(), wide];
     Blockly.svgResize(workspace);
     follow(next);
   });
@@ -1656,8 +1712,20 @@ const PALETTE_SHARE = 0.4;
 const PALETTE_LEAST = 0.7;
 const FIT_MOST = 1;
 function roomForProgram(workspace, container) {
+  workspace.zoomToFit = () => {
+    // twice: with another zoom the palette may leave another room
+    for (let round = 0; round < 2; round++) {
+      const { viewWidth, viewHeight } = workspace.getMetrics();
+      const blocks = workspace.getBlocksBoundingBox();
+      const wide = blocks.right - blocks.left;
+      if (!wide || !viewWidth || !viewHeight) return;
+      // 64 and 20: where it starts (zoom.js START), with the line numbers left of it
+      workspace.setScale(Math.min(FIT_MOST, (viewWidth - 64 - 20) / wide, (viewHeight - 40) / (blocks.bottom - blocks.top)));
+    }
+    workspace.scrollCenter();
+  };
   const flyout = workspace.getFlyout?.();
-  if (!flyout) return;
+  if (!flyout) return; // a file to read only: no palette
   const SCROLLBAR = Blockly.Scrollbar.scrollbarThickness;
   const widest = () => Math.max(0, ...flyout.getContents().map((item) => item.getElement().getBoundingRectangle().getWidth()));
   const mostWide = () => container.clientWidth * PALETTE_SHARE;
@@ -1678,18 +1746,6 @@ function roomForProgram(workspace, container) {
     flyout.position();
     workspace.resizeContents();
     workspace.recordDragTargets();
-  };
-  workspace.zoomToFit = () => {
-    // twice: with another zoom the palette may leave another room
-    for (let round = 0; round < 2; round++) {
-      const { viewWidth, viewHeight } = workspace.getMetrics();
-      const blocks = workspace.getBlocksBoundingBox();
-      const wide = blocks.right - blocks.left;
-      if (!wide || !viewWidth || !viewHeight) return;
-      // 64 and 20: where it starts (zoom.js START), with the line numbers left of it
-      workspace.setScale(Math.min(FIT_MOST, (viewWidth - 64 - 20) / wide, (viewHeight - 40) / (blocks.bottom - blocks.top)));
-    }
-    workspace.scrollCenter();
   };
   // a splitter or the window: another share
   let width = 0;
@@ -1736,11 +1792,12 @@ function markLoose(workspace) {
   }
 }
 
-export function createWorkspace(container, onChange, { game = false } = {}) {
+// `readOnly`: a program to read only, without a palette (filetabs.js)
+export function createWorkspace(container, onChange, { game = false, readOnly = false } = {}) {
   defineBlocks();
   registerGalleryMenu();
   const workspace = Blockly.inject(container, {
-    toolbox: { kind: "flyoutToolbox", contents: [] },
+    ...(readOnly ? { readOnly: true } : { toolbox: { kind: "flyoutToolbox", contents: [] } }),
     media: "vendor/blockly/media/", // local copy; the default loads icons from static.blockly.com
     theme: currentTheme(),
     renderer: "zelos",
@@ -1777,7 +1834,15 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
     const block = workspace.getBlockById(event.blockId);
     if (block) workspace.cubTapped?.(block);
     // a call loaded from code without its inputs (`countdown()`): a tap gives it the boxes
-    if (block && (block.type === "cz_call" || block.type === "cz_call_value") && !loading) fitCalls(workspace, { fill: true });
+    if (block && (block.type === "cz_call" || block.type === "cz_call_value") && !loading && !workspace.isReadOnly()) fitCalls(workspace, { fill: true });
+  });
+  // Blockly gives the blocks of a read-only workspace no clicks (a file of the level, ✏️ off):
+  // one clicked there is picked here, for its line in the code (linked.js)
+  container.addEventListener("click", (event) => {
+    if (!workspace.isReadOnly() || event.target.closest?.(".file-layer") !== container.closest(".file-layer")) return;
+    const block = workspace.getBlockById(event.target.closest?.("[data-id]")?.getAttribute("data-id"));
+    if (block && !block.isInFlyout) selectBlock(block);
+    else if (Blockly.getSelected()?.workspace === workspace) Blockly.getSelected().unselect();
   });
   window.addEventListener("resize", () => Blockly.svgResize(workspace));
   darkQuery.addEventListener("change", () => workspace.setTheme(currentTheme()));
@@ -1789,34 +1854,20 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
   roomForProgram(workspace, container);
   const marks = stepMarks(workspace, container);
   let onLoad = () => {};
-  let undoChanged = () => {};
   const api = {
     workspace,
     // building with commands (commands.js): the changes they make
-    editor: createEditor({
+    editor: readOnly ? null : createEditor({
       workspace,
       container,
       stateOf: (key) => (unlocked.includes(key) && PALETTE[key] ? structuredClone(PALETTE[key]) : null),
       at: marks.at,
       describe: nameBlock,
+      history: () => api.history,
     }),
-    // the ↩️ button takes back the last change to the blocks, the ↪️ button does it again; each
-    // is off when there is none
-    setupUndo(undo, redo) {
-      undoChanged = () => {
-        undo.disabled = !workspace.getUndoStack().length;
-        redo.disabled = !workspace.getRedoStack().length;
-      };
-      for (const button of [undo, redo]) {
-        button.addEventListener("click", () => {
-          Blockly.hideChaff(); // a number being typed is finished first
-          workspace.undo(button === redo);
-          undoChanged();
-        });
-      }
-      workspace.addChangeListener(undoChanged);
-      undoChanged();
-    },
+    // {undo(), redo()}: the page's own history, of the blocks and their code together
+    // (documents.js); without one, Blockly's
+    history: null,
     // called when a program was loaded: the blocks from before are gone
     onLoad(callback) {
       onLoad = callback;
@@ -1871,10 +1922,46 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
         loading = false;
       }
       workspace.clearUndo(); // the steps before this were about other blocks
-      undoChanged();
       onLoad();
       fitCalls(workspace, { fill: false }); // the code is the truth here: no inputs added
       marks.schedule();
+    },
+    // the program put away while another file is open (documents.js), and brought back: the
+    // blocks with their ids and places. Also a step back: then the view stays (no `scroll`)
+    keep() {
+      return {
+        state: Blockly.serialization.workspaces.save(workspace),
+        scroll: [workspace.scrollX, workspace.scrollY],
+      };
+    },
+    restore({ state, scroll }) {
+      const view = scroll || [workspace.scrollX, workspace.scrollY];
+      loading = true;
+      Blockly.Events.disable();
+      try {
+        Blockly.serialization.workspaces.load(state, workspace);
+        fitCalls(workspace, { fill: false });
+      } finally {
+        Blockly.Events.enable();
+        loading = false;
+      }
+      workspace.clearUndo();
+      markLoose(workspace);
+      onLoad();
+      workspace.scroll(...view);
+      marks.schedule();
+    },
+    // ✏️ off: the blocks can be looked at, not changed
+    setLocked(on) {
+      if (workspace.isReadOnly() === on) return;
+      Blockly.hideChaff();
+      workspace.setIsReadOnly(on);
+    },
+    // a helper file has another name: its `from … bring` blocks too; false when there is none
+    renameImport(from, to) {
+      const found = workspace.getBlocksByType("cz_import").filter((block) => block.getFieldValue("MODULE") === from);
+      for (const block of found) block.setFieldValue(to, "MODULE");
+      return found.length > 0;
     },
     // the Blocks bar's ▼/▶: every group and subgroup to its name only (its parent groups
     // stay open, so the subgroups' names show), or all open again (the default)
@@ -2015,6 +2102,12 @@ export function createWorkspace(container, onChange, { game = false } = {}) {
     showFrom(y) {
       const { left } = workspace.getMetricsManager().getViewMetrics(true);
       workspace.scroll(-left * workspace.scale, -y * workspace.scale);
+    },
+    // line 1 at the top left, with room for the line numbers (zoom.js START)
+    toStart() {
+      Blockly.svgResize(workspace);
+      const { left, top } = workspace.getBlocksBoundingBox();
+      workspace.scroll(64 - left * workspace.scale, 20 - top * workspace.scale);
     },
     // {block id: code line}: the line number shown beside each block
     setLines(map) {

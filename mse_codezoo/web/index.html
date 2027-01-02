@@ -152,13 +152,23 @@
           <button type="button" role="radio" data-filter="soFar" aria-checked="false" data-i18n-title="used till now" data-i18n-label="used till now"><span data-icon="blocks-so-far"></span></button>
           <button type="button" role="radio" data-filter="all" aria-checked="false" data-i18n-title="all" data-i18n-label="all"><span data-icon="blocks-all"></span></button>
         </span>
+        <!-- which file this pane shows, two with ◫ (filetabs.js) -->
+        <span class="file-picks" hidden></span>
         <span class="pane-icons pane-tools">
           <button type="button" class="pane-bug bug-button" data-debug="blocks" aria-pressed="false">🐞</button>
-          <button type="button" id="undo-blocks" class="pane-switch" data-i18n-title="Undo the last change to the blocks" aria-label="Undo the last change to the blocks" data-i18n-label="Undo the last change to the blocks" disabled>↩️</button>
-          <button type="button" id="redo-blocks" class="pane-switch" data-i18n-title="Redo the change you took back" aria-label="Redo the change you took back" data-i18n-label="Redo the change you took back" disabled>↪️</button>
+          <button type="button" id="split-blocks" class="pane-switch pane-pair" data-pair="split" data-pair-part="blocks" aria-pressed="false" data-i18n-title="Two files at once: the level's file beside yours" aria-label="Two files at once: the level's file beside yours" data-i18n-label="Two files at once: the level's file beside yours" hidden><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11"/></svg></button>
+          <button type="button" id="edit-blocks" class="pane-switch pane-pair" data-pair="edit" data-pair-part="blocks" aria-pressed="true" data-i18n-title="Blocks can be added and moved" aria-label="Blocks can be added and moved" data-i18n-label="Blocks can be added and moved">✏️</button>
+          <button type="button" class="pane-switch pane-pair" data-undo="-1" data-i18n-title="Undo the last change" aria-label="Undo the last change" data-i18n-label="Undo the last change" disabled>↩️</button>
+          <button type="button" class="pane-switch pane-pair" data-undo="1" data-i18n-title="Redo the change you took back" aria-label="Redo the change you took back" data-i18n-label="Redo the change you took back" disabled>↪️</button>
         </span>
       </div>
-      <div id="blockly" class="blockly"></div>
+      <div class="halves">
+        <div class="half">
+          <div id="blockly" class="blockly"></div>
+        </div>
+        <div class="half" hidden>
+        </div>
+      </div>
     </section>
 
     <!-- what belongs to both panes, over the bar between them (layout.js setupPairTools): 🔗 the same
@@ -189,6 +199,56 @@
           <span class="snd-toggle-knob" aria-hidden="true"></span>
         </button>
       </div>
+      <!-- two files at once, and editing: in each pane, with a menu as for debugging (pairmenu.js) -->
+      <button type="button" id="split-menu" class="pair-debug" aria-haspopup="dialog" popovertarget="split-panel" aria-pressed="false" data-i18n-title="Two files at once" aria-label="Two files at once" data-i18n-label="Two files at once" hidden>
+        <span class="bug-button" data-part="all" aria-hidden="true"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11"/></svg></span>
+        <span class="bug-button" data-part="blocks" aria-hidden="true">🧩</span>
+        <span class="bug-button" data-part="code" aria-hidden="true">🐍</span>
+      </button>
+      <div id="split-panel" class="voice-panel sound-panel" popover role="dialog" aria-label="Two files at once" data-i18n-label="Two files at once">
+        <button type="button" role="switch" class="snd-toggle" id="split-pair" aria-checked="false">
+          <span class="snd-toggle-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11"/></svg></span>
+          <span class="snd-toggle-text"><span class="snd-toggle-name" data-i18n>Two files at once</span><span class="snd-toggle-hint" data-i18n>both below at once</span></span>
+          <span class="snd-toggle-knob" aria-hidden="true"></span>
+        </button>
+        <div class="pair-line"></div>
+        <button type="button" role="switch" class="snd-toggle" data-pair="split" data-pair-part="blocks" aria-checked="false">
+          <span class="snd-toggle-icon" aria-hidden="true">🧩</span>
+          <span class="snd-toggle-text"><span class="snd-toggle-name" data-i18n>Blocks</span><span class="snd-toggle-hint" data-i18n>the level's file beside your blocks</span></span>
+          <span class="snd-toggle-knob" aria-hidden="true"></span>
+        </button>
+        <button type="button" role="switch" class="snd-toggle" data-pair="split" data-pair-part="code" aria-checked="false">
+          <span class="snd-toggle-icon" aria-hidden="true">🐍</span>
+          <span class="snd-toggle-text"><span class="snd-toggle-name">Python</span><span class="snd-toggle-hint" data-i18n>the level's file beside your code</span></span>
+          <span class="snd-toggle-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+      <button type="button" id="edit-menu" class="pair-debug" aria-haspopup="dialog" popovertarget="edit-panel" aria-pressed="false" data-i18n-title="Editing" aria-label="Editing" data-i18n-label="Editing">
+        <span class="bug-button" data-part="all" aria-hidden="true">✏️</span>
+        <span class="bug-button" data-part="blocks" aria-hidden="true">🧩</span>
+        <span class="bug-button" data-part="code" aria-hidden="true">🐍</span>
+      </button>
+      <div id="edit-panel" class="voice-panel sound-panel" popover role="dialog" aria-label="Editing" data-i18n-label="Editing">
+        <button type="button" role="switch" class="snd-toggle" id="edit-pair" aria-checked="false">
+          <span class="snd-toggle-icon" aria-hidden="true">✏️</span>
+          <span class="snd-toggle-text"><span class="snd-toggle-name" data-i18n>Editing</span><span class="snd-toggle-hint" data-i18n>both below at once</span></span>
+          <span class="snd-toggle-knob" aria-hidden="true"></span>
+        </button>
+        <div class="pair-line"></div>
+        <button type="button" role="switch" class="snd-toggle" data-pair="edit" data-pair-part="blocks" aria-checked="false">
+          <span class="snd-toggle-icon" aria-hidden="true">🧩</span>
+          <span class="snd-toggle-text"><span class="snd-toggle-name" data-i18n>Blocks</span><span class="snd-toggle-hint" data-i18n>blocks can be added and moved</span></span>
+          <span class="snd-toggle-knob" aria-hidden="true"></span>
+        </button>
+        <button type="button" role="switch" class="snd-toggle" data-pair="edit" data-pair-part="code" aria-checked="false">
+          <span class="snd-toggle-icon" aria-hidden="true">🐍</span>
+          <span class="snd-toggle-text"><span class="snd-toggle-name">Python</span><span class="snd-toggle-hint" data-i18n>let me type</span></span>
+          <span class="snd-toggle-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+      <!-- the last change to the file, made with blocks or typed (app.js) -->
+      <button type="button" class="pane-switch" data-undo="-1" data-i18n-title="Undo the last change" aria-label="Undo the last change" data-i18n-label="Undo the last change" disabled>↩️</button>
+      <button type="button" class="pane-switch" data-undo="1" data-i18n-title="Redo the change you took back" aria-label="Redo the change you took back" data-i18n-label="Redo the change you took back" disabled>↪️</button>
     </div>
     <div class="splitter vertical" id="split-panes" role="separator" aria-orientation="vertical"
          aria-label="Resize blocks and code" data-i18n-label="Resize blocks and code" tabindex="0"></div>
@@ -199,11 +259,17 @@
         <span class="pane-icons">
           <button type="button" class="pane-switch gallery-open" data-gallery="code" data-i18n-title="Blocks and commands" aria-label="Blocks and commands" data-i18n-label="Blocks and commands">📖</button>
         </span>
+        <span class="file-picks" hidden></span>
         <span class="pane-icons pane-tools">
           <button type="button" class="pane-bug bug-button" data-debug="code" aria-pressed="false">🐞</button>
-          <button type="button" id="edit-code" class="pane-switch" aria-pressed="false" data-i18n-title="let me type" aria-label="let me type" data-i18n-label="let me type">✏️</button>
+          <button type="button" id="split-code" class="pane-switch pane-pair" data-pair="split" data-pair-part="code" aria-pressed="false" data-i18n-title="Two files at once: the level's file beside yours" aria-label="Two files at once: the level's file beside yours" data-i18n-label="Two files at once: the level's file beside yours" hidden><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11"/></svg></button>
+          <button type="button" id="edit-code" class="pane-switch pane-pair" data-pair="edit" data-pair-part="code" aria-pressed="false" data-i18n-title="let me type" aria-label="let me type" data-i18n-label="let me type">✏️</button>
+          <button type="button" class="pane-switch pane-pair" data-undo="-1" data-i18n-title="Undo the last change" aria-label="Undo the last change" data-i18n-label="Undo the last change" disabled>↩️</button>
+          <button type="button" class="pane-switch pane-pair" data-undo="1" data-i18n-title="Redo the change you took back" aria-label="Redo the change you took back" data-i18n-label="Redo the change you took back" disabled>↪️</button>
         </span>
       </div>
+      <div class="halves">
+      <div class="half">
       <div class="code">
         <pre id="gutter" class="gutter" aria-hidden="true">1</pre>
         <div class="code-area">
@@ -212,8 +278,11 @@
                     aria-label="Python code" data-i18n-label="Python code" readonly></textarea>
         </div>
       </div>
+      </div>
+      <div class="half" hidden>
+      </div>
+      </div>
       <ul id="diagnostics" class="diagnostics" aria-live="polite"></ul>
-      <div id="files" class="files"></div>
     </section>
 
     <div class="splitter vertical" id="split-console" role="separator" aria-orientation="vertical"

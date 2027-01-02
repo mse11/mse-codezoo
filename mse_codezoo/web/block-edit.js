@@ -13,8 +13,9 @@ export function selectBlock(b) {
 }
 
 // workspace: the blocks; stateOf(key): a palette entry as a block's saved state, or null when
-// the level doesn't have it; at(line): the id of the block with this code line; describe(block)
-export function createEditor({ workspace, container, stateOf, at, describe }) {
+// the level doesn't have it; at(line): the id of the block with this code line; describe(block);
+// history(): the page's own undo and redo, if it has one (blocks.js)
+export function createEditor({ workspace, container, stateOf, at, describe, history = () => null }) {
   let mark = null; // {id, inside}: after this block, or first inside it ("ELSE": in that part of it);
   // {id, before: true}: before the first block of the program, which has nothing above it
   let group = ""; // the undo step of the last command, for a number that follows it
@@ -485,16 +486,18 @@ export function createEditor({ workspace, container, stateOf, at, describe }) {
       });
     },
     undo() {
-      if (!workspace.getUndoStack().length) return false;
-      workspace.undo(false);
+      const own = history();
+      if (own ? !own.undo() : !workspace.getUndoStack().length) return false;
+      if (!own) workspace.undo(false);
       group = "";
       refresh({ follow: true });
       return true;
     },
     // the change undo() took back, done again; a new change leaves none to do again
     redo() {
-      if (!workspace.getRedoStack().length) return false;
-      workspace.undo(true);
+      const own = history();
+      if (own ? !own.redo() : !workspace.getRedoStack().length) return false;
+      if (!own) workspace.undo(true);
       group = "";
       refresh({ follow: true });
       return true;

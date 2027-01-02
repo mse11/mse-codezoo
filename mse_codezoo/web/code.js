@@ -115,6 +115,16 @@ export class CodeView {
     this.renderGutter();
   }
 
+  // the cursor after what is different from the `old` text, in view (undo and redo)
+  caretAfterChange(old) {
+    const text = this.textarea.value;
+    let same = 0; // characters at the end
+    while (same < Math.min(text.length, old.length) && text.at(-1 - same) === old.at(-1 - same)) same += 1;
+    const at = text.length - same;
+    this.textarea.setSelectionRange(at, at);
+    this.showLine(this.caretLine);
+  }
+
   // the level's animal names its commands ({"grab": "catch"} for the penguin)
   setCommands(actions) {
     setCommandNames(actions);

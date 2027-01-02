@@ -32,7 +32,7 @@ from typing import Any
 
 from mse_codezoo import ir
 from mse_codezoo.i18n import t
-from mse_codezoo.interpreter import RunResult, is_generator_body
+from mse_codezoo.interpreter import RunResult, assigned_names, is_generator_body
 from mse_codezoo.lang_python import print_program
 from mse_codezoo.world import DRUMS, World, parse_note
 
@@ -133,6 +133,54 @@ def count_lines(program: ir.Program) -> int:
     """Lines of code as printed, not counting blank lines and comments."""
     lines = print_program(program).text.splitlines()
     return sum(1 for line in lines if line.strip() and not line.strip().startswith("#"))
+
+
+def used_parts(program: ir.Program, files: dict[str, ir.Program]) -> list[ir.Program]:
+    """What the program uses of the child's own helper files, one program for each file used:
+    the functions, classes and values it imports, those they use in turn, and the lines that
+    run when the file is read. The rest of a long file is left out, so it costs no star."""
+    wanted: dict[str, set[str]] = {}  # file -> the names used from it
+
+    def look(node: ir.Node) -> None:
+        for item in ir.walk(node):
+            if not isinstance(item, ir.Import) or item.module not in files:
+                continue
+            names = wanted.setdefault(item.module, set())
+            if item.names:
+                names.update(item.names)
+            else:  # `import tricks`: everything `tricks.` could mean
+                names.update(assigned_names(files[item.module].body))
+
+    look(program)
+    kept: dict[str, set[int]] = {}  # file -> its statements used, by position
+    growing = True
+    while growing:
+        growing = False
+        for name in list(wanted):
+            for i, stmt in enumerate(files[name].body):
+                makes = (
+                    assigned_names([stmt])
+                    if isinstance(
+                        stmt,
+                        ir.FunctionDef | ir.ClassDef | ir.Assign | ir.AnnAssign | ir.Import,
+                    )
+                    else set()
+                )
+                mine = kept.setdefault(name, set())
+                if i in mine or (makes and not makes & wanted[name]):
+                    continue
+                mine.add(i)
+                growing = True
+                for item in ir.walk(stmt):
+                    if isinstance(item, ir.Name):
+                        wanted[name].add(item.name)
+                    elif isinstance(item, ir.Call):
+                        wanted[name].add(item.func)
+                look(stmt)
+    return [
+        ir.Program(id=files[name].id, body=[files[name].body[i] for i in sorted(mine)])
+        for name, mine in kept.items()
+    ]
 
 
 def used_node_types(program: ir.Program) -> set[str]:
@@ -438,8 +486,11 @@ def check(
     world: World,
     *,
     also: tuple[bool, str] | None = None,
+    own_files: dict[str, ir.Program] | None = None,
 ) -> CheckResult:
-    """Stars for one run. ``also`` is the outcome in the level's other worlds, if any."""
+    """Stars for one run. ``also`` is the outcome in the level's other worlds, if any;
+    ``own_files``: the child's own helper files, whose used parts count like the program."""
+    parts = [program, *used_parts(program, own_files or {})]
     if result.error is not None:
         solved, message = False, result.error.message
     else:
@@ -459,7 +510,7 @@ def check(
     if max_lines is None:
         stars.append(Star(solved, t("No line limit")))
     else:
-        used = count_lines(program)
+        used = sum(count_lines(part) for part in parts)
         stars.append(
             Star(
                 solved and used <= max_lines,
@@ -470,7 +521,7 @@ def check(
     must_use = list(constraints.get("mustUse", []))
     if must_use:
         names = ", ".join(concept_name(n) for n in must_use)
-        present = used_node_types(program)
+        present = set().union(*(used_node_types(part) for part in parts))
         stars.append(
             Star(solved and all(n in present for n in must_use), t("Used {names}", names=names))
         )

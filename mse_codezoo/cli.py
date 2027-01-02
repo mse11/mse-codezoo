@@ -138,6 +138,15 @@ def own_modules(program: Path, source: str) -> dict[str, str]:
     return found
 
 
+def _where(run: LevelRun, node_id: str | None) -> str:
+    """A statement's place: "line 3", or "tricks.py, line 3" in a helper file, or ""."""
+    place = run.helper_place(node_id)
+    if place is not None:
+        return f"{place[0]}.py, line {place[1]}"
+    line = run.line_of(node_id)
+    return f"line {line}" if line else ""
+
+
 def _all_levels() -> list[Level]:
     return [load_level(path) for path in level_files()]
 
@@ -306,9 +315,9 @@ def _echo_run(run: LevelRun, show_grid: bool) -> None:
                     click.echo(f"  ... {node} ...", err=True)
                     continue
                 where = "the program" if name == "<program>" else f"{name}()"
-                click.echo(f"  line {run.line_of(node)}, in {where}", err=True)
-        line = run.line_of(error.node_id)
-        click.echo(f"line {line}: {error.message}", err=True)
+                click.echo(f"  {_where(run, node)}, in {where}", err=True)
+        place = _where(run, error.node_id)
+        click.echo(f"{place}: {error.message}" if place else error.message, err=True)
     else:
         click.echo(f"Finished in {len(run.result.steps)} steps.")
     if run.result.lanes:
@@ -348,8 +357,8 @@ def check(
     if result.check is None:
         raise SystemExit(1)
     outcome = result.check
-    line = result.line_of(result.result.error.node_id) if result.result.error else None
-    click.echo(f"line {line}: {outcome.message}" if line else outcome.message)
+    place = _where(result, result.result.error.node_id) if result.result.error else ""
+    click.echo(f"{place}: {outcome.message}" if place else outcome.message)
     click.echo(f"Stars: {outcome.earned}/{len(outcome.stars)}")
     for star in outcome.stars:
         click.echo(f"  [{'x' if star.earned else ' '}] {star.label}")
@@ -788,8 +797,8 @@ def play(
                 click.echo(f"printed: {line}")
         if result.check is not None:
             outcome = result.check
-            line = result.line_of(result.result.error.node_id) if result.result.error else None
-            click.echo(f"line {line}: {outcome.message}" if line else outcome.message)
+            place = _where(result, result.result.error.node_id) if result.result.error else ""
+            click.echo(f"{place}: {outcome.message}" if place else outcome.message)
             fancy = _can_show("★☆✓–")
             full, empty, yes, no = ("★", "☆", "✓", "–") if fancy else ("*", ".", "x", "-")
             stars = full * outcome.earned + empty * (len(outcome.stars) - outcome.earned)

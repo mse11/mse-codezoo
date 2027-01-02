@@ -261,7 +261,7 @@ select {
 .pair-debug[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
 .pair-line { margin: 0.4rem 0; border-top: 1px solid var(--border); }
 .pair-tools [hidden] { display: none; }
-.pair-tools #link-panes[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.pair-tools > .pane-switch[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 
 .pane {
   background: var(--panel);
@@ -276,6 +276,54 @@ select {
 
 .stage-pane { grid-area: stage; padding: 12px; gap: 10px; overflow: auto; }
 .blocks-pane { grid-area: blocks; }
+/* which file a pane shows, in its title (filetabs.js): a button with a list, two of them with ◫ */
+.file-picks { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; }
+.file-picks[hidden], .file-pick[hidden] { display: none; }
+.file-pick { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; max-width: 13rem; min-height: 1.9em; padding: 0 0.6rem; font-size: 0.95em; border-radius: 6px; white-space: nowrap; }
+.file-pick > .file-name { overflow: hidden; text-overflow: ellipsis; }
+.file-pick > .file-arrow { font-size: 0.7em; opacity: 0.75; }
+.file-pick.open { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); border-color: var(--accent); font-weight: 600; }
+.file-items { display: flex; flex-direction: column; gap: 0.15rem; }
+.file-item { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.1rem; padding: 0.2rem 0.6rem; border: 0; border-radius: 0.5rem; background: transparent; text-align: left; font-size: 0.95rem; }
+.file-item:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.file-item[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 28%, transparent); font-weight: 600; }
+.file-items > hr { width: 100%; margin: 0.3rem 0; border: 0; border-top: 1px solid var(--border); }
+.file-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; }
+.file-field { display: inline-flex; align-items: center; gap: 0.2rem; flex: 1; font-family: var(--code-font); }
+.file-field input { flex: 1; min-width: 0; width: 8rem; font: inherit; }
+.file-wrong { flex-basis: 100%; margin: 0; color: var(--err); }
+.file-wrong:empty { display: none; }
+.file-panel { width: 19rem; }
+.trick-drawer { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--border); max-height: 40vh; overflow: auto; }
+.trick-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.3rem 0; }
+.trick-use { flex: 1; text-align: left; font-family: var(--code-font); }
+.file-lock { font-size: 0.8em; opacity: 0.75; }
+/* a helper file lies over the program; hidden, both keep their sizes and where they are scrolled */
+.blockly > .file-layer, .code > .file-layer { position: absolute; inset: 0; z-index: 6; min-height: 0; background: var(--panel); visibility: hidden; }
+.helper-shown .file-layer { visibility: visible; }
+.helper-shown:not(.split-blocks) .blockly > :not(.file-layer), .helper-shown:not(.split-code) .code:not(.file-layer) > :not(.file-layer) { visibility: hidden; }
+/* the palette is paler where no blocks can be added: in a file of the level, and with editing off */
+@media (min-width: 801px) {
+  .blockly > .file-layer { left: var(--palette-w, 0px); }
+  .helper-shown:not(.split-blocks) .blockly > .injectionDiv :is(.blocklyFlyout, .blocklyFlyoutScrollbar) { visibility: visible; opacity: 0.45; pointer-events: none; }
+}
+.blocks-locked #blockly > .injectionDiv .blocklyFlyout { opacity: 0.45; pointer-events: none; }
+/* the block menu is not part of the file beside it: an edge between them, and the green line of the
+   open file begins after it */
+#blockly > .block-marks { border-left: 2px solid color-mix(in srgb, var(--text) 30%, var(--panel)); }
+#blockly > .injectionDiv .blocklyFlyoutBackground { fill: color-mix(in srgb, var(--text) 9%, var(--panel)) !important; fill-opacity: 1; }
+/* two files at once in a pane: side by side when it is wide, else one under the other */
+.halves { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.halves.two.wide { flex-direction: row; }
+.half { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.half[hidden] { display: none; }
+.halves.two .blockly { min-height: 0; }
+.halves:not(.wide) > .half + .half { border-top: 2px solid var(--border); }
+.halves.wide > .half + .half { border-left: 2px solid var(--border); }
+/* the one that is open: its name is green in the title, and it has a green edge */
+.halves.two > .half { padding-top: 2px; }
+.halves.two > .half.open { background: linear-gradient(var(--accent), var(--accent)) top / 100% 2px no-repeat; }
+.blocks-pane .halves.two > .half.open:first-child { background-position: var(--palette-w, 0px) 0; }
 .code-pane { grid-area: code; }
 /* what print() writes, line by line as the run plays (app.js) */
 .console-pane { grid-area: console; }
@@ -367,7 +415,7 @@ html[data-motion="reduce"] .watch-table tr { transition: none; }
 /* wider than a phone, debugging is switched between Blocks and Python, or in the title of the one shown */
 @media (min-width: 801px) {
   .run-bug { display: none; }
-  .paired .pane-bug:not([data-debug="console"]) { display: none; }
+  .paired :is(.pane-bug:not([data-debug="console"]), .pane-pair) { display: none; }
 }
 html:not([data-debug-blocks="true"], [data-commands="true"]) .block-line,
 html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.numbered::before { display: none; }
@@ -459,7 +507,7 @@ html:not([data-debug-blocks="true"], [data-commands="true"]) .block-marks.number
 .fold-mark { font-size: 0.7em; opacity: 0.8; }
 /* −, + and fit for each pane (zoom.js) */
 .zoom-tools { display: inline-flex; gap: 2px; }
-#undo-blocks:disabled, #redo-blocks:disabled { opacity: 0.4; }
+[data-undo]:disabled { opacity: 0.4; }
 .zoom-tools .zoom-button {
   min-height: 1.8em;
   min-width: 1.8em;
@@ -681,7 +729,8 @@ html[data-motion="reduce"] .stage-svg .body, html[data-motion="reduce"] .mood3d 
    at the workspace's left edge, drawn like the Python pane's line numbers (blocks.js stepMarks).
    The column shows while there are numbers (the Blocks pane's 🐞) */
 .block-marks { position: absolute; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 5;
-  --gutter-w: calc(3.9rem * var(--zoom, 1)); }
+  --gutter-w: calc(2.8rem * var(--zoom, 1)); } /* ▶ and two digits, about as wide as the code's */
+html[data-commands="true"] .block-marks { --gutter-w: calc(3.4rem * var(--zoom, 1)); }
 .block-marks.numbered::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--gutter-w);
   background: var(--panel); border-right: 1px solid var(--border);
@@ -1411,9 +1460,12 @@ html[data-commands="true"][data-voice-mode="menu"] :is(header.bar > .run-group, 
   .panes { display: flex; flex-direction: column; padding: 12px 16px 16px; }
   .pane { display: none; flex: 1; }
   .pane.active { display: flex; }
+  .helper-shown:not(.split-blocks) :is(#block-fold, #block-filter) { display: none; } /* no palette there */
   .stage-svg { max-height: 52vh; }
   .blockly { min-height: 60vh; }
   .code { min-height: 50vh; }
+  .halves.two .code { min-height: 28vh; }
+  .halves.two .blockly { min-height: 30vh; }
 }
 
 /* --- phase 3: terrain, tricks, call stack, zoo, files --- */
@@ -1466,8 +1518,6 @@ html[data-motion="reduce"] .callstack .frame { transition: none; animation: none
 .result .traceback { margin: 6px 0; padding: 0 0 0 18px; font: 0.82em/1.4 var(--code-font); }
 .result .suggestion, .result .sticker-new { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: #fff4d6; color: #4a3a10; }
 .result .result-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.files { margin: 8px 0 0; }
-.files pre { margin: 4px 0 0; padding: 8px; border-radius: 8px; background: var(--panel, #f4f2ea); overflow-x: auto; font-size: 0.82rem; }
 
 .habitat { position: relative; height: 260px; border-radius: 16px; overflow: hidden; touch-action: none;
   background: linear-gradient(#bfe6ff 0 55%, #9bd17a 55% 100%); }
